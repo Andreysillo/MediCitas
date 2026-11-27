@@ -66,6 +66,8 @@ services:
       AGENDA_DB_PASSWORD: ${AGENDA_DB_PASSWORD:?falta AGENDA_DB_PASSWORD en .env}
       PLATAFORMA_DB_PASSWORD: ${PLATAFORMA_DB_PASSWORD:?falta PLATAFORMA_DB_PASSWORD en .env}
       AUDITORIA_DB_PASSWORD: ${AUDITORIA_DB_PASSWORD:?falta AUDITORIA_DB_PASSWORD en .env}
+      # Rol de solo lectura de la extracción de la Etapa 2 (migración 012).
+      EXTRACTOR_DB_PASSWORD: ${EXTRACTOR_DB_PASSWORD:?falta EXTRACTOR_DB_PASSWORD en .env}
     volumes:
       - ./db:/db:ro
     depends_on:

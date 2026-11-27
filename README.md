@@ -43,8 +43,8 @@ docker compose ps             # todo "healthy"; "migraciones" en "Exited (0)"
 Cuando termine, el sistema está en **http://localhost:8080**.
 
 Si ya tenías un `.env` de antes, compáralo con `.env.example`: cada variable nueva que falte detiene el compose con un
-mensaje `falta X en .env`. Las últimas en agregarse fueron `AGENDA_DB_PASSWORD`, `PLATAFORMA_DB_PASSWORD` y
-`AUDITORIA_DB_PASSWORD` (los roles de cada servicio, migración 011). Con una base que ya existía, `up` aplica solo las
+mensaje `falta X en .env`. La última en agregarse fue `EXTRACTOR_DB_PASSWORD` (el rol de la extracción de la Etapa 2,
+migración 012); antes, `AGENDA_DB_PASSWORD`, `PLATAFORMA_DB_PASSWORD` y `AUDITORIA_DB_PASSWORD` (migración 011). Con una base que ya existía, `up` aplica solo las
 migraciones nuevas y conserva los datos.
 
 | Contenedor | Qué hace |

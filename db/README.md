@@ -25,6 +25,7 @@ db/
 | `009_indice_agenda_del_dia.sql` | Índice `cita (clinica_id, inicio)` para la agenda del día (RF20) y el conteo por estado (RF21) |
 | `010_bitacora_solo_agregar.sql` | Trigger que rechaza `UPDATE`, `DELETE` y `TRUNCATE` sobre `registro_auditoria` (I6, primera barrera) |
 | `011_roles.sql` | Roles `app_agenda`, `app_plataforma` y `app_auditoria` con sus permisos mínimos (T19, segunda barrera de I6); ver «Roles de base de datos» |
+| `012_extraccion_incremental.sql` | Etapa 2: `cita.version` y `cita.actualizada_en` (las mantiene el trigger de 007), la función `extraccion_tomar_corte()` y el rol `app_extractor`; ver [docs/etapa2/02-estrategia-corte.md](../docs/etapa2/02-estrategia-corte.md) |
 
 Reglas para cambiar el esquema:
 - Un cambio nuevo es **la migración siguiente** (`008_...sql`). Nunca se edita una migración que ya se
@@ -134,8 +135,10 @@ siguen siendo de `POSTGRES_USER`, que solo usan las migraciones.
 | `app_agenda` | Leer el catálogo; insertar y borrar horarios y bloqueos; insertar citas y cambiar su estado (solo las columnas de estado y cancelación) | Ver notas clínicas ni la bitácora; ver teléfono o correo de pacientes; editar datos de una cita |
 | `app_plataforma` | Escribir clínicas, usuarios, catálogo, profesionales, pacientes y notas; **insertar** en la bitácora; leer citas | Modificar o borrar la bitácora; modificar citas |
 | `app_auditoria` | Leer la bitácora y las columnas mínimas de clínica, paciente (nombre e identificación) y cita (fecha y estado) | Escribir en cualquier tabla; ver notas, teléfono o correo |
+| `app_extractor` (012, Etapa 2) | Leer las columnas de cita, clínica, profesional, servicio y especialidad que necesita el lote; pausar las escrituras de `cita` solo a través de `extraccion_tomar_corte()` | Escribir en cualquier tabla; ver pacientes, notas, bitácora, ni quién creó o canceló una cita y por qué. Su `lock_timeout` es de 2 s |
 
-- La contraseña de cada rol sale del `.env` (`AGENDA_DB_PASSWORD`, `PLATAFORMA_DB_PASSWORD`, `AUDITORIA_DB_PASSWORD`).
+- La contraseña de cada rol sale del `.env` (`AGENDA_DB_PASSWORD`, `PLATAFORMA_DB_PASSWORD`, `AUDITORIA_DB_PASSWORD`,
+  `EXTRACTOR_DB_PASSWORD`).
   La migración crea los roles sin poder iniciar sesión, y `aplicar.sh` los habilita con la contraseña en cada arranque:
   una contraseña no debe vivir en un archivo versionado.
 - **Dos barreras para I6.** Los roles no tienen `UPDATE`, `DELETE` ni `TRUNCATE` sobre `registro_auditoria`, y además los
