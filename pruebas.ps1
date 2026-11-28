@@ -4,13 +4,14 @@
 # Es el equivalente de pruebas.sh: mismas pruebas, mismo orden y mismo resultado. Si cambia la lista de servicios, hay que
 # cambiarla en los dos archivos.
 #
-# Ejecuta, una tras otra, las unitarias y las de integracion de los tres servicios contra la base real del compose.
-# Si un servicio falla, igual se corren los demas y el script termina con error. Termina con 0 solo si pasaron los tres.
+# Ejecuta, una tras otra, las unitarias y las de integracion de los tres servicios y del extractor de la Etapa 2, contra la
+# base real del compose.
+# Si un grupo falla, igual se corren los demas y el script termina con error. Termina con 0 solo si pasaron todos.
 
 Set-Location $PSScriptRoot   # que funcione desde cualquier carpeta
 
 $fallidos = @()
-foreach ($servicio in 'agenda', 'plataforma', 'auditoria') {
+foreach ($servicio in 'agenda', 'plataforma', 'auditoria', 'extraccion') {
     Write-Host ""
     Write-Host "=============== pruebas de $servicio ==============="
     # --build: que las pruebas usen el codigo actual. -T: sin terminal interactiva, para que corra tambien en un script o CI.
@@ -24,4 +25,4 @@ if ($fallidos.Count -gt 0) {
     Write-Host "FALLARON las pruebas de: $($fallidos -join ' ')"
     exit 1
 }
-Write-Host "Pasaron las pruebas de los tres servicios (agenda, plataforma y auditoria)."
+Write-Host "Pasaron todas las pruebas (agenda, plataforma, auditoria y extraccion)."

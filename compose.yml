@@ -221,6 +221,39 @@ services:
         limits:
           memory: 64M
 
+  # ======================= Etapa 2: plataforma analítica (analitica/) =======================
+
+  # Extracción por lotes (E2-1 a E2-3): produce un lote crudo en el volumen `datos_analitica` y termina. No arranca con
+  # `up` (no es un servidor y el enunciado no pide extraer al iniciar): lo llama el DAG, o a mano con
+  #   docker compose run --rm extractor
+  # Entra con el rol app_extractor (migración 012): solo lectura, sin datos de pacientes.
+  extractor:
+    build: { context: ./analitica/extraccion, target: produccion }
+    profiles: [trabajos]
+    restart: "no"
+    environment:
+      DATABASE_URL: postgresql://app_extractor:${EXTRACTOR_DB_PASSWORD}@db:5432/${POSTGRES_DB}
+      DATA_ROOT: /data
+    volumes:
+      - datos_analitica:/data
+    depends_on:
+      migraciones:
+        condition: service_completed_successfully
+
+  # Pruebas del extractor contra la base real:  docker compose --profile pruebas run --rm pruebas-extraccion
+  # Arman sus datos como superusuario y los borran al terminar; el extractor corre con su rol. Cada prueba usa una carpeta
+  # temporal como DATA_ROOT, así que no tocan el volumen de datos.
+  pruebas-extraccion:
+    build: { context: ./analitica/extraccion, target: pruebas }
+    profiles: [pruebas]
+    restart: "no"
+    environment:
+      DATABASE_URL_ADMIN: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+      DATABASE_URL: postgresql://app_extractor:${EXTRACTOR_DB_PASSWORD}@db:5432/${POSTGRES_DB}
+    depends_on:
+      migraciones:
+        condition: service_completed_successfully
+
   # Opcional, solo para desarrollo:  docker compose --profile herramientas up -d
   pgadmin:
     image: dpage/pgadmin4:9.10
@@ -239,3 +272,6 @@ services:
 volumes:
   datos_postgres:
   datos_pgadmin:
+  # Zona persistente de la Etapa 2: crudo/ (lotes), control/ (puntos de control) y, más adelante, warehouse/. Todos los
+  # contenedores de la analítica la montan en /data, con las mismas rutas.
+  datos_analitica:
