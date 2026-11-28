@@ -38,6 +38,9 @@ Notas:
 - La migración que crea las columnas debe darle permisos al rol de extracción (ver sección 5), siguiendo la regla de la
   migración 011.
 - No hay borrado físico de citas: ningún rol tiene `DELETE` sobre `cita`.
+- **Citas anteriores a la 012.** Las que ya estaban en un estado final quedan con `version = 1`, y las de la semilla
+  también (la semilla apaga el trigger para fabricar su historia). Para el ETL, una cita en estado final con
+  `version = 1` tiene un **cierre desconocido**: no se sabe cuándo cambió, y su `actualizada_en` no es esa fecha.
 
 ## 2. La ventana de cada lote
 
@@ -99,9 +102,12 @@ Dos detalles que el código debe respetar:
 - **La pausa dura solo las consultas.** Los archivos se escriben después del `COMMIT`. Las reservas esperan unos
   milisegundos y continúan: el OLTP nunca se detiene.
 
-Las dimensiones (clínica, profesional, servicio) se leen completas en la misma transacción, pero no se bloquean: un
-profesional creado durante la extracción llega en el lote siguiente, y mientras tanto el ETL lo resuelve con un
-miembro inferido.
+**Primero las citas, después las dimensiones.** Las dimensiones (clínica, profesional, servicio) se leen completas en
+la misma transacción, después de las citas, y no se bloquean. El orden importa: una cita solo puede confirmarse si su
+profesional, su servicio y su clínica ya estaban confirmados (claves foráneas), y con `READ COMMITTED` la consulta
+posterior los ve. Así, **toda dimensión que una cita del lote referencia viene en el mismo lote**, y en el flujo real
+el ETL nunca necesita un miembro inferido. El miembro inferido sigue existiendo como política para lo que no venga del
+extractor (por ejemplo, el profesional P6 del conjunto de control).
 
 ## 4. Punto de control
 
@@ -116,9 +122,9 @@ Orden de una extracción:
 
 1. Leer el punto de control (si no existe, es la carga inicial).
 2. Pausar, tomar corte, leer y liberar (sección 3).
-3. Escribir los archivos del lote en la zona temporal.
-4. Validar: los conteos y las sumas SHA-256 del manifiesto coinciden con los archivos escritos.
-5. Escribir el manifiesto y renombrar la carpeta temporal a su nombre final (contrato del lote, sección 4).
+3. Escribir los archivos del lote y su manifiesto en la zona temporal.
+4. Validar: los conteos y las sumas SHA-256 del manifiesto coinciden con los archivos releídos del disco.
+5. Renombrar la carpeta temporal a su nombre final (contrato del lote, sección 4).
 6. **Solo entonces** reemplazar el punto de control, escribiendo un archivo temporal y renombrándolo.
 
 Si la extracción falla en cualquier paso antes del 6, el punto de control no se movió: el siguiente intento repite la
@@ -166,6 +172,13 @@ GRANT EXECUTE ON FUNCTION extraccion_tomar_corte() TO app_extractor;
 - La contraseña se habilita en `aplicar.sh` desde el `.env`, igual que los roles de la Etapa 1
   (`EXTRACTOR_DB_PASSWORD`).
 
+**Paciencia del extractor: `lock_timeout = 2s`, fijado en el rol.** Mientras el extractor *espera* la pausa (porque
+una transacción larga todavía escribe en `cita`), PostgreSQL pone en fila detrás de él a las reservas nuevas, y los
+servicios abandonan una espera a los 5 s (`lock_timeout` de `medicitas_comun/app.py`). Con 2 s, el extractor se rinde
+antes que las reservas: falla con `55P03` (`lock_not_available`), no escribe nada, el punto de control no se mueve y
+Airflow lo reintenta. Mejor que falle una extracción a que fallen reservas. Va en el rol (`ALTER ROLE ... SET`) y no en
+el código, así aplica a toda sesión del extractor.
+
 ## 6. Carga inicial y paso a incremental (E2-4)
 
 La carga inicial es el primer lote con el mismo mecanismo: sin `desde`, con `tipo = "INICIAL"` en el manifiesto.
@@ -188,3 +201,8 @@ La carga inicial es el primer lote con el mismo mecanismo: sin `desde`, con `tip
 | Una transacción que escribe durante la pausa | Espera, escribe después, entra en el lote siguiente |
 | La extracción muere al escribir archivos | No hay manifiesto ni carpeta final; el punto de control no avanza; el reintento repite la ventana |
 | La extracción muere después de renombrar, antes del punto de control | El reintento produce otro lote con la misma ventana; el ETL deduplica por versión |
+| Una transacción larga retiene `cita` más de 2 s | El extractor desiste (`55P03`), no escribe nada y el punto de control no se mueve |
+
+Las dos muertes se provocan de forma reproducible con `FALLAR_EXTRACCION_EN=archivos` (después de escribir los
+`.jsonl`, antes del manifiesto) y `FALLAR_EXTRACCION_EN=renombrado` (después de renombrar, antes del punto de
+control). Esa variable solo la leen las pruebas.

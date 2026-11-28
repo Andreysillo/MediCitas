@@ -133,9 +133,15 @@ siempre tiene su estado más reciente, sin otro mecanismo de detección de cambi
 1. Crear `/data/crudo/_tmp/<lote_id>/` y escribir los cuatro `.jsonl`, con `fsync` en cada uno.
 2. Contar las líneas y calcular el SHA-256 de cada archivo ya escrito.
 3. Escribir `_MANIFEST.json` con esos valores y `"estado": "LISTO"`, también con `fsync`.
-4. Renombrar `_tmp/<lote_id>/` a `lotes/<lote_id>/`. En el mismo sistema de archivos el renombrado es atómico: la
-   carpeta aparece completa o no aparece.
-5. Avanzar el punto de control (estrategia de corte, sección 4).
+4. Volver a leer los archivos desde el disco y comprobar que sus conteos y SHA-256 coinciden con el manifiesto: así se
+   valida lo que quedó **persistido**, no lo que se tenía en memoria.
+5. Renombrar `_tmp/<lote_id>/` a `lotes/<lote_id>/` y hacer `fsync` de la carpeta `lotes/`, para que el renombrado
+   también sobreviva a un apagón. En el mismo sistema de archivos el renombrado es atómico: la carpeta aparece completa
+   o no aparece. Por eso `_tmp/` y `lotes/` viven en el mismo volumen.
+6. Avanzar el punto de control (estrategia de corte, sección 4).
+
+Si ya existe `lotes/<lote_id>/` (dos extracciones con el corte en el mismo segundo), la extracción falla sin escribir
+nada y el siguiente intento tendrá otro corte. Solo ocurre si se repite en menos de un segundo.
 
 **Regla del consumidor.** El ETL solo acepta como listo un lote que:
 
