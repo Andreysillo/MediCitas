@@ -1,0 +1,2 @@
+# La misma versión de psycopg que usan los servicios de la Etapa 1 (servicios/comun/pyproject.toml).
+psycopg[binary]==3.3.7
