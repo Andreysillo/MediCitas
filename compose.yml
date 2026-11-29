@@ -28,6 +28,32 @@ x-api: &api
       limits:
         memory: 256M
 
+# Lo que comparten los servicios de Airflow (Etapa 2, docs/etapa2/06-dag.md). Una sola imagen para todos.
+x-airflow: &airflow
+  build: ./analitica/airflow
+  image: medicitas-airflow
+  restart: unless-stopped
+  environment: &airflow-env
+    AIRFLOW__CORE__EXECUTOR: LocalExecutor
+    AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://airflow:${AIRFLOW_DB_PASSWORD}@db-analitica:5432/airflow
+    AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+    AIRFLOW__CORE__DAGS_FOLDER: /opt/analitica/dags
+    AIRFLOW__WEBSERVER__SECRET_KEY: ${AIRFLOW_SECRET_KEY:?falta AIRFLOW_SECRET_KEY en .env}
+    AIRFLOW__WEBSERVER__WORKERS: "2"
+    # El código se monta de solo lectura: el DAG, el extractor y el ETL que corren son siempre los del repositorio.
+    PYTHONPATH: /opt/analitica/dags:/opt/analitica/extraccion:/opt/analitica/etl
+    PYTHONDONTWRITEBYTECODE: "1"
+    DATA_ROOT: /data
+    # La tarea `extraer` entra al OLTP con el rol de solo lectura de la migración 012.
+    DATABASE_URL_EXTRACTOR: postgresql://app_extractor:${EXTRACTOR_DB_PASSWORD}@db:5432/${POSTGRES_DB}
+  volumes:
+    - ./analitica:/opt/analitica:ro
+    - datos_analitica:/data
+    - airflow_logs:/opt/airflow/logs   # los logs de cada tarea sobreviven a un reinicio (E2-6)
+  depends_on:
+    airflow-init:
+      condition: service_completed_successfully
+
 services:
 
   db:
@@ -254,6 +280,103 @@ services:
       migraciones:
         condition: service_completed_successfully
 
+  # PostgreSQL de METADATOS de la analítica (Airflow; más adelante Superset y el Hive Metastore). Aparte del OLTP a
+  # propósito: si la analítica se satura o se cae, las reservas siguen, y al revés. Sin puerto publicado.
+  db-analitica:
+    image: postgres:16.15
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: analitica
+      POSTGRES_PASSWORD: ${ANALITICA_DB_PASSWORD:?falta ANALITICA_DB_PASSWORD en .env}
+      POSTGRES_DB: analitica
+    volumes:
+      - datos_analitica_meta:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U analitica -d analitica"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+
+  # Trabajo de una vez: crea en db-analitica el rol y la base de cada herramienta (analitica/db/preparar_bases.sh).
+  preparar-analitica:
+    image: postgres:16.15
+    command: ["sh", "/scripts/preparar_bases.sh"]
+    restart: "no"
+    environment:
+      PGHOST: db-analitica
+      PGUSER: analitica
+      PGDATABASE: analitica
+      PGPASSWORD: ${ANALITICA_DB_PASSWORD}
+      AIRFLOW_DB_PASSWORD: ${AIRFLOW_DB_PASSWORD:?falta AIRFLOW_DB_PASSWORD en .env}
+    volumes:
+      - ./analitica/db:/scripts:ro
+    depends_on:
+      db-analitica:
+        condition: service_healthy
+
+  # Trabajo de una vez: migra la base de Airflow y crea el administrador del .env (si no existe).
+  airflow-init:
+    <<: *airflow
+    command:
+      - bash
+      - -c
+      - |
+        airflow db migrate
+        airflow users list -o plain | grep -qw admin || airflow users create --role Admin --username admin \
+          --password "$$AIRFLOW_ADMIN_PASSWORD" --firstname Admin --lastname MediCitas --email admin@medicitas.dev
+    restart: "no"
+    environment:
+      <<: *airflow-env
+      AIRFLOW_ADMIN_PASSWORD: ${AIRFLOW_ADMIN_PASSWORD:?falta AIRFLOW_ADMIN_PASSWORD en .env}
+    depends_on:
+      preparar-analitica:
+        condition: service_completed_successfully
+
+  # Programa y EJECUTA las tareas del DAG (LocalExecutor): aquí corren el extractor y Spark en modo local.
+  airflow-scheduler:
+    <<: *airflow
+    command: scheduler
+    healthcheck:
+      test: ["CMD-SHELL", 'airflow jobs check --job-type SchedulerJob --hostname "$${HOSTNAME}"']
+      interval: 30s
+      timeout: 20s
+      retries: 5
+      start_period: 30s
+    deploy:
+      resources:
+        limits:
+          memory: 2G   # Spark en modo local corre aquí: su driver es la JVM de cada tarea
+
+  # Interfaz web de Airflow: herramienta del evaluador, solo en esta computadora (127.0.0.1). Usuario admin del .env.
+  airflow-webserver:
+    <<: *airflow
+    command: webserver
+    ports:
+      - "127.0.0.1:${PUERTO_AIRFLOW:-8090}:8080"
+    healthcheck:
+      test: ["CMD", "curl", "-fs", "http://localhost:8080/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+    deploy:
+      resources:
+        limits:
+          memory: 1G
+
+  # Pruebas del DAG (forma, concurrencia, comandos, selección de lotes):
+  #   docker compose --profile pruebas run --rm pruebas-dags
+  pruebas-dags:
+    <<: *airflow
+    profiles: [pruebas]
+    restart: "no"
+    command: ["python", "-m", "pytest", "-p", "no:cacheprovider", "-q", "/opt/analitica/dags/tests"]
+    depends_on: {}
+
   # Opcional, solo para desarrollo:  docker compose --profile herramientas up -d
   pgadmin:
     image: dpage/pgadmin4:9.10
@@ -275,3 +398,5 @@ volumes:
   # Zona persistente de la Etapa 2: crudo/ (lotes), control/ (puntos de control) y, más adelante, warehouse/. Todos los
   # contenedores de la analítica la montan en /data, con las mismas rutas.
   datos_analitica:
+  datos_analitica_meta:   # db-analitica: metadatos de Airflow (y luego Superset y el metastore)
+  airflow_logs:
