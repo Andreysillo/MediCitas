@@ -377,6 +377,20 @@ services:
     command: ["python", "-m", "pytest", "-p", "no:cacheprovider", "-q", "/opt/analitica/dags/tests"]
     depends_on: {}
 
+  # Pruebas del ETL de Spark (lectura de lotes, validación, cuarentena, normalización):
+  #   docker compose --profile pruebas run --rm pruebas-etl
+  # Spark en modo local, igual que en las tareas del DAG. Cada prueba escribe sus lotes en una carpeta temporal, así que
+  # no tocan el volumen de datos. datos/ se monta para usar el mismo generador del conjunto de control.
+  pruebas-etl:
+    <<: *airflow
+    profiles: [pruebas]
+    restart: "no"
+    command: ["python", "-m", "pytest", "-p", "no:cacheprovider", "-q", "/opt/analitica/etl/tests"]
+    volumes:
+      - ./analitica:/opt/analitica:ro
+      - ./datos:/opt/datos:ro
+    depends_on: {}
+
   # Opcional, solo para desarrollo:  docker compose --profile herramientas up -d
   pgadmin:
     image: dpage/pgadmin4:9.10

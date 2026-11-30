@@ -11,7 +11,7 @@
 Set-Location $PSScriptRoot   # que funcione desde cualquier carpeta
 
 $fallidos = @()
-foreach ($servicio in 'agenda', 'plataforma', 'auditoria', 'extraccion', 'dags') {
+foreach ($servicio in 'agenda', 'plataforma', 'auditoria', 'extraccion', 'dags', 'etl') {
     Write-Host ""
     Write-Host "=============== pruebas de $servicio ==============="
     # --build: que las pruebas usen el codigo actual. -T: sin terminal interactiva, para que corra tambien en un script o CI.
@@ -25,4 +25,4 @@ if ($fallidos.Count -gt 0) {
     Write-Host "FALLARON las pruebas de: $($fallidos -join ' ')"
     exit 1
 }
-Write-Host "Pasaron todas las pruebas (agenda, plataforma, auditoria, extraccion y dags)."
+Write-Host "Pasaron todas las pruebas (agenda, plataforma, auditoria, extraccion, dags y etl)."
