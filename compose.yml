@@ -41,7 +41,7 @@ x-airflow: &airflow
     AIRFLOW__WEBSERVER__SECRET_KEY: ${AIRFLOW_SECRET_KEY:?falta AIRFLOW_SECRET_KEY en .env}
     AIRFLOW__WEBSERVER__WORKERS: "2"
     # El código se monta de solo lectura: el DAG, el extractor y el ETL que corren son siempre los del repositorio.
-    PYTHONPATH: /opt/analitica/dags:/opt/analitica/extraccion:/opt/analitica/etl
+    PYTHONPATH: /opt/analitica/dags:/opt/analitica/extraccion:/opt/analitica/etl:/opt/analitica/rendimiento
     PYTHONDONTWRITEBYTECODE: "1"
     DATA_ROOT: /data
     # La tarea `extraer` entra al OLTP con el rol de solo lectura de la migración 012.
@@ -389,6 +389,19 @@ services:
     volumes:
       - ./analitica:/opt/analitica:ro
       - ./datos:/opt/datos:ro
+    depends_on: {}
+
+  # Pruebas del generador de rendimiento (determinista, forma del contrato 1, casos realistas y aceptado por el ETL):
+  #   docker compose --profile pruebas run --rm pruebas-rendimiento
+  # Generar el conjunto de verdad (lotes en /data/rendimiento, aparte de los reales; ver docs/etapa2/08-rendimiento.md):
+  #   docker compose exec airflow-scheduler python /opt/analitica/rendimiento/generar_rendimiento.py
+  pruebas-rendimiento:
+    <<: *airflow
+    profiles: [pruebas]
+    restart: "no"
+    command: ["python", "-m", "pytest", "-p", "no:cacheprovider", "-q", "/opt/analitica/rendimiento/tests"]
+    volumes:
+      - ./analitica:/opt/analitica:ro
     depends_on: {}
 
   # Opcional, solo para desarrollo:  docker compose --profile herramientas up -d
