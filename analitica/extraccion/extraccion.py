@@ -26,6 +26,7 @@ import os
 import shutil
 import sys
 import time
+from collections.abc import Iterable
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -141,55 +142,67 @@ def _leer_del_oltp(dsn: str, desde: str | None) -> tuple[datetime, dict[str, lis
     return corte, filas, (time.perf_counter() - inicio_pausa) * 1000
 
 
-def _escribir_jsonl(ruta: Path, filas: list[dict]) -> dict:
-    """Escribe una línea por fila y devuelve el resumen del manifiesto: nombre, registros y SHA-256."""
+def _escribir_jsonl(ruta: Path, filas: Iterable[dict]) -> dict:
+    """Escribe una línea por fila y devuelve el resumen del manifiesto: nombre, registros y SHA-256. `filas` puede ser
+    un generador: se escribe a medida que llega, sin tener el lote entero en memoria (el generador de rendimiento)."""
     sha = hashlib.sha256()
+    registros = 0
     with open(ruta, "wb") as f:
         for fila in filas:
             linea = (json.dumps(fila, ensure_ascii=False, default=_a_json) + "\n").encode("utf-8")
             f.write(linea)
             sha.update(linea)
+            registros += 1
         f.flush()
         os.fsync(f.fileno())
-    return {"nombre": ruta.name, "registros": len(filas), "sha256": sha.hexdigest()}
+    return {"nombre": ruta.name, "registros": registros, "sha256": sha.hexdigest()}
+
+
+def _contar_y_resumir(ruta: Path) -> tuple[int, str]:
+    """Líneas y SHA-256 de un archivo, leyéndolo por pedazos de 1 MB: un archivo de cientos de MB no ocupa esa RAM."""
+    sha = hashlib.sha256()
+    registros = 0
+    with open(ruta, "rb") as f:
+        for pedazo in iter(lambda: f.read(1 << 20), b""):
+            sha.update(pedazo)
+            registros += pedazo.count(b"\n")
+    return registros, sha.hexdigest()
 
 
 def _validar(carpeta: Path, manifiesto: dict) -> None:
     """Relee cada archivo DEL DISCO y lo compara con el manifiesto: se valida lo que quedó escrito, no lo que había en
     memoria. Es la misma regla que aplica el ETL para aceptar un lote (contrato 1, sección 4)."""
     for archivo in manifiesto["archivos"]:
-        contenido = (carpeta / archivo["nombre"]).read_bytes()
-        registros = contenido.count(b"\n")
-        sha = hashlib.sha256(contenido).hexdigest()
+        registros, sha = _contar_y_resumir(carpeta / archivo["nombre"])
         if registros != archivo["registros"] or sha != archivo["sha256"]:
             raise RuntimeError(f"{archivo['nombre']} no coincide con el manifiesto: "
                                f"{registros} registros y sha {sha[:12]} en el disco")
 
 
-def extraer(dsn: str, data_root: Path) -> dict:
-    """Produce un lote y devuelve el resumen de la ejecución."""
+def preparar_zona(data_root: Path) -> dict[str, Path]:
+    """Deja _tmp/ vacío y lotes/ creado. Lo que haya en _tmp/ es un intento interrumpido: nunca se lee, se descarta."""
     rutas = _rutas(data_root)
-    empezo = time.perf_counter()
-
-    # 1. Lo que haya en _tmp/ es un intento interrumpido: nunca se lee, se descarta.
     shutil.rmtree(rutas["tmp"], ignore_errors=True)
     rutas["tmp"].mkdir(parents=True)
     rutas["lotes"].mkdir(parents=True, exist_ok=True)
+    return rutas
 
-    # 2. Desde dónde: el corte del último lote listo. Sin punto de control, carga inicial.
-    checkpoint = _leer_checkpoint(rutas["checkpoint"])
-    desde = checkpoint["ultimo_corte"] if checkpoint else None
 
-    # 3. La única parte que toca el OLTP, con la pausa tomada.
-    corte, filas, pausa_ms = _leer_del_oltp(dsn, desde)
-    corte_iso = _iso(corte)
+def escribir_lote(data_root: Path, corte: datetime, desde: str | None, filas: dict[str, Iterable[dict]],
+                  extraido_en: datetime | None = None) -> dict:
+    """Escribe un lote completo con el protocolo del contrato 1 (sección 4) y devuelve su manifiesto: los cuatro
+    archivos y el manifiesto en _tmp/, validación releyendo del disco, y un rename a lotes/ que lo hace aparecer de una
+    vez. No mueve ningún punto de control: eso le toca a quien llama, y solo después de esto.
+
+    La usan el extractor y el generador de rendimiento, así que un lote sintético y uno real tienen la misma forma y
+    pasan por la misma validación: son intercambiables para el ETL por construcción, no por disciplina."""
+    rutas = _rutas(data_root)
     lote_id = "L" + corte.astimezone(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     final = rutas["lotes"] / lote_id
     if final.exists():
         # Dos cortes en el mismo segundo. No se pisa un lote listo: el siguiente intento tendrá otro corte.
         raise RuntimeError(f"el lote {lote_id} ya existe; reintentar en otro segundo")
 
-    # 4. Archivos y manifiesto en _tmp/, y validación releyendo del disco.
     carpeta = rutas["tmp"] / lote_id
     carpeta.mkdir()
     archivos = [_escribir_jsonl(carpeta / nombre, filas[nombre]) for nombre in CONSULTAS]
@@ -198,8 +211,8 @@ def extraer(dsn: str, data_root: Path) -> dict:
         "lote_id": lote_id,
         "esquema_version": ESQUEMA_VERSION,
         "tipo": "INCREMENTAL" if desde else "INICIAL",
-        "ventana": {"desde": desde, "corte": corte_iso},
-        "extraido_en": _iso(datetime.now(timezone.utc)),
+        "ventana": {"desde": desde, "corte": _iso(corte)},
+        "extraido_en": _iso(extraido_en or datetime.now(timezone.utc)),
         "archivos": archivos,
         "estado": "LISTO",
     }
@@ -207,20 +220,40 @@ def extraer(dsn: str, data_root: Path) -> dict:
                       (json.dumps(manifiesto, ensure_ascii=False, indent=2) + "\n").encode("utf-8"))
     _validar(carpeta, manifiesto)
 
-    # 5. El lote aparece completo en lotes/, de una vez.
+    # El lote aparece completo en lotes/, de una vez.
     os.rename(carpeta, final)
     _fsync_carpeta(rutas["lotes"])
+    return manifiesto
+
+
+def extraer(dsn: str, data_root: Path) -> dict:
+    """Produce un lote y devuelve el resumen de la ejecución."""
+    empezo = time.perf_counter()
+
+    # 1. Lo que haya en _tmp/ es un intento interrumpido: nunca se lee, se descarta.
+    rutas = preparar_zona(data_root)
+
+    # 2. Desde dónde: el corte del último lote listo. Sin punto de control, carga inicial.
+    checkpoint = _leer_checkpoint(rutas["checkpoint"])
+    desde = checkpoint["ultimo_corte"] if checkpoint else None
+
+    # 3. La única parte que toca el OLTP, con la pausa tomada.
+    corte, filas, pausa_ms = _leer_del_oltp(dsn, desde)
+
+    # 4 y 5. Archivos y manifiesto en _tmp/, validación releyendo del disco y rename a lotes/.
+    manifiesto = escribir_lote(data_root, corte, desde, filas)
     _fallar_si("renombrado")
 
     # 6. Solo con el lote ya listo y validado se mueve el punto de control (E2-2).
-    _guardar_checkpoint(rutas["checkpoint"], lote_id, corte_iso)
+    corte_iso = manifiesto["ventana"]["corte"]
+    _guardar_checkpoint(rutas["checkpoint"], manifiesto["lote_id"], corte_iso)
 
     return {
-        "lote_id": lote_id,
+        "lote_id": manifiesto["lote_id"],
         "tipo": manifiesto["tipo"],
         "desde": desde,
         "corte": corte_iso,
-        "registros": {a["nombre"]: a["registros"] for a in archivos},
+        "registros": {a["nombre"]: a["registros"] for a in manifiesto["archivos"]},
         "pausa_ms": round(pausa_ms, 1),
         "duracion_ms": round((time.perf_counter() - empezo) * 1000, 1),
     }
