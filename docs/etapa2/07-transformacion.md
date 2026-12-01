@@ -95,7 +95,7 @@ depende del calendario local se calcula con la zona de **la clínica de cada cit
 
 | Columna | Cálculo |
 |---|---|
-| `cerrada_en` | `cancelada_en` si está CANCELADA; `actualizada_en` si está ATENDIDA, AUSENTE o REPROGRAMADA; nula si sigue RESERVADA |
+| `cerrada_en` | `cancelada_en` si está CANCELADA; `actualizada_en` si está ATENDIDA, AUSENTE o REPROGRAMADA con `version > 1`; nula si sigue RESERVADA o si su cierre es desconocido (ver abajo) |
 | `fecha_atencion`, `fecha_creacion`, `fecha_cierre` | Fecha local de `inicio`, `creada_en` y `cerrada_en` |
 | `fecha_*_key` | Las mismas, como `aaaammdd`; `fecha_cierre_key = -1` si sigue RESERVADA |
 | `anio_mes_atencion` | `yyyy-MM` local de la atención: la partición de `fact_cita` |
@@ -104,6 +104,12 @@ depende del calendario local se calcula con la zona de **la clínica de cada cit
 
 `actualizada_en` es la fecha del desenlace porque, tras el trigger de la migración 012, una cita que deja de estar
 RESERVADA ya no admite cambios: su última modificación es la que la cerró.
+
+**Cierre desconocido.** Una cita ATENDIDA, AUSENTE o REPROGRAMADA con `version = 1` nunca pasó por ese trigger: es
+anterior a la 012, o de la semilla, que lo apaga para fabricar su historia ([02](02-estrategia-corte.md), sección 1).
+Su `actualizada_en` no es la fecha del desenlace (en las existentes quedó la de creación), así que `cerrada_en` es nula
+y `fecha_cierre_key = -1`, en vez de inventar una fecha de cierre anterior a la propia cita. Una CANCELADA sí conoce su
+cierre aunque tenga `version = 1`, porque el OLTP exige `cancelada_en`. Ningún indicador usa la fecha de cierre.
 
 Ejemplos del conjunto de control: A06 empieza el 1 de diciembre a las 05:30 UTC, que en Costa Rica es el 30 de noviembre
 a las 23:30, así que su partición es `2026-11`. Ese mismo instante en una clínica de Bogotá (UTC-5) es el 1 de diciembre
@@ -116,8 +122,8 @@ zonas distintas, todas sus citas usan la del lote más reciente.
 inferido. Para profesionales y servicios se mantiene, pero una clínica sin zona horaria no permite calcular ni la fecha
 local ni la partición, y usar una zona por defecto ubicaría mal las citas de otras zonas sin avisar. Por eso esas citas
 van a cuarentena con `zona_horaria_desconocida`. En la práctica no debería ocurrir: el extractor lee las clínicas
-después de las citas, en la misma pausa, y el OLTP tiene la llave foránea. **Pendiente de acordar con Persona A** para
-reflejarlo en el contrato 2.
+después de las citas, en la misma pausa, y el OLTP tiene la llave foránea. Acordado con Persona A (decisión 1) y
+reflejado en el contrato 2.
 
 ## 6. Deduplicación por versión entre ejecuciones
 
@@ -126,7 +132,10 @@ deduplicación tiene dos pasos, en la misma consulta de Spark:
 
 1. **Dentro de la ejecución:** de todas las copias de una cita (duplicados de un lote, relecturas del corte, varios
    lotes a la vez), gana la de mayor versión; si empatan, la del lote más reciente. Las copias empatadas son el mismo
-   estado confirmado, así que el desempate solo hace el resultado determinista.
+   estado confirmado, así que el desempate solo hace el resultado determinista. Para copias que el OLTP nunca
+   produciría (misma versión y mismo lote, contenido distinto) se sigue ordenando por `actualizada_en` y luego por
+   **todas las demás columnas**: solo empatan dos filas idénticas, y la ganadora no depende del orden en que Spark leyó
+   los archivos (decisión 5; prueba `test_misma_version_con_contenido_distinto_*`).
 2. **Contra el warehouse:** la ganadora solo cambia el hecho si su versión es **mayor** que la `version_aplicada` que
    `fact_cita` ya tiene publicada. Esto es lo que hace que la deduplicación funcione entre ejecuciones y no solo dentro
    de un DataFrame.

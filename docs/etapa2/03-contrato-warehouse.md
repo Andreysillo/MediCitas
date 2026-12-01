@@ -85,10 +85,16 @@ CREATE TABLE IF NOT EXISTS medicitas_dw.dim_servicio (
 
 - `dim_fecha` se genera una vez para un rango fijo (por ejemplo 2024-01-01 a 2028-12-31), no a partir de los lotes. Si
   una cita cae fuera del rango, va a cuarentena con motivo `fecha_fuera_de_rango`.
-- **Miembro inferido:** si una cita referencia un profesional, servicio o clínica que no está en la dimensión ni en la
+- **Miembro inferido:** si una cita referencia un profesional o un servicio que no está en la dimensión ni en la
   instantánea del lote, el ETL crea su fila con la clave de negocio, `nombre = 'Pendiente'`, el resto de atributos en
   `'Pendiente'` o `null` y `es_inferido = true`. Cuando la instantánea lo trae, se sobrescribe con la misma clave
   sustituta y `es_inferido = false`.
+- **Clínica desconocida: cuarentena, no miembro inferido.** Sin la zona horaria de la clínica no se puede calcular la
+  fecha local ni la partición, y si la cita se ubicara con una zona supuesta, al llegar la clínica real tendría que
+  cambiar de partición. Esas citas van a `etl_cuarentena` con motivo `zona_horaria_desconocida`
+  ([07-transformacion.md](07-transformacion.md), sección 5). En el flujo real no ocurre: el extractor lee las
+  dimensiones después de las citas ([02](02-estrategia-corte.md), sección 3). `dim_clinica.es_inferido` existe por
+  simetría y siempre es `false`.
 
 ## 3. Hecho
 

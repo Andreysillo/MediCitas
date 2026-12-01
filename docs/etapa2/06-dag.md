@@ -79,8 +79,8 @@ python -m etl publicar    --lotes "L1,L2,..."
 - **`--lotes ""`** (lista vacía): no hay nada que hacer. El job termina bien sin tocar nada.
 - **Código de salida.** `0` si la fase terminó bien; cualquier otro valor marca la tarea como fallida y detiene las
   siguientes. No usar `99`: Airflow lo interpreta como "omitir la tarea".
-- **Salida.** La **última línea de stdout** es un objeto JSON con el resultado de la fase; Airflow la guarda y la pasa
-  a la tarea siguiente. Los logs de Spark van a stderr (su configuración por defecto), así que no la tapan.
+- **Salida.** La **última línea de stdout** es un objeto JSON con el resultado de la fase, **en una sola línea** (sin
+  `indent`: Airflow solo guarda la última línea); Airflow la guarda y la pasa a la tarea siguiente. Los logs de Spark van a stderr (su configuración por defecto), así que no la tapan.
 
   | Fase | Campos mínimos |
   |---|---|
