@@ -12,7 +12,7 @@ set -u
 cd "$(dirname "$0")"   # que funcione desde cualquier carpeta
 
 fallidos=""
-for servicio in agenda plataforma auditoria extraccion dags etl; do
+for servicio in agenda plataforma auditoria extraccion dags etl rendimiento; do
   echo
   echo "=============== pruebas de $servicio ==============="
   # --build: que las pruebas usen el código actual. -T: sin terminal interactiva, para que corra también en un script o CI.
@@ -27,4 +27,4 @@ if [ -n "$fallidos" ]; then
   echo "FALLARON las pruebas de:$fallidos"
   exit 1
 fi
-echo "Pasaron todas las pruebas (agenda, plataforma, auditoria, extraccion, dags y etl)."
+echo "Pasaron todas las pruebas (agenda, plataforma, auditoria, extraccion, dags, etl y rendimiento)."
