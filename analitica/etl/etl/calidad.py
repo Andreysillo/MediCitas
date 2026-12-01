@@ -15,19 +15,20 @@ Python recorren la lista fija de CAMPOS del esquema para construir las expresion
 Nada se descarta en silencio: cada línea leída termina en `validas` o en `rechazadas`, nunca en ambas ni en ninguna
 (leídos = válidos + rechazados).
 
-La deduplicación por versión NO se hace aquí (tarea siguiente): este módulo deja pasar duplicados y versiones atrasadas
-tal cual, porque son registros válidos.
+La deduplicación por versión NO se hace aquí sino en versiones.py: este módulo deja pasar duplicados y versiones
+atrasadas tal cual, porque son registros válidos.
 """
 
 from dataclasses import dataclass
 from functools import reduce
 
-from pyspark.sql import Column, DataFrame, SparkSession, Window
+from pyspark.sql import Column, DataFrame, SparkSession
 from pyspark.sql import functions as F
 from pyspark.sql.types import StringType
 
 from etl import esquemas as E
 from etl.lotes import Lectura
+from etl.versiones import vigentes
 
 DIMENSIONES = ("clinica", "profesional", "servicio")
 
@@ -161,14 +162,8 @@ def validar_dimension(lineas: DataFrame, entidad: str, zonas: list[str] | None =
 
 
 def zonas_vigentes(clinicas_validas: DataFrame) -> DataFrame:
-    """(clinica_id, zona_horaria), una fila por clínica: la de la instantánea más reciente entre los lotes leídos. Si un
-    mismo lote repitiera una clínica con dos zonas distintas, gana la primera en orden alfabético: el resultado no
-    depende del orden de lectura."""
-    w = Window.partitionBy("clinica_id").orderBy(F.col("lote_id").desc(), F.col("zona_horaria"))
-    return (clinicas_validas
-            .withColumn("_n", F.row_number().over(w))
-            .where(F.col("_n") == 1)
-            .select("clinica_id", "zona_horaria"))
+    """(clinica_id, zona_horaria), una fila por clínica: la de la instantánea más reciente entre los lotes leídos."""
+    return vigentes(clinicas_validas, "clinica_id").select("clinica_id", "zona_horaria")
 
 
 # ---------------------------------------------------------------- citas

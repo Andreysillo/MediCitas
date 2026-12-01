@@ -1,8 +1,8 @@
-# Transformación con PySpark: esquema, validación y normalización (E2-5)
+# Transformación con PySpark: validación, cuarentena y deduplicación (E2-5)
 
 Primera parte del ETL de Spark ([analitica/etl/etl/](../../analitica/etl/etl/)): lee los lotes crudos del
-[contrato 1](01-contrato-lote-crudo.md), separa los registros válidos de los que van a cuarentena y normaliza fechas y
-zonas horarias. Lo que produce lo consumen la deduplicación por versión, las dimensiones y el hecho
+[contrato 1](01-contrato-lote-crudo.md), separa los registros válidos de los que van a cuarentena, normaliza fechas y
+zonas horarias y deduplica por versión contra lo ya publicado. Lo que produce lo consumen las dimensiones y el hecho
 ([contrato 2](03-contrato-warehouse.md)).
 
 | Módulo | Qué hace |
@@ -11,6 +11,10 @@ zonas horarias. Lo que produce lo consumen la deduplicación por versión, las d
 | [sesion.py](../../analitica/etl/etl/sesion.py) | Sesión de Spark en modo local y en UTC |
 | [lotes.py](../../analitica/etl/etl/lotes.py) | Regla del consumidor (solo lotes listos y verificados) y lectura de las líneas |
 | [calidad.py](../../analitica/etl/etl/calidad.py) | Validación, cuarentena con motivo y normalización |
+| [versiones.py](../../analitica/etl/etl/versiones.py) | Deduplicación por versión dentro de la ejecución y contra el warehouse; instantánea vigente de las dimensiones |
+| [cuarentena.py](../../analitica/etl/etl/cuarentena.py) | `etl_cuarentena` nueva en el staging, reemplazando las filas de los lotes reprocesados |
+| [transformar.py](../../analitica/etl/etl/transformar.py) | La fase `transformar`: lee, valida, deduplica, prepara el staging y deja las métricas por lote |
+| [rutas.py](../../analitica/etl/etl/rutas.py) | Rutas del warehouse, del staging y del diario de publicación |
 
 ## 1. Lectura: solo lotes listos
 
@@ -115,7 +119,73 @@ van a cuarentena con `zona_horaria_desconocida`. En la práctica no debería ocu
 después de las citas, en la misma pausa, y el OLTP tiene la llave foránea. **Pendiente de acordar con Persona A** para
 reflejarlo en el contrato 2.
 
-## 6. Límites conocidos
+## 6. Deduplicación por versión entre ejecuciones
+
+Una cita se identifica por `(clinica_id, cita_id)` y su `version` sube en cada cambio confirmado (migración 012). La
+deduplicación tiene dos pasos, en la misma consulta de Spark:
+
+1. **Dentro de la ejecución:** de todas las copias de una cita (duplicados de un lote, relecturas del corte, varios
+   lotes a la vez), gana la de mayor versión; si empatan, la del lote más reciente. Las copias empatadas son el mismo
+   estado confirmado, así que el desempate solo hace el resultado determinista.
+2. **Contra el warehouse:** la ganadora solo cambia el hecho si su versión es **mayor** que la `version_aplicada` que
+   `fact_cita` ya tiene publicada. Esto es lo que hace que la deduplicación funcione entre ejecuciones y no solo dentro
+   de un DataFrame.
+
+Cada cita válida queda clasificada, así que toda diferencia entre lo leído y lo aplicado tiene explicación:
+
+| Clasificación | Cuándo | Ejemplo del control |
+|---|---|---|
+| `APLICADA` | Es la ganadora y su versión es nueva: cambia el hecho | A05 v2 en el lote 2 |
+| `REPETIDA` | Misma versión que la que queda vigente | B05 duplicada; C01 y C02 releídas; el lote 2 aplicado por segunda vez |
+| `ATRASADA` | Versión menor que la aplicada o que otra copia de la ejecución | A05 v1 en el lote 3 |
+
+Las `APLICADA` son los **cambios** que recibe la reconstrucción de particiones, con una columna más:
+`anio_mes_anterior`, la partición donde la cita ya vivía (nula si es nueva). Así se reconstruyen tanto la partición
+nueva como la anterior, como pide E2-8, aunque en MediCitas coincidan porque `inicio` es inmutable.
+
+**Varios lotes juntos dan lo mismo que aplicarlos en orden** (06-dag.md, sección 2). Una prueba lo comprueba: los tres
+lotes de control en una sola ejecución dejan el mismo hecho que aplicarlos uno por uno. En ese caso, el "aplicado" se lo
+lleva el lote de la copia ganadora.
+
+**Dimensiones.** No tienen versión: cada lote trae su instantánea completa. `vigentes()` deja una fila por clave de
+negocio, la del lote más reciente. La misma función da la zona horaria vigente de cada clínica (sección 5).
+
+## 7. Cuarentena
+
+`etl_cuarentena` es pequeña (solo rechazos), así que se reconstruye completa, como las dimensiones:
+
+```
+nueva = (cuarentena publicada SIN las filas de los lotes de esta ejecución)  ∪  (rechazos de esta ejecución)
+```
+
+Reemplazar las filas de un lote, en vez de agregarlas, la hace idempotente: reprocesar el lote 2 deja otra vez sus tres
+rechazos, no seis. Y si cambia una regla de validación, reprocesar el lote deja los motivos nuevos. Al reprocesar,
+`detectado_en` toma la hora de la nueva detección.
+
+La tabla nueva se escribe en `_staging/<lote>/etl_cuarentena/` y se hace visible **en la publicación**, junto con el
+hecho y las dimensiones: nunca se ve la cuarentena de un lote cuyo hecho todavía no se publicó. Para la publicación es
+una entrada más del diario, como una dimensión (`"tabla": "etl_cuarentena", "particion": null`). **Pendiente:**
+agregarla al documento 05 cuando se implemente la publicación.
+
+## 8. La fase `transformar`
+
+`transformar(spark, data_root, lotes)` ([transformar.py](../../analitica/etl/etl/transformar.py)):
+
+1. Con una lista vacía termina bien sin tocar nada (06-dag.md, sección 4).
+2. Si existe el diario de una publicación en curso, falla: primero tiene que correr `recuperar`, porque ese staging es
+   el que permite revertir.
+3. Borra todo `_staging/` (intentos anteriores, de este u otro conjunto de lotes): la fase se puede repetir desde cero.
+4. Lee y verifica los lotes, valida, deduplica y escribe la cuarentena nueva en `_staging/<lote más reciente>/`.
+5. Escribe `metricas.json` en el staging, con conteos por lote y totales: `leidos`, `validos`, `rechazados`,
+   `rechazados_dimensiones`, `aplicados`, `repetidos` y `atrasados`. Es el mismo JSON que imprimirá el comando y del que
+   la publicación sacará los conteos de `etl_lote`.
+
+Antes de escribir las métricas comprueba que `leidos = validos + rechazados` en cada lote; si no se cumple, falla.
+
+Pendiente para las tareas siguientes: las dimensiones con claves sustitutas y las particiones del hecho se agregan
+sobre `Transformacion.cambios`, y el comando `python -m etl transformar` llega cuando la fase esté completa.
+
+## 9. Límites conocidos
 
 - Una anticipación negativa (cita registrada después de su hora) no se rechaza: el OLTP la permite. Se refleja tal cual
   en el indicador d).
@@ -124,7 +194,7 @@ reflejarlo en el contrato 2.
 - Si la sesión de Spark no estuviera en UTC, las fechas locales saldrían corridas. `sesion.crear_sesion` la fija
   siempre, incluso sobre una sesión que ya existía.
 
-## 7. Pruebas
+## 10. Pruebas
 
 ```bash
 docker compose --profile pruebas run --rm pruebas-etl
@@ -145,3 +215,12 @@ los valores calculados a mano en [04-conjunto-control.md](04-conjunto-control.md
 | `test_normalizacion_de_texto` | Mayúsculas, espacios y texto vacío se normalizan | E2-5 |
 | `test_dimensiones_invalidas` | Clínica con zona inválida (y sus citas), profesional y servicio inválidos | CA5, E2-5 |
 | `test_esquemas_de_salida` | El esquema producido es exactamente el declarado | E2-5 |
+| `test_lote_2_tras_el_1` | 9 aplicadas y 3 repetidas (B05, C01, C02); partición anterior de las que ya existían | CA3, E2-5, E2-8 |
+| `test_version_atrasada_no_revierte` | A05 v1 del lote 3 queda ATRASADA; el hecho termina en el estado final de la sección 2 | CA5, E2-5 |
+| `test_repetir_un_lote_no_cambia_nada` | El lote 2 por segunda vez: 0 aplicados, mismo hecho, la cuarentena sigue con 3 | CA3 |
+| `test_varios_lotes_juntos_equivalen_a_aplicarlos_en_orden` | Tres lotes juntos = tres lotes en orden | CA3, E2-6 |
+| `test_cuarentena_*`, `test_la_cuarentena_*` | Motivos, rechazos de otros lotes conservados y nada visible antes de publicar | CA5, E2-5 |
+| `test_descarta_el_staging_*`, `test_no_transforma_*` | Reintento desde cero; no pisa una publicación en curso | CA4, E2-6 |
+
+Entre ejecuciones, las pruebas usan `publicar_simulado` (conftest.py), que solo aplica los cambios al hecho. No es
+atómico ni tiene diario: eso lo aporta la publicación real, que tendrá sus propias pruebas (CA4).

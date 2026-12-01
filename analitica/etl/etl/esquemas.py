@@ -130,6 +130,32 @@ DIMENSION_NORMALIZADA = {
     "servicio": StructType([StructField("lote_id", StringType())] + list(CRUDO["servicio"].fields)),
 }
 
+# Lo que la deduplicación entrega para armar el hecho: la cita ganadora y la partición donde ya vivía (nula si es nueva).
+# El hecho reconstruye tanto la partición nueva como la anterior (E2-8).
+CAMBIO = StructType(list(CITA_NORMALIZADA.fields) + [StructField("anio_mes_anterior", StringType())])
+
+# medicitas_dw.fact_cita (contrato 2, sección 3), con la columna de partición al final. Se lee con este esquema, no con
+# el que Spark infiera de los archivos.
+_I = IntegerType()
+FACT_CITA = StructType([
+    StructField("cita_id", StringType()), StructField("clinica_id", StringType()),
+    StructField("clinica_key", _I), StructField("profesional_key", _I), StructField("servicio_key", _I),
+    StructField("fecha_creacion_key", _I), StructField("fecha_atencion_key", _I), StructField("fecha_cierre_key", _I),
+    StructField("estado", StringType()), StructField("cita_origen_id", StringType()),
+    StructField("cita_sucesora_id", StringType()),
+    StructField("es_reservada", _I), StructField("es_atendida", _I), StructField("es_ausente", _I),
+    StructField("es_cancelada", _I), StructField("es_reprogramada", _I), StructField("es_por_reprogramacion", _I),
+    StructField("anticipacion_horas", DoubleType()), StructField("duracion_minutos", _I),
+    StructField("creada_en", _TS), StructField("inicio_programado", _TS), StructField("cerrada_en", _TS),
+    StructField("version_aplicada", _I), StructField("lote_id", StringType()), StructField("cargado_en", _TS),
+    StructField("anio_mes_atencion", StringType()),
+])
+
+# Qué pasa con cada cita válida al compararla con lo que ya está en el warehouse y con las demás de la misma ejecución.
+APLICADA = "APLICADA"   # versión mayor que la aplicada (o cita nueva) y la mayor de la ejecución: cambia el hecho
+REPETIDA = "REPETIDA"   # misma versión que la que gana: duplicado dentro del lote, relectura del corte o lote repetido
+ATRASADA = "ATRASADA"   # versión menor que la que ya está o que otra de la misma ejecución: no revierte nada
+
 # Forma de las filas rechazadas: la de medicitas_dw.etl_cuarentena (contrato 2, sección 4).
 CUARENTENA = StructType([
     StructField("lote_id", StringType()),

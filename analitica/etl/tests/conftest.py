@@ -9,10 +9,14 @@ import hashlib
 import importlib.util
 import json
 import os
+import shutil
 from pathlib import Path
 
 import pytest
+from pyspark.sql import functions as F
 
+from etl import esquemas as E
+from etl import rutas
 from etl.sesion import crear_sesion
 
 # analitica/etl/tests -> raíz del repositorio. En el contenedor, /opt/analitica/etl/tests -> /opt (con datos/ montado ahí).
@@ -78,3 +82,33 @@ def escribir_lote(data_root: Path, lote: str, citas, clinicas=None, profesionale
              "extraido_en": "2026-12-02T00:00:01.000000Z", "archivos": archivos, "estado": "LISTO", **manifiesto}
     (destino / "_MANIFEST.json").write_text(json.dumps(datos, indent=2), encoding="utf-8")
     return destino
+
+
+HECHO_SIMULADO = ["cita_id", "clinica_id", "estado", "version_aplicada", "lote_id", "anio_mes_atencion"]
+
+
+def publicar_simulado(spark, data_root: Path, transformacion) -> None:
+    """Sustituto MÍNIMO de la publicación (tarea posterior), solo para encadenar ejecuciones en las pruebas.
+
+    Aplica los cambios a fact_cita con las pocas columnas que lee la deduplicación, y hace visible la cuarentena que
+    quedó en el staging. No es atómico ni tiene diario: eso es justamente lo que agrega la publicación real."""
+    hecho = rutas.tabla(data_root, "fact_cita")
+    nuevas = transformacion.cambios.select(
+        "cita_id", "clinica_id", "estado", F.col("version").alias("version_aplicada"), "lote_id", "anio_mes_atencion")
+    if rutas.tiene_datos(hecho):
+        actual = spark.read.schema(E.FACT_CITA).parquet(str(hecho)).select(*HECHO_SIMULADO)
+        nuevas = actual.join(nuevas, ["clinica_id", "cita_id"], "left_anti").unionByName(nuevas)
+    temporal = hecho.with_name("fact_cita__simulado")
+    nuevas.write.partitionBy("anio_mes_atencion").parquet(str(temporal))
+    shutil.rmtree(hecho, ignore_errors=True)
+    temporal.rename(hecho)
+
+    visible = rutas.tabla(data_root, "etl_cuarentena")
+    shutil.rmtree(visible, ignore_errors=True)
+    shutil.copytree(transformacion.staging / "etl_cuarentena", visible)
+
+
+def leer_hecho_simulado(spark, data_root: Path) -> set[tuple]:
+    """(cita_id, estado, version_aplicada) de cada fila del hecho publicado."""
+    filas = spark.read.schema(E.FACT_CITA).parquet(str(rutas.tabla(data_root, "fact_cita"))).collect()
+    return {(f.cita_id, f.estado, f.version_aplicada) for f in filas}
