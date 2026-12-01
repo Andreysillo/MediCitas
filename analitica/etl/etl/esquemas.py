@@ -33,6 +33,7 @@ FORMATO_TS = "yyyy-MM-dd'T'HH:mm:ss.SSSSSSX"
 ESTADOS = ("RESERVADA", "ATENDIDA", "AUSENTE", "CANCELADA", "REPROGRAMADA")
 
 # Estados con desenlace: su fecha de cierre es `actualizada_en` (o `cancelada_en` si es CANCELADA). RESERVADA no cierra.
+# Con `version = 1` (anterior a la migración 012) el cierre es desconocido, salvo CANCELADA (ver calidad.validar_citas).
 ESTADOS_CERRADOS = ("ATENDIDA", "AUSENTE", "CANCELADA", "REPROGRAMADA")
 
 # UUID en texto y en minúscula (contrato 1). Se valida después de pasar a minúscula: una mayúscula se normaliza, no se

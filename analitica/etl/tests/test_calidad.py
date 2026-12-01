@@ -137,6 +137,22 @@ def test_fecha_de_cierre(citas_control):
     assert (a05.estado, a05.cerrada_en, a05.fecha_cierre, a05.fecha_cierre_key) == ("RESERVADA", None, None, -1)
 
 
+@pytest.mark.parametrize("estado", ["ATENDIDA", "AUSENTE", "REPROGRAMADA"])
+def test_cierre_desconocido_en_citas_anteriores_a_la_012(spark, data_root, estado):
+    """Una cita cerrada con versión 1 nunca pasó por el trigger de la 012 (historia previa o semilla): su actualizada_en
+    no es la fecha del desenlace, así que el cierre queda desconocido en vez de inventarse (02, sección 1)."""
+    escribir_lote(data_root, LOTE, [_base("A91", estado=estado, version=1)])
+    [cita] = _texto(preparar(leer_lotes(spark, data_root, [LOTE])).citas)
+    assert (cita.cerrada_en, cita.fecha_cierre, cita.fecha_cierre_key) == (None, None, -1)
+
+
+def test_una_cancelada_anterior_a_la_012_si_conoce_su_cierre(spark, data_root):
+    fila = _base("A92", estado="CANCELADA", version=1, cancelada_en="2026-11-08T12:00:00.000000Z")
+    escribir_lote(data_root, LOTE, [fila])
+    [cita] = _texto(preparar(leer_lotes(spark, data_root, [LOTE])).citas)
+    assert (cita.cerrada_en, cita.fecha_cierre_key) == ("2026-11-08 12:00", 20261108)
+
+
 def test_duracion_en_minutos(citas_control):
     """Sección 1: los servicios de C3 duran 60 min, los de C1 30."""
     duraciones = {(f.clinica_id, f.duracion_minutos) for f in citas_control}

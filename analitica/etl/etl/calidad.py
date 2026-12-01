@@ -185,7 +185,10 @@ def validar_citas(lineas: DataFrame, zonas: DataFrame) -> Validado:
     - inicio, fin, creada_en, cancelada_en, actualizada_en: TIMESTAMP en UTC.
     - cerrada_en: cancelada_en si está CANCELADA; actualizada_en si está ATENDIDA, AUSENTE o REPROGRAMADA (la última
       modificación de una cita es su desenlace, porque una cita cerrada ya no admite cambios: trigger de la migración
-      012); nula si sigue RESERVADA.
+      012); nula si sigue RESERVADA. También nula si está ATENDIDA, AUSENTE o REPROGRAMADA con `version = 1`: es una
+      cita anterior a la 012 (o de la semilla), que nunca pasó por el trigger, así que su actualizada_en no es la fecha
+      del desenlace y esa fecha es desconocida (02-estrategia-corte.md, sección 1). Una CANCELADA sí la conoce: el OLTP
+      exige cancelada_en.
     - fecha_atencion, fecha_creacion, fecha_cierre y sus claves aaaammdd: en la hora local de la clínica.
     - anio_mes_atencion: mes local de la atención programada (la partición de fact_cita).
     - anticipacion_horas: inicio - creada_en, en horas (no depende de la zona: es una resta de instantes).
@@ -196,7 +199,8 @@ def validar_citas(lineas: DataFrame, zonas: DataFrame) -> Validado:
         _leer(lineas, "cita")
         .join(F.broadcast(zonas), "clinica_id", "left")
         .withColumn("cerrada_en", F.when(estado == "CANCELADA", F.col("cancelada_en"))
-                                   .when(estado.isin(*E.ESTADOS_CERRADOS), F.col("actualizada_en")))
+                                   .when(estado.isin(*E.ESTADOS_CERRADOS) & (F.col("version") > 1),
+                                         F.col("actualizada_en")))
         .withColumn("fecha_atencion", F.to_date(_local("inicio")))
         .withColumn("fecha_creacion", F.to_date(_local("creada_en")))
         .withColumn("fecha_cierre", F.to_date(_local("cerrada_en")))
