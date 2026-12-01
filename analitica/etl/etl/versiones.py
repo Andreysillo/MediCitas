@@ -51,10 +51,14 @@ def clasificar(citas: DataFrame, aplicadas: DataFrame) -> DataFrame:
 
     Ganadora de la ejecución: la de mayor versión; si empatan, la del lote más reciente. Las copias empatadas son el
     mismo estado confirmado (una versión del OLTP no cambia después de confirmarse), así que el desempate solo hace el
-    resultado determinista. Los criterios finales (actualizada_en, estado) solo deciden entre copias que el OLTP nunca
-    produciría."""
+    resultado determinista. Los criterios finales solo deciden entre copias que el OLTP nunca produciría (misma versión
+    y mismo lote, contenido distinto): primero actualizada_en, y después TODAS las demás columnas, igual que `vigentes`.
+    Así solo empatan dos filas idénticas, y entre idénticas da lo mismo cuál gane: el resultado no depende del orden en
+    que Spark leyó los archivos."""
+    resto = [F.col(c).asc_nulls_last() for c in citas.columns
+             if c not in (*CLAVE_CITA, "version", "lote_id", "actualizada_en")]
     orden = Window.partitionBy(*CLAVE_CITA).orderBy(
-        F.col("version").desc(), F.col("lote_id").desc(), F.col("actualizada_en").desc(), F.col("estado"))
+        F.col("version").desc(), F.col("lote_id").desc(), F.col("actualizada_en").desc(), *resto)
     misma_cita = Window.partitionBy(*CLAVE_CITA)
 
     df = (citas

@@ -149,6 +149,25 @@ def test_version_atrasada_dentro_de_la_misma_ejecucion(spark, tras_lote_1):
     assert (LOTE3, "A05", E.ATRASADA) in _clasificacion(t)
 
 
+def test_misma_version_con_contenido_distinto_se_desempata_igual_en_cualquier_orden(spark, tmp_path_factory):
+    """Dos copias de la misma cita, misma versión, mismo lote, distinto contenido: el OLTP nunca las produce, pero si
+    llegan, la ganadora no puede depender del orden de las líneas en el archivo (decisión 5)."""
+    from conftest import escribir_lote
+
+    lote = "L20261202T000000Z"
+    a = {**gc.cita("A93", gc.C1, 1, 1, "2026-11-10T15:00", "2026-11-05T15:00"), "estado": "ATENDIDA", "version": 2,
+         "actualizada_en": "2026-11-10T16:00:00.000000Z"}
+    b = {**a, "estado": "AUSENTE"}
+    ganadoras = set()
+    for orden in ([a, b], [b, a]):
+        raiz = tmp_path_factory.mktemp("desempate")
+        escribir_lote(raiz, lote, orden)
+        t = transformar(spark, raiz, [lote])
+        [ganadora] = t.cambios.select("estado").collect()
+        ganadoras.add(ganadora.estado)
+    assert len(ganadoras) == 1
+
+
 # ---------------------------------------------------------------- cuarentena
 
 def test_cuarentena_con_motivo(spark, tras_lote_1):
