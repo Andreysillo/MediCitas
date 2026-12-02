@@ -23,24 +23,31 @@ La solución tiene tres piezas:
 El enunciado exige reconstruir solo las particiones afectadas (E2-8):
 
 ```
-afectadas = { mes local de cada cita válida del lote }
-          ∪ { partición donde ya vive cada cita_id del lote en fact_cita }
+afectadas = { mes local de cada cita del lote que cambia el hecho }
+          ∪ { partición donde ya vivía cada una de esas citas en fact_cita }
+          ∪ { partición de cada cita publicada cuya cita_sucesora_id cambia }
 ```
 
-La segunda parte cubre una cita que cambiara de partición. En MediCitas no ocurre, porque `inicio` es inmutable, pero
-el código no lo presupone.
+"Cambia el hecho" es una versión mayor que la `version_aplicada` (las `APLICADA` de
+[07-transformacion.md](07-transformacion.md), sección 6): una copia repetida o atrasada no afecta ninguna partición, así
+que repetir un lote no reescribe nada. La segunda parte cubre una cita que cambia de partición, que ocurre si su
+clínica cambia de zona horaria. La tercera, una reprogramación cuya original ya estaba publicada en otro mes.
 
 Para cada partición afectada:
 
 ```
-nueva = (filas actuales de la partición)  ∪  (filas del lote que caen en ella)
-        → una fila por (clinica_id, cita_id): la de mayor versión;
-          si empatan en versión, gana la que ya estaba (no se reescribe lo mismo)
+nueva = (filas actuales de la partición, sin las citas que cambian)  ∪  (citas que cambian y caen en ella)
 ```
 
-- Las citas que no están en el lote se copian tal cual: ninguna desaparece.
+- Las citas que no cambian se copian tal cual: ninguna desaparece.
 - Una versión menor o igual a `version_aplicada` no reemplaza nada: así una versión atrasada no revierte un estado.
+- Una partición puede quedar **vacía** si todas sus citas se mudaron. Su entrada del diario se publica igual: la
+  actual pasa al respaldo y no se pone nada en su lugar (y `ALTER TABLE ... DROP IF EXISTS PARTITION`). Revertirla es
+  restaurar el respaldo, como cualquier otra, y volver a registrarla con `ADD IF NOT EXISTS PARTITION`.
 - Las dimensiones son pequeñas y se reconstruyen completas, conservando sus claves sustitutas (contrato 2, sección 2).
+
+`transformar` deja la lista en `metricas.json` (`particiones`, con `filas` y `nueva` de cada una;
+[07-transformacion.md](07-transformacion.md), sección 9). Es la que la publicación copia al diario.
 
 ## 3. El diario de publicación
 
@@ -100,7 +107,7 @@ Ambas cosas se documentan en el README del dashboard.
 | 4 | Escribir el diario con `fase = "PUBLICANDO"` | Si no se escribió, nada cambió. Si se escribió, la recuperación revierte (no hay nada que revertir) |
 | 5 | Poner `estado_capa = 'PUBLICANDO'` en `etl_ultima_carga` | Las consultas ya están bloqueadas o la tabla quedó vacía: bloqueadas igual |
 | 6 | Por cada entrada del diario: renombrar la actual a `_respaldo/<lote_id>/…` y luego el staging a la ruta final | **Estado mixto**: lo resuelve la recuperación (sección 6) |
-| 7 | En el metastore: `ALTER TABLE ... ADD IF NOT EXISTS PARTITION` para las particiones nuevas | Ídem |
+| 7 | En el metastore: `ALTER TABLE ... ADD IF NOT EXISTS PARTITION` para las particiones nuevas y `DROP IF EXISTS PARTITION` para las que quedaron vacías | Ídem |
 | 8 | `REFRESH TABLE` de cada tabla tocada, **en el Spark Thrift Server** (ver nota) | Ídem |
 | 9 | Registrar `PUBLICADA` en `etl_publicacion` y `APLICADO` en `etl_lote` | Ídem |
 | 10 | Poner `estado_capa = 'DISPONIBLE'`, `ultimo_lote_id` y `completada_en` | Ídem |

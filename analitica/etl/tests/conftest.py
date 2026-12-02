@@ -13,7 +13,6 @@ import shutil
 from pathlib import Path
 
 import pytest
-from pyspark.sql import functions as F
 
 from etl import esquemas as E
 from etl import rutas
@@ -84,25 +83,20 @@ def escribir_lote(data_root: Path, lote: str, citas, clinicas=None, profesionale
     return destino
 
 
-HECHO_SIMULADO = ["cita_id", "clinica_id", "estado", "version_aplicada", "lote_id", "anio_mes_atencion"]
-
-
 def publicar_simulado(spark, data_root: Path, transformacion) -> None:
     """Sustituto MÍNIMO de la publicación (tarea posterior), solo para encadenar ejecuciones en las pruebas.
 
-    Aplica los cambios a fact_cita con las pocas columnas que lee la deduplicación, y hace visibles la cuarentena y las
-    dimensiones que quedaron en el staging. No es atómico ni tiene diario: eso es justamente lo que agrega la
-    publicación real."""
+    Reemplaza cada partición afectada de fact_cita por la del staging (o la retira si quedó vacía) y hace visibles la
+    cuarentena y las dimensiones del staging. No es atómico ni tiene diario ni respaldo: eso es justamente lo que
+    agrega la publicación real."""
+    if transformacion.staging is None:
+        return
     hecho = rutas.tabla(data_root, "fact_cita")
-    nuevas = transformacion.cambios.select(
-        "cita_id", "clinica_id", "estado", F.col("version").alias("version_aplicada"), "lote_id", "anio_mes_atencion")
-    if rutas.tiene_datos(hecho):
-        actual = spark.read.schema(E.FACT_CITA).parquet(str(hecho)).select(*HECHO_SIMULADO)
-        nuevas = actual.join(nuevas, ["clinica_id", "cita_id"], "left_anti").unionByName(nuevas)
-    temporal = hecho.with_name("fact_cita__simulado")
-    nuevas.write.partitionBy("anio_mes_atencion").parquet(str(temporal))
-    shutil.rmtree(hecho, ignore_errors=True)
-    temporal.rename(hecho)
+    for entrada in transformacion.resumen["particiones"]:
+        visible = hecho / entrada["particion"]
+        shutil.rmtree(visible, ignore_errors=True)
+        if entrada["filas"]:
+            shutil.copytree(transformacion.staging / "fact_cita" / entrada["particion"], visible)
 
     # Las tablas que se reconstruyen completas (cuarentena y dimensiones) se reemplazan por su versión del staging.
     for preparada in transformacion.staging.iterdir():

@@ -1,9 +1,9 @@
-# Transformación con PySpark: validación, cuarentena y deduplicación (E2-5)
+# Transformación con PySpark: validación, cuarentena, deduplicación, dimensiones y hecho (E2-5, E2-7, E2-8)
 
-Primera parte del ETL de Spark ([analitica/etl/etl/](../../analitica/etl/etl/)): lee los lotes crudos del
+La fase `transformar` del ETL de Spark ([analitica/etl/etl/](../../analitica/etl/etl/)): lee los lotes crudos del
 [contrato 1](01-contrato-lote-crudo.md), separa los registros válidos de los que van a cuarentena, normaliza fechas y
-zonas horarias y deduplica por versión contra lo ya publicado. Lo que produce lo consumen las dimensiones y el hecho
-([contrato 2](03-contrato-warehouse.md)).
+zonas horarias, deduplica por versión contra lo ya publicado y deja en el staging las dimensiones y las particiones
+afectadas del hecho ([contrato 2](03-contrato-warehouse.md)), listas para validar y publicar.
 
 | Módulo | Qué hace |
 |---|---|
@@ -14,6 +14,7 @@ zonas horarias y deduplica por versión contra lo ya publicado. Lo que produce l
 | [versiones.py](../../analitica/etl/etl/versiones.py) | Deduplicación por versión dentro de la ejecución y contra el warehouse; instantánea vigente de las dimensiones |
 | [cuarentena.py](../../analitica/etl/etl/cuarentena.py) | `etl_cuarentena` nueva en el staging, reemplazando las filas de los lotes reprocesados |
 | [dimensiones.py](../../analitica/etl/etl/dimensiones.py) | Dimensiones completas con claves sustitutas estables (SCD 1), miembros inferidos, fila -1 y `dim_fecha` |
+| [hecho.py](../../analitica/etl/etl/hecho.py) | `fact_cita`: solo las particiones afectadas, completas, incluidas las de citas que cambian de partición; `cita_sucesora_id` |
 | [transformar.py](../../analitica/etl/etl/transformar.py) | La fase `transformar`: lee, valida, deduplica, prepara el staging y deja las métricas por lote |
 | [rutas.py](../../analitica/etl/etl/rutas.py) | Rutas del warehouse, del staging y del diario de publicación |
 
@@ -151,7 +152,7 @@ Cada cita válida queda clasificada, así que toda diferencia entre lo leído y 
 
 Las `APLICADA` son los **cambios** que recibe la reconstrucción de particiones, con una columna más:
 `anio_mes_anterior`, la partición donde la cita ya vivía (nula si es nueva). Así se reconstruyen tanto la partición
-nueva como la anterior, como pide E2-8, aunque en MediCitas coincidan porque `inicio` es inmutable.
+nueva como la anterior, como pide E2-8 (sección 9).
 
 **Varios lotes juntos dan lo mismo que aplicarlos en orden** (06-dag.md, sección 2). Una prueba lo comprueba: los tres
 lotes de control en una sola ejecución dejan el mismo hecho que aplicarlos uno por uno. En ese caso, el "aplicado" se lo
@@ -223,7 +224,66 @@ cuántas atendió con la anterior. Tampoco queda registro de cuándo cambió un 
 aceptable para los cuatro indicadores, que se desglosan por profesional o servicio (su identidad), no por sus atributos
 en el tiempo. Conservar esa historia es SCD 2, el módulo de los grupos de tres.
 
-## 9. La fase `transformar`
+## 9. El hecho: solo las particiones afectadas
+
+Parquet no actualiza filas: para cambiar una cita hay que reescribir su partición entera. `fact_cita` está particionada
+por `anio_mes_atencion` (contrato 2, sección 3), y cada ejecución reescribe **solo las particiones que algo cambia**,
+cada una **completa**, en `_staging/<lote>/fact_cita/anio_mes_atencion=yyyy-MM/`
+([hecho.py](../../analitica/etl/etl/hecho.py)):
+
+```
+afectadas = { anio_mes_atencion de cada cambio }                donde la cita va a vivir
+          ∪ { anio_mes_anterior de cada cambio }                donde vivía (E2-8)
+          ∪ { partición de cada cita publicada cuya sucesora cambia }
+
+nueva(p)  = filas publicadas de p  SIN las citas que cambian    se copian tal cual, hasta cargado_en
+          ∪ cambios cuyo mes es p
+```
+
+- **Solo los cambios (`APLICADA`) afectan particiones.** Una copia repetida o atrasada no cambia ninguna fila, así que
+  no hace reescribir nada: repetir el lote 2 deja la lista de particiones vacía y no se escribe ningún archivo del
+  hecho (CA3). La regla "gana la versión mayor; si empatan, se queda la que estaba" ya se aplicó al clasificar
+  (sección 6).
+- **Citas que cambian de partición.** Quitar las citas que cambian de **todas** las particiones afectadas es lo que
+  mueve una cita: sale de la anterior y entra en la nueva, sin quedar dos veces ni ninguna. `inicio` es inmutable en el
+  OLTP (trigger 007), pero el mes local también depende de la zona de la clínica, y esa sí se puede editar: si una
+  clínica cambia de zona, cada cita suya que llegue con una versión nueva se calcula con la zona nueva y puede pasar
+  de mes. Las que no vuelven a llegar se quedan donde estaban, con sus fechas locales de entonces.
+- **Partición que queda vacía.** Si todas sus citas se mudaron, no se escribe nada para ella y el resumen la reporta
+  con `filas = 0`: la publicación la retira (respaldo y `DROP PARTITION`) en vez de dejar visible la copia vieja.
+- **`cita_sucesora_id`.** La calcula el ETL: la cita cuyo `cita_origen_id` apunta a esta, en la misma clínica (en el
+  OLTP es única e inmutable, migraciones 004 y 007). Se busca en el hecho tal como va a quedar, así que funciona en
+  los dos órdenes: si la sucesora llega después que la original, la partición de la original también se reescribe
+  aunque la original no venga en el lote; si la original llega después, encuentra a su sucesora ya publicada. Una
+  sucesora registrada nunca se borra.
+- **Claves sustitutas** de las dimensiones **del staging**, que se publican junto con el hecho y ya incluyen los
+  miembros inferidos. Se buscan con un join izquierdo: si faltara una, la fila queda con la clave nula en vez de
+  desaparecer, y la validación del staging (contrato 2, sección 5) detiene la publicación.
+- **Columnas calculadas:** una bandera por estado (exactamente una vale 1), `es_por_reprogramacion`,
+  `inicio_programado = inicio`, `version_aplicada = version`, `cargado_en` (la hora de la ejecución) y `lote_id` (el
+  de la copia ganadora).
+
+Spark lee del hecho publicado solo las carpetas de los meses afectados (filtro por la columna de partición). Para
+calcular cuáles son lee de todo el hecho unas pocas columnas (claves, partición y reprogramación), lo mismo que ya
+hace la deduplicación. Cada partición se escribe en un solo archivo.
+
+El resumen de la fase trae la lista, que es la que usará el diario de publicación
+([05](05-publicacion-recuperacion.md)):
+
+```json
+"particiones": [
+  {"particion": "anio_mes_atencion=2026-11", "filas": 9, "nueva": false},
+  {"particion": "anio_mes_atencion=2026-12", "filas": 9, "nueva": false}
+]
+```
+
+`nueva` indica que la partición no existe todavía en lo visible: revertirla es borrarla.
+
+Ejemplos del control: el lote 1 crea `2026-11` (9 filas) y `2026-12` (4); el lote 2 reescribe las dos (9 y 9; A06 es
+la única de noviembre que cambia, y las otras 8 se copian); el lote 3 solo reescribe `2026-12`, y los archivos de
+noviembre no se tocan.
+
+## 10. La fase `transformar`
 
 `transformar(spark, data_root, lotes)` ([transformar.py](../../analitica/etl/etl/transformar.py)):
 
@@ -233,16 +293,18 @@ en el tiempo. Conservar esa historia es SCD 2, el módulo de los grupos de tres.
 3. Borra todo `_staging/` (intentos anteriores, de este u otro conjunto de lotes): la fase se puede repetir desde cero.
 4. Lee y verifica los lotes, valida, deduplica y escribe la cuarentena nueva en `_staging/<lote más reciente>/`.
 5. Escribe las dimensiones completas nuevas en el mismo staging (sección 8), y `dim_fecha` si aún no está publicada.
-6. Escribe `metricas.json` en el staging, con conteos por lote y totales: `leidos`, `validos`, `rechazados`,
-   `rechazados_dimensiones`, `aplicados`, `repetidos` y `atrasados`; y, por dimensión, `filas` e `inferidas`. Es el
-   mismo JSON que imprimirá el comando y del que la publicación sacará los conteos de `etl_lote`.
+6. Escribe las particiones afectadas de `fact_cita`, con las claves de esas dimensiones (sección 9).
+7. Escribe `metricas.json` en el staging, con conteos por lote y totales: `leidos`, `validos`, `rechazados`,
+   `rechazados_dimensiones`, `aplicados`, `repetidos` y `atrasados`; por dimensión, `filas` e `inferidas`; y la lista
+   de `particiones`. Es el mismo JSON que imprimirá el comando y del que la publicación sacará los conteos de
+   `etl_lote` y las entradas del diario.
 
 Antes de escribir las métricas comprueba que `leidos = validos + rechazados` en cada lote; si no se cumple, falla.
 
-Pendiente para la tarea siguiente: las particiones del hecho se arman sobre `Transformacion.cambios` y las dimensiones
-del staging, y el comando `python -m etl transformar` llega cuando la fase esté completa.
+Con esto la fase deja en el staging todo lo que se publica. Falta el comando `python -m etl transformar`
+(06-dag.md, sección 4), que solo la envuelve.
 
-## 10. Límites conocidos
+## 11. Límites conocidos
 
 - Una anticipación negativa (cita registrada después de su hora) no se rechaza: el OLTP la permite. Se refleja tal cual
   en el indicador d).
@@ -250,8 +312,11 @@ del staging, y el comando `python -m etl transformar` llega cuando la fase esté
   del extractor usan fechas de 2031, que aquí irían a cuarentena.
 - Si la sesión de Spark no estuviera en UTC, las fechas locales saldrían corridas. `sesion.crear_sesion` la fija
   siempre, incluso sobre una sesión que ya existía.
+- Si una clínica cambia de zona horaria, solo se recalculan las citas suyas que vuelven a llegar (sección 9). Las demás
+  conservan las fechas locales y la partición con que se cargaron: recalcularlas todas exigiría reescribir cada
+  partición de esa clínica por un cambio que no vino en ningún lote de citas.
 
-## 11. Pruebas
+## 12. Pruebas
 
 ```bash
 docker compose --profile pruebas run --rm pruebas-etl
@@ -284,8 +349,12 @@ los valores calculados a mano en [04-conjunto-control.md](04-conjunto-control.md
 | `test_repetir_un_lote_deja_las_dimensiones_iguales` | Reprocesar un lote deja las dimensiones idénticas | CA3 |
 | `test_servicio_inferido`, `test_una_cita_que_no_cambia_el_hecho_no_infiere` | Servicio inferido con la clínica de la cita; solo infieren las `APLICADA` | E2-7 |
 | `test_dim_fecha` | 1827 días + fila -1, atributos de un lunes y un domingo; no se vuelve a preparar | E2-7 |
+| `test_recorrido_del_conjunto_de_control` | Particiones afectadas de cada lote; citas por estado de 4.3, 4.2 y 4.1 y anticipación de 4.1; 18 filas (4.5); sucesoras; el lote 3 no toca noviembre; el lote 2 repetido no reescribe nada | CA3, CA6, E2-8 |
+| `test_cita_que_cambia_de_particion` | La clínica cambia de zona: la cita sale de noviembre y entra en diciembre; noviembre queda vacía y se retira | E2-8 |
+| `test_la_sucesora_*`, `test_la_original_*` | `cita_sucesora_id` en los dos órdenes; la partición de la original se reescribe y lo demás se copia idéntico | CA2, E2-8 |
 
-Entre ejecuciones, las pruebas usan `publicar_simulado` (conftest.py), que aplica los cambios al hecho y copia la
-cuarentena y las dimensiones del staging. No es atómico ni tiene diario: eso lo aporta la publicación real, que tendrá
-sus propias pruebas (CA4). Las pruebas del ETL tardan unos 7 minutos y medio: cada `transformar` lanza una docena de
-trabajos pequeños de Spark.
+Entre ejecuciones, las pruebas usan `publicar_simulado` (conftest.py), que reemplaza cada partición preparada del
+hecho (o la retira si quedó vacía) y copia la cuarentena y las dimensiones del staging. No es atómico ni tiene diario
+ni respaldo: eso lo aporta la publicación real, que tendrá sus propias pruebas (CA4). Las pruebas del ETL tardan unos
+14 minutos y medio: cada `transformar` lanza alrededor de quince trabajos pequeños de Spark, y las pruebas encadenan
+varios.

@@ -144,9 +144,13 @@ LOCATION '/data/warehouse/medicitas_dw.db/fact_cita';
 - **Granularidad:** una fila por `(clinica_id, cita_id)`. Una versión nueva reemplaza la fila; nunca agrega otra.
 - **Las banderas** valen 1 solo para el estado actual: exactamente una de `es_reservada`, `es_atendida`, `es_ausente`,
   `es_cancelada` y `es_reprogramada` es 1 en cada fila.
-- **Partición:** mes de atención programada en la hora local de la clínica. Una cita nunca cambia de partición porque
-  su `inicio` es inmutable (trigger 007). Aun así, al aplicar un lote el ETL busca las citas del lote en todas las
-  particiones existentes, no solo en la nueva, como exige E2-8.
+- **Partición:** mes de atención programada en la hora local de la clínica. `inicio` es inmutable (trigger 007), pero
+  la zona de la clínica se puede editar: una versión nueva de una cita se calcula con la zona vigente y puede caer en
+  otro mes. Por eso, al aplicar un lote, el ETL reconstruye la partición nueva **y** la anterior de cada cita que
+  cambia, como exige E2-8. Una partición que queda sin citas se retira
+  ([07-transformacion.md](07-transformacion.md), sección 9).
+- **`cita_sucesora_id`** se calcula de `cita_origen_id`. Si una sucesora llega después que su original, la partición
+  de la original también se reconstruye, aunque la original no venga en el lote.
 
 ## 4. Tablas de control
 
@@ -207,4 +211,4 @@ publicación no ocurre y la tarea de validación del DAG queda en error.
 | Integridad referencial | Toda clave del hecho existe en su dimensión (incluidas `-1` e inferidas) |
 | Obligatorios | Claves, `estado`, `inicio_programado`, `creada_en` y `anio_mes_atencion` no son nulos |
 | Banderas | Exactamente una bandera de estado vale 1 por fila |
-| Conservación | Cada partición reconstruida conserva todas las citas que tenía antes: puede ganar filas, nunca perderlas. Una cita ajena al lote nunca desaparece |
+| Conservación | Cada partición reconstruida conserva todas las citas que tenía antes, salvo las que se mudaron a otra partición del mismo staging: puede ganar filas, y solo pierde citas que cambiaron de mes. Una cita ajena al lote nunca desaparece |

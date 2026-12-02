@@ -2,7 +2,7 @@
 
 Los conteos esperados salen de docs/etapa2/04-conjunto-control.md (sección 4.5) y del estado final de cada cita
 (sección 2), calculados a mano. Entre ejecuciones, la publicación se reemplaza por `publicar_simulado` (conftest), que
-solo aplica los cambios: lo que se prueba aquí es qué cambios produce la transformación.
+intercambia las particiones preparadas: lo que se prueba aquí es qué cambios produce la transformación.
 """
 
 import json

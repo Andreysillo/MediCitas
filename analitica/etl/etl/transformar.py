@@ -4,10 +4,8 @@
                  ──► validar y normalizar (calidad.py) ──► rechazos ──► etl_cuarentena nueva en el staging
                  ──► deduplicar por versión contra el warehouse (versiones.py) ──► cambios del hecho
                  ──► dimensiones completas con claves estables y miembros inferidos (dimensiones.py)
-                 ──► métricas por lote en el staging
-
-Lo que falta para completar la fase (las particiones del hecho) se agrega sobre `Transformacion.cambios` y las
-dimensiones del staging en la tarea siguiente.
+                 ──► solo las particiones afectadas de fact_cita, completas (hecho.py)
+                 ──► métricas por lote y lista de particiones en el staging
 
 Repetible desde cero (reintentos de Airflow): empieza borrando el staging de cualquier intento anterior. Nada de lo que
 hace es visible: solo escribe en `_staging/`.
@@ -21,7 +19,7 @@ from pathlib import Path
 
 from pyspark.sql import DataFrame, SparkSession
 
-from etl import cuarentena, dimensiones, rutas
+from etl import cuarentena, dimensiones, hecho, rutas
 from etl import esquemas as E
 from etl.calidad import Preparado, preparar
 from etl.lotes import leer_lotes
@@ -30,6 +28,8 @@ from etl.versiones import cambios, clasificar, versiones_aplicadas
 
 @dataclass
 class Transformacion:
+    """Lo que deja la fase. Los DataFrame son perezosos (para inspeccionar en las pruebas): leerlos después de publicar
+    los recalcula contra el hecho NUEVO. Lo que vale es lo escrito en el staging."""
     resumen: dict                 # la línea JSON que imprime la fase; también queda en <staging>/metricas.json
     staging: Path | None
     preparado: Preparado | None
@@ -75,7 +75,7 @@ def transformar(spark: SparkSession, data_root: Path, lotes: list[str]) -> Trans
     if not lotes:
         # 06-dag.md: una lista vacía no es un error, solo no hay nada que hacer.
         resumen = {"estado": "OK", "lotes": [], "leidos": 0, "validos": 0, "rechazados": 0,
-                   "aplicados": 0, "repetidos": 0, "atrasados": 0}
+                   "aplicados": 0, "repetidos": 0, "atrasados": 0, "particiones": []}
         return Transformacion(resumen, None, None, None, None)
 
     if rutas.diario(data_root).exists():
@@ -91,22 +91,29 @@ def transformar(spark: SparkSession, data_root: Path, lotes: list[str]) -> Trans
 
     lectura = leer_lotes(spark, data_root, lotes)
     preparado = preparar(lectura)
-    # Se usan más de una vez (métricas y staging): se calculan una sola.
+    # Se usan más de una vez (métricas y staging): se calculan una sola. Se liberan al terminar, también si algo falla:
+    # en una sesión que sigue viva (las pruebas, un reintento) cada caché olvidado ocupa memoria del driver y hace más
+    # lenta cada consulta siguiente, que Spark compara contra todos los planes en caché.
     rechazos = preparado.cuarentena.persist()
     clasificadas = clasificar(preparado.citas, versiones_aplicadas(spark, data_root)).persist()
+    try:
+        cuarentena.preparar(spark, data_root, rechazos, lotes, staging / cuarentena.TABLA)
+        por_lote = _metricas(lectura.leidos(), clasificadas, rechazos)
 
-    cuarentena.preparar(spark, data_root, rechazos, lotes, staging / cuarentena.TABLA)
-    por_lote = _metricas(lectura.leidos(), clasificadas, rechazos)
-
-    cambios_hecho = cambios(clasificadas)
-    instantaneas = {"clinica": preparado.clinicas, "profesional": preparado.profesionales,
-                    "servicio": preparado.servicios}
-    por_dimension = dimensiones.preparar(spark, data_root, instantaneas, cambios_hecho, staging)
+        cambios_hecho = cambios(clasificadas)
+        instantaneas = {"clinica": preparado.clinicas, "profesional": preparado.profesionales,
+                        "servicio": preparado.servicios}
+        por_dimension = dimensiones.preparar(spark, data_root, instantaneas, cambios_hecho, staging)
+        # Después de las dimensiones: el hecho toma sus claves sustitutas de las del staging.
+        particiones = hecho.preparar(spark, data_root, cambios_hecho, staging)
+    finally:
+        rechazos.unpersist()
+        clasificadas.unpersist()
 
     totales = {campo: sum(m[campo] for m in por_lote.values())
                for campo in ("leidos", "validos", "rechazados", "rechazados_dimensiones",
                              "aplicados", "repetidos", "atrasados")}
     resumen = {"estado": "OK", "lotes": lotes, **totales, "staging": str(staging), "por_lote": por_lote,
-               "dimensiones": por_dimension}
+               "dimensiones": por_dimension, "particiones": particiones}
     _escribir_json(staging / "metricas.json", resumen)
     return Transformacion(resumen, staging, preparado, clasificadas, cambios_hecho)

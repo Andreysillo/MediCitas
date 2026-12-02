@@ -1,4 +1,4 @@
-"""La sesión de Spark de los jobs: modo local (sin clúster, como pide el enunciado) y en UTC (contrato 2)."""
+"""La sesión de Spark de los jobs: modo local (sin clúster) y en UTC (contrato 2)."""
 
 import os
 
