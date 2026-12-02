@@ -13,6 +13,7 @@ zonas horarias y deduplica por versión contra lo ya publicado. Lo que produce l
 | [calidad.py](../../analitica/etl/etl/calidad.py) | Validación, cuarentena con motivo y normalización |
 | [versiones.py](../../analitica/etl/etl/versiones.py) | Deduplicación por versión dentro de la ejecución y contra el warehouse; instantánea vigente de las dimensiones |
 | [cuarentena.py](../../analitica/etl/etl/cuarentena.py) | `etl_cuarentena` nueva en el staging, reemplazando las filas de los lotes reprocesados |
+| [dimensiones.py](../../analitica/etl/etl/dimensiones.py) | Dimensiones completas con claves sustitutas estables (SCD 1), miembros inferidos, fila -1 y `dim_fecha` |
 | [transformar.py](../../analitica/etl/etl/transformar.py) | La fase `transformar`: lee, valida, deduplica, prepara el staging y deja las métricas por lote |
 | [rutas.py](../../analitica/etl/etl/rutas.py) | Rutas del warehouse, del staging y del diario de publicación |
 
@@ -176,7 +177,53 @@ hecho y las dimensiones: nunca se ve la cuarentena de un lote cuyo hecho todaví
 una entrada más del diario, como una dimensión (`"tabla": "etl_cuarentena", "particion": null`). **Pendiente:**
 agregarla al documento 05 cuando se implemente la publicación.
 
-## 8. La fase `transformar`
+## 8. Dimensiones: claves estables, SCD tipo 1 y dimensiones faltantes
+
+Clínica, profesional y servicio son pequeñas, así que se reconstruyen **completas** en cada ejecución, en
+`_staging/<lote>/dim_*` ([dimensiones.py](../../analitica/etl/etl/dimensiones.py)). Lo que no puede cambiar al
+reconstruirlas es la clave sustituta de cada clave de negocio, porque los hechos ya publicados apuntan a ella:
+
+```
+nueva = publicada  ⟗(clave de negocio)  candidatos
+candidatos = instantánea vigente de los lotes (la del lote más reciente)  ∪  miembros inferidos
+```
+
+| Caso | Resultado |
+|---|---|
+| La clave ya estaba publicada | Conserva su clave sustituta. Los atributos se sobrescriben (SCD 1) si la instantánea es igual o más reciente que la que los fijó |
+| La clave es nueva | Clave = la mayor existente + `row_number()` en orden de clave de negocio (determinista) |
+| La instantánea ya no trae una clave publicada | Se conserva tal cual: un hecho publicado puede apuntarle |
+| Fila -1 | Siempre presente: `Desconocido`, sin clave de negocio ni clínica, así ninguna regla de seguridad por clínica la toma como propia |
+
+**Por qué cada dimensión guarda `lote_id`.** Reprocesar un periodo viejo (`desde`/`hasta`, 06-dag.md) vuelve a leer
+instantáneas viejas. Sin saber qué instantánea fijó los atributos publicados, SCD 1 los sobrescribiría con los antiguos.
+Por eso un candidato solo reemplaza los atributos si su `lote_id` es mayor o igual que el de la fila publicada; los
+nombres de lote ordenan por corte, así que se comparan como texto. **Esta columna es nueva en el contrato 2** (sección 2).
+
+**Política de dimensiones faltantes.**
+
+- **Profesional o servicio:** si una cita que va a cambiar el hecho (`APLICADA`) referencia una clave que no está ni
+  publicada ni en la instantánea, se crea un **miembro inferido**: la clave de negocio, la clínica de la cita,
+  `'Pendiente'` en los textos, nulo en lo demás (`activo`, `duracion_minutos`), `es_inferido = true` y `lote_id` nulo.
+  Cuando una instantánea lo trae, se completa con la **misma** clave sustituta y `es_inferido = false`. Así el hecho
+  nunca pierde la cita ni apunta a una clave inexistente. Ejemplo del control: P6 tras el lote 2 y tras el lote 3.
+- **Solo infieren las citas `APLICADA`:** una versión atrasada o repetida no cambia el hecho, así que no deja un
+  "Pendiente" huérfano.
+- **Clínica:** no se infiere. Sus citas ya fueron a cuarentena con `zona_horaria_desconocida` (sección 5), así que
+  `dim_clinica.es_inferido` siempre es `false`.
+
+**`dim_fecha`** no depende de los lotes: se genera para el rango fijo (2024-01-01 a 2028-12-31, 1827 días) más la fila
+`-1` ("No aplica", la fecha de cierre de una cita que no cerró), y solo se prepara si todavía no está publicada. Los
+nombres de mes y día salen de una lista fija en español, no del idioma de la JVM; `dia_semana` va de 1 (lunes) a 7
+(domingo) y `semana_iso` sigue ISO 8601.
+
+**Qué se pierde con SCD 1.** Un hecho siempre muestra los atributos **actuales** de su profesional o servicio. Si un
+profesional cambia de especialidad, sus citas anteriores aparecen con la especialidad nueva y ya no se puede saber
+cuántas atendió con la anterior. Tampoco queda registro de cuándo cambió un nombre o se desactivó un servicio. Es
+aceptable para los cuatro indicadores, que se desglosan por profesional o servicio (su identidad), no por sus atributos
+en el tiempo. Conservar esa historia es SCD 2, el módulo de los grupos de tres.
+
+## 9. La fase `transformar`
 
 `transformar(spark, data_root, lotes)` ([transformar.py](../../analitica/etl/etl/transformar.py)):
 
@@ -185,16 +232,17 @@ agregarla al documento 05 cuando se implemente la publicación.
    el que permite revertir.
 3. Borra todo `_staging/` (intentos anteriores, de este u otro conjunto de lotes): la fase se puede repetir desde cero.
 4. Lee y verifica los lotes, valida, deduplica y escribe la cuarentena nueva en `_staging/<lote más reciente>/`.
-5. Escribe `metricas.json` en el staging, con conteos por lote y totales: `leidos`, `validos`, `rechazados`,
-   `rechazados_dimensiones`, `aplicados`, `repetidos` y `atrasados`. Es el mismo JSON que imprimirá el comando y del que
-   la publicación sacará los conteos de `etl_lote`.
+5. Escribe las dimensiones completas nuevas en el mismo staging (sección 8), y `dim_fecha` si aún no está publicada.
+6. Escribe `metricas.json` en el staging, con conteos por lote y totales: `leidos`, `validos`, `rechazados`,
+   `rechazados_dimensiones`, `aplicados`, `repetidos` y `atrasados`; y, por dimensión, `filas` e `inferidas`. Es el
+   mismo JSON que imprimirá el comando y del que la publicación sacará los conteos de `etl_lote`.
 
 Antes de escribir las métricas comprueba que `leidos = validos + rechazados` en cada lote; si no se cumple, falla.
 
-Pendiente para las tareas siguientes: las dimensiones con claves sustitutas y las particiones del hecho se agregan
-sobre `Transformacion.cambios`, y el comando `python -m etl transformar` llega cuando la fase esté completa.
+Pendiente para la tarea siguiente: las particiones del hecho se arman sobre `Transformacion.cambios` y las dimensiones
+del staging, y el comando `python -m etl transformar` llega cuando la fase esté completa.
 
-## 9. Límites conocidos
+## 10. Límites conocidos
 
 - Una anticipación negativa (cita registrada después de su hora) no se rechaza: el OLTP la permite. Se refleja tal cual
   en el indicador d).
@@ -203,7 +251,7 @@ sobre `Transformacion.cambios`, y el comando `python -m etl transformar` llega c
 - Si la sesión de Spark no estuviera en UTC, las fechas locales saldrían corridas. `sesion.crear_sesion` la fija
   siempre, incluso sobre una sesión que ya existía.
 
-## 10. Pruebas
+## 11. Pruebas
 
 ```bash
 docker compose --profile pruebas run --rm pruebas-etl
@@ -230,6 +278,14 @@ los valores calculados a mano en [04-conjunto-control.md](04-conjunto-control.md
 | `test_varios_lotes_juntos_equivalen_a_aplicarlos_en_orden` | Tres lotes juntos = tres lotes en orden | CA3, E2-6 |
 | `test_cuarentena_*`, `test_la_cuarentena_*` | Motivos, rechazos de otros lotes conservados y nada visible antes de publicar | CA5, E2-5 |
 | `test_descarta_el_staging_*`, `test_no_transforma_*` | Reintento desde cero; no pisa una publicación en curso | CA4, E2-6 |
+| `test_carga_inicial` (dimensiones) | Claves desde 1 en orden de clave de negocio, fila -1, atributos y conteos | E2-7 |
+| `test_miembro_inferido_que_despues_se_completa` | P6 "Pendiente" tras el lote 2, completo tras el 3, con la misma clave; 6 filas reales (4.5); ninguna clave cambia | E2-7 |
+| `test_scd1_*`, `test_reprocesar_un_lote_viejo_*` | Sobrescribe sin cambiar la clave, conserva lo que ya no llega y un lote viejo no revierte atributos | E2-7, E2-8 |
+| `test_repetir_un_lote_deja_las_dimensiones_iguales` | Reprocesar un lote deja las dimensiones idénticas | CA3 |
+| `test_servicio_inferido`, `test_una_cita_que_no_cambia_el_hecho_no_infiere` | Servicio inferido con la clínica de la cita; solo infieren las `APLICADA` | E2-7 |
+| `test_dim_fecha` | 1827 días + fila -1, atributos de un lunes y un domingo; no se vuelve a preparar | E2-7 |
 
-Entre ejecuciones, las pruebas usan `publicar_simulado` (conftest.py), que solo aplica los cambios al hecho. No es
-atómico ni tiene diario: eso lo aporta la publicación real, que tendrá sus propias pruebas (CA4).
+Entre ejecuciones, las pruebas usan `publicar_simulado` (conftest.py), que aplica los cambios al hecho y copia la
+cuarentena y las dimensiones del staging. No es atómico ni tiene diario: eso lo aporta la publicación real, que tendrá
+sus propias pruebas (CA4). Las pruebas del ETL tardan unos 7 minutos y medio: cada `transformar` lanza una docena de
+trabajos pequeños de Spark.

@@ -90,8 +90,9 @@ HECHO_SIMULADO = ["cita_id", "clinica_id", "estado", "version_aplicada", "lote_i
 def publicar_simulado(spark, data_root: Path, transformacion) -> None:
     """Sustituto MÍNIMO de la publicación (tarea posterior), solo para encadenar ejecuciones en las pruebas.
 
-    Aplica los cambios a fact_cita con las pocas columnas que lee la deduplicación, y hace visible la cuarentena que
-    quedó en el staging. No es atómico ni tiene diario: eso es justamente lo que agrega la publicación real."""
+    Aplica los cambios a fact_cita con las pocas columnas que lee la deduplicación, y hace visibles la cuarentena y las
+    dimensiones que quedaron en el staging. No es atómico ni tiene diario: eso es justamente lo que agrega la
+    publicación real."""
     hecho = rutas.tabla(data_root, "fact_cita")
     nuevas = transformacion.cambios.select(
         "cita_id", "clinica_id", "estado", F.col("version").alias("version_aplicada"), "lote_id", "anio_mes_atencion")
@@ -103,9 +104,12 @@ def publicar_simulado(spark, data_root: Path, transformacion) -> None:
     shutil.rmtree(hecho, ignore_errors=True)
     temporal.rename(hecho)
 
-    visible = rutas.tabla(data_root, "etl_cuarentena")
-    shutil.rmtree(visible, ignore_errors=True)
-    shutil.copytree(transformacion.staging / "etl_cuarentena", visible)
+    # Las tablas que se reconstruyen completas (cuarentena y dimensiones) se reemplazan por su versión del staging.
+    for preparada in transformacion.staging.iterdir():
+        if preparada.is_dir() and (preparada.name == "etl_cuarentena" or preparada.name.startswith("dim_")):
+            visible = rutas.tabla(data_root, preparada.name)
+            shutil.rmtree(visible, ignore_errors=True)
+            shutil.copytree(preparada, visible)
 
 
 def leer_hecho_simulado(spark, data_root: Path) -> set[tuple]:

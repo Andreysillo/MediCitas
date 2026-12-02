@@ -3,10 +3,11 @@
     lotes listos ──► leer y verificar (lotes.py)
                  ──► validar y normalizar (calidad.py) ──► rechazos ──► etl_cuarentena nueva en el staging
                  ──► deduplicar por versión contra el warehouse (versiones.py) ──► cambios del hecho
+                 ──► dimensiones completas con claves estables y miembros inferidos (dimensiones.py)
                  ──► métricas por lote en el staging
 
-Lo que falta para completar la fase (dimensiones con claves sustitutas y particiones del hecho) se agrega sobre
-`Transformacion.cambios` en las tareas siguientes.
+Lo que falta para completar la fase (las particiones del hecho) se agrega sobre `Transformacion.cambios` y las
+dimensiones del staging en la tarea siguiente.
 
 Repetible desde cero (reintentos de Airflow): empieza borrando el staging de cualquier intento anterior. Nada de lo que
 hace es visible: solo escribe en `_staging/`.
@@ -20,7 +21,7 @@ from pathlib import Path
 
 from pyspark.sql import DataFrame, SparkSession
 
-from etl import cuarentena, rutas
+from etl import cuarentena, dimensiones, rutas
 from etl import esquemas as E
 from etl.calidad import Preparado, preparar
 from etl.lotes import leer_lotes
@@ -97,9 +98,15 @@ def transformar(spark: SparkSession, data_root: Path, lotes: list[str]) -> Trans
     cuarentena.preparar(spark, data_root, rechazos, lotes, staging / cuarentena.TABLA)
     por_lote = _metricas(lectura.leidos(), clasificadas, rechazos)
 
+    cambios_hecho = cambios(clasificadas)
+    instantaneas = {"clinica": preparado.clinicas, "profesional": preparado.profesionales,
+                    "servicio": preparado.servicios}
+    por_dimension = dimensiones.preparar(spark, data_root, instantaneas, cambios_hecho, staging)
+
     totales = {campo: sum(m[campo] for m in por_lote.values())
                for campo in ("leidos", "validos", "rechazados", "rechazados_dimensiones",
                              "aplicados", "repetidos", "atrasados")}
-    resumen = {"estado": "OK", "lotes": lotes, **totales, "staging": str(staging), "por_lote": por_lote}
+    resumen = {"estado": "OK", "lotes": lotes, **totales, "staging": str(staging), "por_lote": por_lote,
+               "dimensiones": por_dimension}
     _escribir_json(staging / "metricas.json", resumen)
-    return Transformacion(resumen, staging, preparado, clasificadas, cambios(clasificadas))
+    return Transformacion(resumen, staging, preparado, clasificadas, cambios_hecho)

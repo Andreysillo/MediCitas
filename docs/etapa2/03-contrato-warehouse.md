@@ -33,7 +33,13 @@ Se reconstruyen completas en cada carga (son pocas filas), pero **cada clave de 
 el ETL une la instantánea del lote con la dimensión vigente por clave de negocio, reutiliza la clave existente y a las
 nuevas les asigna el máximo actual más `row_number()`. SCD tipo 1: los atributos se sobrescriben.
 
-La fila `-1` de cada dimensión representa "Desconocido / No aplica" y existe desde la primera carga.
+`lote_id` guarda qué instantánea fijó los atributos de cada fila. Un lote solo los sobrescribe si es igual o más
+reciente: así reprocesar un periodo viejo no devuelve una dimensión a atributos que ya cambiaron
+([07-transformacion.md](07-transformacion.md), sección 8). Una clave que la instantánea ya no trae se conserva.
+
+La fila `-1` de cada dimensión representa "Desconocido / No aplica" y existe desde la primera carga: clave de negocio y
+`clinica_id` nulos, textos en `'Desconocido'`. En `dim_fecha`, la fila `-1` tiene la fecha nula y los textos en
+`'No aplica'`.
 
 ```sql
 CREATE DATABASE IF NOT EXISTS medicitas_dw LOCATION '/data/warehouse/medicitas_dw.db';
@@ -58,7 +64,8 @@ CREATE TABLE IF NOT EXISTS medicitas_dw.dim_clinica (
     nombre         STRING,
     identificador  STRING,
     zona_horaria   STRING,
-    es_inferido    BOOLEAN
+    es_inferido    BOOLEAN,
+    lote_id        STRING   COMMENT 'instantánea que fijó los atributos; nulo en -1 e inferidos'
 ) USING PARQUET LOCATION '/data/warehouse/medicitas_dw.db/dim_clinica';
 
 CREATE TABLE IF NOT EXISTS medicitas_dw.dim_profesional (
@@ -68,7 +75,8 @@ CREATE TABLE IF NOT EXISTS medicitas_dw.dim_profesional (
     nombre           STRING,
     especialidad     STRING,
     activo           BOOLEAN,
-    es_inferido      BOOLEAN
+    es_inferido      BOOLEAN,
+    lote_id          STRING   COMMENT 'instantánea que fijó los atributos; nulo en -1 e inferidos'
 ) USING PARQUET LOCATION '/data/warehouse/medicitas_dw.db/dim_profesional';
 
 CREATE TABLE IF NOT EXISTS medicitas_dw.dim_servicio (
@@ -79,7 +87,8 @@ CREATE TABLE IF NOT EXISTS medicitas_dw.dim_servicio (
     especialidad      STRING,
     duracion_minutos  INT,
     activo            BOOLEAN,
-    es_inferido       BOOLEAN
+    es_inferido       BOOLEAN,
+    lote_id           STRING   COMMENT 'instantánea que fijó los atributos; nulo en -1 e inferidos'
 ) USING PARQUET LOCATION '/data/warehouse/medicitas_dw.db/dim_servicio';
 ```
 

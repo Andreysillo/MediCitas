@@ -152,6 +152,38 @@ FACT_CITA = StructType([
     StructField("anio_mes_atencion", StringType()),
 ])
 
+# Dimensiones del warehouse (contrato 2, sección 2). `lote_id`: el lote de la instantánea que fijó los atributos; nulo
+# en la fila -1 y en los miembros inferidos. Impide que reprocesar un lote viejo sobrescriba atributos más recientes.
+_FIN_DIMENSION = [StructField("es_inferido", BooleanType()), StructField("lote_id", StringType())]
+DIM = {
+    "clinica": StructType([
+        StructField("clinica_key", _I), StructField("clinica_id", StringType()), StructField("nombre", StringType()),
+        StructField("identificador", StringType()), StructField("zona_horaria", StringType()), *_FIN_DIMENSION,
+    ]),
+    "profesional": StructType([
+        StructField("profesional_key", _I), StructField("profesional_id", StringType()),
+        StructField("clinica_id", StringType()), StructField("nombre", StringType()),
+        StructField("especialidad", StringType()), StructField("activo", BooleanType()), *_FIN_DIMENSION,
+    ]),
+    "servicio": StructType([
+        StructField("servicio_key", _I), StructField("servicio_id", StringType()),
+        StructField("clinica_id", StringType()), StructField("nombre", StringType()),
+        StructField("especialidad", StringType()), StructField("duracion_minutos", _I),
+        StructField("activo", BooleanType()), *_FIN_DIMENSION,
+    ]),
+}
+
+DIM_FECHA = StructType([
+    StructField("fecha_key", _I), StructField("fecha", DateType()), StructField("anio", _I),
+    StructField("trimestre", _I), StructField("mes", _I), StructField("nombre_mes", StringType()),
+    StructField("anio_mes", StringType()), StructField("semana_iso", _I), StructField("dia_semana", _I),
+    StructField("nombre_dia", StringType()), StructField("es_fin_de_semana", BooleanType()),
+])
+
+# Valores de la fila -1 ("Desconocido / No aplica") y de un miembro inferido (contrato 2, sección 2).
+DESCONOCIDO = "Desconocido"
+PENDIENTE = "Pendiente"
+
 # Qué pasa con cada cita válida al compararla con lo que ya está en el warehouse y con las demás de la misma ejecución.
 APLICADA = "APLICADA"   # versión mayor que la aplicada (o cita nueva) y la mayor de la ejecución: cambia el hecho
 REPETIDA = "REPETIDA"   # misma versión que la que gana: duplicado dentro del lote, relectura del corte o lote repetido
