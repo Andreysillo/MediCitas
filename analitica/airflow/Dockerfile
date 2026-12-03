@@ -15,8 +15,11 @@ USER airflow
 
 # apache-airflow fijo en la misma versión: así pip no la cambia al instalar lo demás.
 # psycopg: la misma versión que el extractor y la Etapa 1. pytest: para las pruebas del DAG (pruebas-dags).
+# pyhive: la publicación manda REFRESH TABLE al Spark Thrift Server (05-publicacion-recuperacion.md, paso 8).
+# La misma imagen corre el Spark Thrift Server (servicio spark-thrift): PySpark ya trae sus jars.
 RUN pip install --no-cache-dir \
     "apache-airflow==2.10.5" \
     "pyspark==3.5.5" \
     "psycopg[binary]==3.3.7" \
+    "pyhive[hive_pure_sasl]==0.7.0" \
     "pytest==9.2.0"

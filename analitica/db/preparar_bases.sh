@@ -27,3 +27,5 @@ SQL
 }
 
 preparar airflow "${AIRFLOW_DB_PASSWORD:-}"
+preparar metastore "${METASTORE_DB_PASSWORD:-}"
+preparar superset "${SUPERSET_DB_PASSWORD:-}"

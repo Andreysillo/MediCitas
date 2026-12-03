@@ -39,7 +39,8 @@ x-airflow: &airflow
     AIRFLOW__CORE__LOAD_EXAMPLES: "false"
     AIRFLOW__CORE__DAGS_FOLDER: /opt/analitica/dags
     AIRFLOW__WEBSERVER__SECRET_KEY: ${AIRFLOW_SECRET_KEY:?falta AIRFLOW_SECRET_KEY en .env}
-    AIRFLOW__WEBSERVER__WORKERS: "2"
+    # Un solo proceso: la interfaz la usa una persona a la vez, y cada proceso extra cuesta unos 300 MB.
+    AIRFLOW__WEBSERVER__WORKERS: "1"
     # El código se monta de solo lectura: el DAG, el extractor y el ETL que corren son siempre los del repositorio.
     PYTHONPATH: /opt/analitica/dags:/opt/analitica/extraccion:/opt/analitica/etl:/opt/analitica/rendimiento
     PYTHONDONTWRITEBYTECODE: "1"
@@ -280,7 +281,7 @@ services:
       migraciones:
         condition: service_completed_successfully
 
-  # PostgreSQL de METADATOS de la analítica (Airflow; más adelante Superset y el Hive Metastore). Aparte del OLTP a
+  # PostgreSQL de METADATOS de la analítica (Airflow, Superset y el Hive Metastore). Aparte del OLTP a
   # propósito: si la analítica se satura o se cae, las reservas siguen, y al revés. Sin puerto publicado.
   db-analitica:
     image: postgres:16.15
@@ -312,6 +313,8 @@ services:
       PGDATABASE: analitica
       PGPASSWORD: ${ANALITICA_DB_PASSWORD}
       AIRFLOW_DB_PASSWORD: ${AIRFLOW_DB_PASSWORD:?falta AIRFLOW_DB_PASSWORD en .env}
+      METASTORE_DB_PASSWORD: ${METASTORE_DB_PASSWORD:?falta METASTORE_DB_PASSWORD en .env}
+      SUPERSET_DB_PASSWORD: ${SUPERSET_DB_PASSWORD:?falta SUPERSET_DB_PASSWORD en .env}
     volumes:
       - ./analitica/db:/scripts:ro
     depends_on:
@@ -340,6 +343,11 @@ services:
   airflow-scheduler:
     <<: *airflow
     command: scheduler
+    environment:
+      <<: *airflow-env
+      # Los jobs de Spark usan el Hive Metastore (analitica/spark/spark-defaults.conf). Solo aquí y en spark-thrift: las
+      # pruebas no lo leen, así nunca tocan el catálogo real.
+      SPARK_CONF_DIR: /opt/analitica/spark
     healthcheck:
       test: ["CMD-SHELL", 'airflow jobs check --job-type SchedulerJob --hostname "$${HOSTNAME}"']
       interval: 30s
@@ -367,6 +375,113 @@ services:
       resources:
         limits:
           memory: 1G
+
+  # Hive Metastore (docs/etapa2/09-entorno.md): el catálogo del warehouse, persistente en la base `metastore` de
+  # db-analitica. Spark (ETL y Thrift Server) le pregunta dónde está cada tabla y partición. Sin puerto publicado.
+  hive-metastore:
+    build: ./analitica/metastore
+    image: medicitas-metastore
+    restart: unless-stopped
+    environment:
+      METASTORE_DB_PASSWORD: ${METASTORE_DB_PASSWORD:?falta METASTORE_DB_PASSWORD en .env}
+    volumes:
+      - datos_analitica:/data   # crea las carpetas de las bases y particiones que se registran
+    depends_on:
+      preparar-analitica:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "bash", "-c", "</dev/tcp/localhost/9083"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+
+  # Spark Thrift Server: Spark SQL por el protocolo de HiveServer2. Superset consulta el warehouse por aquí. Usa la
+  # imagen de Airflow (misma versión de Spark que el ETL). SIN puerto publicado a propósito: solo lo alcanzan Superset y
+  # el ETL por la red interna, así nadie se salta los roles y el RLS de Superset. Para consultar a mano:
+  #   docker compose exec spark-thrift beeline -u jdbc:hive2://localhost:10000
+  spark-thrift:
+    <<: *airflow
+    entrypoint: ["/usr/bin/dumb-init", "--", "spark-submit"]
+    command:
+      - --master
+      - local[2]
+      - --driver-memory
+      - 640m
+      - --class
+      - org.apache.spark.sql.hive.thriftserver.HiveThriftServer2
+      - --name
+      - medicitas-thrift
+      - spark-internal
+      - --hiveconf
+      - hive.server2.thrift.port=10000
+    environment:
+      SPARK_CONF_DIR: /opt/analitica/spark
+    volumes:
+      - ./analitica/spark:/opt/analitica/spark:ro
+      - datos_analitica:/data
+    depends_on:
+      hive-metastore:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import socket; socket.create_connection(('localhost', 10000), 3)"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 90s
+    deploy:
+      resources:
+        limits:
+          memory: 1G
+
+  # Trabajo de una vez: migra la base de Superset, crea el administrador del .env (si no existe) y los roles base.
+  superset-init: &superset
+    build: ./analitica/superset
+    image: medicitas-superset
+    command:
+      - bash
+      - -c
+      - |
+        superset db upgrade
+        superset fab list-users | grep -qw admin || superset fab create-admin --username admin \
+          --password "$$SUPERSET_ADMIN_PASSWORD" --firstname Admin --lastname MediCitas --email admin@medicitas.dev
+        superset init
+    restart: "no"
+    environment:
+      SUPERSET_SECRET_KEY: ${SUPERSET_SECRET_KEY:?falta SUPERSET_SECRET_KEY en .env}
+      SUPERSET_DB_PASSWORD: ${SUPERSET_DB_PASSWORD:?falta SUPERSET_DB_PASSWORD en .env}
+      SUPERSET_ADMIN_PASSWORD: ${SUPERSET_ADMIN_PASSWORD:?falta SUPERSET_ADMIN_PASSWORD en .env}
+    volumes:
+      - ./analitica/superset/superset_config.py:/app/pythonpath/superset_config.py:ro
+    depends_on:
+      preparar-analitica:
+        condition: service_completed_successfully
+    deploy:
+      resources:
+        limits:
+          memory: 768M
+
+  # Superset: el dashboard de los indicadores, solo en esta computadora (127.0.0.1). Un proceso con 20 hilos (valor por
+  # defecto de la imagen): alcanza para el evaluador y cuesta menos memoria que varios procesos.
+  superset:
+    <<: *superset
+    command: ["/usr/bin/run-server.sh"]
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${PUERTO_SUPERSET:-8088}:8088"
+    depends_on:
+      superset-init:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8088/health', timeout=5)"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
 
   # Pruebas del DAG (forma, concurrencia, comandos, selección de lotes):
   #   docker compose --profile pruebas run --rm pruebas-dags
@@ -425,5 +540,5 @@ volumes:
   # Zona persistente de la Etapa 2: crudo/ (lotes), control/ (puntos de control) y, más adelante, warehouse/. Todos los
   # contenedores de la analítica la montan en /data, con las mismas rutas.
   datos_analitica:
-  datos_analitica_meta:   # db-analitica: metadatos de Airflow (y luego Superset y el metastore)
+  datos_analitica_meta:   # db-analitica: metadatos de Airflow, Superset y el catálogo del metastore
   airflow_logs:

@@ -1,0 +1,31 @@
+<?xml version="1.0"?>
+<!-- Configuración del Hive Metastore (docs/etapa2/09-entorno.md). La contraseña viene del entorno (${env.…}): nunca
+     se escribe en el repositorio. -->
+<configuration>
+    <!-- El catálogo se guarda en su propia base de db-analitica: sobrevive a reinicios (catálogo persistente). -->
+    <property>
+        <name>javax.jdo.option.ConnectionURL</name>
+        <value>jdbc:postgresql://db-analitica:5432/metastore</value>
+    </property>
+    <property>
+        <name>javax.jdo.option.ConnectionDriverName</name>
+        <value>org.postgresql.Driver</value>
+    </property>
+    <property>
+        <name>javax.jdo.option.ConnectionUserName</name>
+        <value>metastore</value>
+    </property>
+    <property>
+        <name>javax.jdo.option.ConnectionPassword</name>
+        <value>${env.METASTORE_DB_PASSWORD}</value>
+    </property>
+    <!-- Las mismas rutas que Spark: el volumen compartido datos_analitica, montado en /data. -->
+    <property>
+        <name>metastore.warehouse.dir</name>
+        <value>/data/warehouse</value>
+    </property>
+    <property>
+        <name>metastore.metastore.event.db.notification.api.auth</name>
+        <value>false</value>
+    </property>
+</configuration>
