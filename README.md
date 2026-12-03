@@ -4,11 +4,16 @@ Sistema de gestión de citas para varias clínicas (multi-tenant): cada clínica
 (`agenda`, `plataforma`, `auditoria`) sobre PostgreSQL 16, Redis como caché, Keycloak para la identidad y nginx como
 gateway del frontend (React + Vite). Todo levanta con un solo comando de Docker Compose.
 
+La **Etapa 2** agrega una plataforma analítica (OLAP) en el mismo repositorio y el mismo compose. Airflow extrae las
+citas por lotes, Spark las transforma a un warehouse Parquet catalogado en Hive Metastore, y Superset muestra cuatro
+indicadores, cada clínica solo con lo suyo. Ver [Etapa 2: plataforma analítica](#etapa-2-plataforma-analítica).
+
 ## Contenido
 
 - [Documentación](#documentación)
 - [Levantar el sistema](#levantar-el-sistema)
 - [Probar el sistema](#probar-el-sistema)
+- [Etapa 2: plataforma analítica](#etapa-2-plataforma-analítica)
 - [Rutas de la API](#rutas-de-la-api)
 - [Arquitectura y decisiones de diseño](#arquitectura-y-decisiones-de-diseño)
 - [Desarrollo del frontend](#desarrollo-del-frontend)
@@ -43,9 +48,9 @@ docker compose ps             # todo "healthy"; "migraciones" en "Exited (0)"
 Cuando termine, el sistema está en **http://localhost:8080**.
 
 Si ya tenías un `.env` de antes, compáralo con `.env.example`: cada variable nueva que falte detiene el compose con un
-mensaje `falta X en .env`. La última en agregarse fue `EXTRACTOR_DB_PASSWORD` (el rol de la extracción de la Etapa 2,
-migración 012); antes, `AGENDA_DB_PASSWORD`, `PLATAFORMA_DB_PASSWORD` y `AUDITORIA_DB_PASSWORD` (migración 011). Con una base que ya existía, `up` aplica solo las
-migraciones nuevas y conserva los datos.
+mensaje `falta X en .env`. Las últimas en agregarse son las de la Etapa 2 (bloque "Etapa 2" del `.env.example`); antes,
+`AGENDA_DB_PASSWORD`, `PLATAFORMA_DB_PASSWORD` y `AUDITORIA_DB_PASSWORD` (migración 011). Con una base que ya existía,
+`up` aplica solo las migraciones nuevas y conserva los datos.
 
 | Contenedor | Qué hace |
 |---|---|
@@ -151,6 +156,145 @@ docker compose --profile pruebas run --rm pruebas-agenda        # o pruebas-plat
 
 Qué prueba cubre cada requisito funcional e invariante: [docs/informe-pruebas.md](docs/informe-pruebas.md). Cómo se organizan
 las pruebas y cuál escribir: [servicios/README.md](servicios/README.md#pruebas).
+
+## Etapa 2: plataforma analítica
+
+```
+OLTP (Postgres) ──extracción por lotes──► lotes crudos JSONL ──PySpark──► warehouse Parquet ──► Spark Thrift Server ──► Superset
+                  (rol de solo lectura,    + manifiesto        validación,   (estrella, por      (Spark SQL)               4 indicadores,
+                   corte + punto de        (/data/crudo)       cuarentena,   mes de atención)                              roles + RLS
+                   control)                                    dedup           catalogado en Hive Metastore
+                              └──────────────────── Airflow orquesta todo (DAG medicitas_etl) ────────────────────┘
+```
+
+Todo vive en [`analitica/`](analitica/) y se levanta con el mismo `docker compose up --build -d` de arriba. El único
+cambio al OLTP de la Etapa 1 es la migración
+[012](db/migrations/012_extraccion_incremental.sql): agrega `version` y `actualizada_en` a `cita`, mantenidas por el
+trigger que ya protegía la cita, y el rol `app_extractor` de solo lectura (sin datos de pacientes).
+
+### Documentación de la Etapa 2
+
+| Qué buscas | Dónde está |
+|---|---|
+| Formato de los lotes crudos y su manifiesto (contrato 1) | [01-contrato-lote-crudo.md](docs/etapa2/01-contrato-lote-crudo.md) |
+| Extracción incremental: ventana, corte consistente, punto de control | [02-estrategia-corte.md](docs/etapa2/02-estrategia-corte.md) |
+| Modelo dimensional, DDL del warehouse y validaciones (contrato 2) | [03-contrato-warehouse.md](docs/etapa2/03-contrato-warehouse.md) |
+| Conjunto de control y resultados esperados, calculados a mano | [04-conjunto-control.md](docs/etapa2/04-conjunto-control.md) |
+| Publicación por particiones y recuperación ante fallas | [05-publicacion-recuperacion.md](docs/etapa2/05-publicacion-recuperacion.md) |
+| El DAG de Airflow: tareas, parámetros, reintentos | [06-dag.md](docs/etapa2/06-dag.md) |
+| Transformación con Spark: validación, cuarentena, versiones, dimensiones y hecho | [07-transformacion.md](docs/etapa2/07-transformacion.md) |
+| Conjunto de rendimiento: generador, semilla y tamaño elegido | [08-rendimiento.md](docs/etapa2/08-rendimiento.md) |
+| El entorno: Metastore, Thrift Server, versiones y memoria medida | [09-entorno.md](docs/etapa2/09-entorno.md) |
+| Superset: dashboard, seguridad por clínica y caché | [10-superset.md](docs/etapa2/10-superset.md) |
+
+### Requisitos y recursos medidos
+
+**Docker necesita 5 GB de RAM.** Con menos, la pila completa más un job de Spark se queda sin memoria
+([09-entorno.md](docs/etapa2/09-entorno.md#5-memoria-medido-el-2026-12-03)). En Windows, en
+`%UserProfile%\.wslconfig`:
+
+```ini
+[wsl2]
+memory=5GB
+swap=2GB
+```
+
+y después `wsl --shutdown` y volver a abrir Docker Desktop.
+
+| Medido en la máquina de desarrollo | |
+|---|---|
+| Equipo | Intel Core i5-13420H (12 hilos), 7,7 GB de RAM, Windows 11 con Docker Desktop (WSL 2) |
+| Memoria en reposo, Etapa 1 + analítica completa | ~2,6 GB |
+| Un job de Spark (ETL) | +1,0 a 1,3 GB mientras corre |
+| `transformar` sobre el conjunto de rendimiento (348 573 líneas), con toda la pila encendida | 136,5 s |
+| Disco de las imágenes de la Etapa 2 | Airflow + Spark 3,2 GB; Hive Metastore 1,6 GB; Superset 1,4 GB |
+
+### Versiones y puertos
+
+| Pieza | Versión | Puerto en el equipo |
+|---|---|---|
+| Airflow (LocalExecutor), interfaz web | 2.10.5, Python 3.12 | `127.0.0.1:${PUERTO_AIRFLOW}` (8090) |
+| Spark (jobs en modo local y Thrift Server) | 3.5.5 (PySpark), Java 17 | ninguno: el Thrift Server solo lo ven Superset y el ETL |
+| Hive Metastore | 3.1.3, catálogo en PostgreSQL | ninguno |
+| Superset | 4.1.2, con pyhive 0.7.0 | `127.0.0.1:${PUERTO_SUPERSET}` (8088) |
+| PostgreSQL de metadatos (`db-analitica`: Airflow, Metastore, Superset) | 16.15 | ninguno |
+
+Los puertos de la Etapa 1 siguen igual: 8080 (web), 8081 (Keycloak) y `127.0.0.1:5423` (base del OLTP).
+
+### Cuentas
+
+| Dónde | Usuario | Contraseña (`.env`) | Qué puede |
+|---|---|---|---|
+| Airflow, http://localhost:8090 | `admin` | `AIRFLOW_ADMIN_PASSWORD` | Todo: herramienta del evaluador |
+| Superset, http://localhost:8088 | `admin` | `SUPERSET_ADMIN_PASSWORD` | Todo: herramienta del evaluador |
+| Superset | `san-rafael-admin`, `del-valle-admin`, `los-robles-admin` (y `norte-admin`, `sur-admin`, `andina-admin` del conjunto de control) | `SUPERSET_CLINICAS_PASSWORD` | Solo el dashboard, solo su clínica. Sin SQL Lab ni edición |
+
+### Comandos
+
+Todos con la pila levantada.
+
+**Carga inicial y DAG.** El DAG `medicitas_etl` corre cada hora una vez despausado, y también a mano. La primera
+ejecución hace la **carga histórica**: sin punto de control, el extractor toma un lote `INICIAL` con todo el OLTP; las
+siguientes traen solo lo que cambió.
+
+```bash
+docker compose exec airflow-scheduler airflow dags unpause medicitas_etl    # programado: cada hora
+docker compose exec airflow-scheduler airflow dags trigger medicitas_etl    # una ejecución ya
+# Reaplicar lotes que ya existen, sin extraer (control, reproceso de un periodo):
+docker compose exec airflow-scheduler airflow dags trigger medicitas_etl --conf '{"extraer": false, "lotes": ["L20261201T191454Z"]}'
+docker compose exec airflow-scheduler airflow dags trigger medicitas_etl --conf '{"extraer": false, "desde": "2026-12-01", "hasta": "2026-12-31"}'
+```
+
+El DAG arranca pausado: una ejecución disparada con `trigger` espera en cola hasta que se despausa. Lo mismo se puede
+hacer desde la interfaz de Airflow ("Trigger DAG w/ config"). Cada tarea deja en su log una línea JSON con lo leído,
+válido, rechazado y aplicado.
+
+**Ver el punto de control de la extracción:**
+
+```bash
+docker compose exec airflow-scheduler cat /data/control/extraccion_checkpoint.json
+```
+
+**Generar datos:**
+- Conjunto de control (3 lotes escritos a mano, con todos los casos especiales):
+  `python datos/control/generar_control.py <carpeta>` ([04](docs/etapa2/04-conjunto-control.md)).
+- Conjunto de rendimiento (volumen y semilla ajustables), en `/data/rendimiento`, aparte de los datos reales
+  ([08](docs/etapa2/08-rendimiento.md)):
+
+```bash
+docker compose exec airflow-scheduler python /opt/analitica/rendimiento/generar_rendimiento.py --citas 300000 --semilla 2026
+```
+
+**Consultar el warehouse en Spark SQL**, sin Superset:
+
+```bash
+docker compose exec spark-thrift beeline -u jdbc:hive2://localhost:10000 -e "SHOW TABLES IN medicitas_dw"
+```
+
+**Comprobar que las piezas se hablan.** Spark registra una tabla en el Metastore y el Thrift Server la consulta:
+
+```bash
+docker compose exec airflow-scheduler python /opt/analitica/spark/humo_entorno.py
+```
+
+**Pruebas.** `.\pruebas.ps1` (o `bash pruebas.sh`) también corre las de la Etapa 2: extractor, DAG, ETL y generador.
+Cada grupo por separado: `docker compose --profile pruebas run --rm pruebas-extraccion` (o `pruebas-dags`,
+`pruebas-etl`, `pruebas-rendimiento`).
+
+**Limpiar:**
+- `docker compose down` apaga todo y **conserva** los datos.
+- `docker compose down -v` borra **todos** los volúmenes: la base del OLTP, los lotes crudos y el punto de control, el
+  warehouse, el catálogo del Metastore y los metadatos de Airflow y Superset. Al volver a levantar, Superset y sus
+  cuentas se recrean solos, y la siguiente ejecución del DAG vuelve a hacer la carga inicial.
+
+### Qué persiste
+
+| Volumen | Qué guarda |
+|---|---|
+| `datos_postgres` | El OLTP |
+| `datos_analitica` (montado en `/data` en todos los contenedores de la analítica) | Lotes crudos y manifiestos, punto de control, warehouse Parquet |
+| `datos_analitica_meta` | `db-analitica`: metadatos de Airflow, catálogo del Hive Metastore y metadatos de Superset |
+| `airflow_logs` | Los logs de cada tarea del DAG |
 
 ## Rutas de la API
 
@@ -331,7 +475,9 @@ frontend/      React + Vite; en Docker lo sirve nginx (nginx.conf)
 servicios/     las tres APIs (FastAPI), su infraestructura común y las pruebas compartidas
 db/            migraciones, semilla y pruebas del esquema
 keycloak/      configuración del realm (identidad y roles), importada al arrancar
-docs/          enunciado, referencia de la API y documentos de diseño
+analitica/     Etapa 2: extraccion/, etl/ (Spark), dags/ (Airflow), superset/, metastore/, spark/, rendimiento/, db/
+datos/control/ generador del conjunto de control de la Etapa 2
+docs/          enunciado, referencia de la API y documentos de diseño (docs/etapa2/: la Etapa 2)
 ```
 
 ## Declaración de uso de inteligencia artificial
