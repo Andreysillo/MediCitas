@@ -281,6 +281,20 @@ docker compose exec airflow-scheduler python /opt/analitica/spark/humo_entorno.p
 Cada grupo por separado: `docker compose --profile pruebas run --rm pruebas-extraccion` (o `pruebas-dags`,
 `pruebas-etl`, `pruebas-rendimiento`).
 
+**Pruebas de punta a punta** (aplican los lotes de control con el DAG real y revisan el warehouse y Superset):
+
+```powershell
+.\pruebas-e2e.ps1              # o: bash pruebas-e2e.sh
+.\pruebas-e2e.ps1 -Conservar   # deja la pila de pruebas encendida para mirarla (Superset en http://localhost:18088)
+```
+
+Corren en una **pila desechable**: otro proyecto de compose (`medicitas-pruebas`) con volúmenes propios y el warehouse
+vacío, que se borra al terminar.
+- El script detiene la pila principal mientras tanto, porque no caben dos en 5 GB, y la vuelve a encender al final.
+  Sus datos no se tocan.
+- Las pruebas se niegan a correr fuera de esa pila, porque modifican el warehouse.
+- En la pila de pruebas el DAG no tiene programación: solo corren las ejecuciones que lanza cada prueba.
+
 **Limpiar:**
 - `docker compose down` apaga todo y **conserva** los datos.
 - `docker compose down -v` borra **todos** los volúmenes: la base del OLTP, los lotes crudos y el punto de control, el
