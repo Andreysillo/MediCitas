@@ -365,7 +365,9 @@ services:
   # Interfaz web de Airflow: herramienta del evaluador, solo en esta computadora (127.0.0.1). Usuario admin del .env.
   airflow-webserver:
     <<: *airflow
-    command: webserver
+    # Tras un apagado brusco (corte de luz, wsl --shutdown) queda el archivo de PID de gunicorn en el contenedor, y en
+    # cada arranque se niega a iniciar ("Already running on PID ..."). Como corre solo, se puede borrar al arrancar.
+    command: ["bash", "-c", "rm -f /opt/airflow/airflow-webserver.pid && exec airflow webserver"]
     ports:
       - "127.0.0.1:${PUERTO_AIRFLOW:-8090}:8080"
     healthcheck:

@@ -87,11 +87,12 @@ dentro del ruido de la medición (el arranque de Spark ya cuesta varios segundos
 superadas por su versión 2 dentro de la misma ejecución, más las atrasadas inyectadas). 299 896 + 5 861 + 42 816 =
 348 573: nada se pierde.
 
-**Límite conocido (medido el 2026-12-03, con el entorno completo).** Con el Thrift Server, el Hive Metastore y Superset
-encendidos, este conjunto **no cabe** en los 3,7 GB de Docker de la máquina de desarrollo: la máquina virtual se queda
-sin memoria y el kernel mata la JVM del job. Por eso el experimento se corre con las interfaces apagadas, y el driver de
-los jobs queda en 768 MB ([09-entorno.md](09-entorno.md), sección 5). Así, `transformar` completo (ya con dimensiones y
-particiones del hecho) tarda **99,6 s**. Con otra máquina se puede subir el volumen con `--citas`.
+**Memoria (medido el 2026-12-03, con el entorno completo).** Con el Thrift Server, el Hive Metastore y Superset
+encendidos, este conjunto **no cabía** en los 3,7 GB que Docker tenía por defecto: la máquina virtual se quedaba sin
+memoria y el kernel mataba la JVM del job. Con 5 GB para Docker, `transformar` completo (ya con dimensiones y
+particiones del hecho) tarda **136,5 s** con toda la pila encendida, y **99,6 s** con las interfaces apagadas
+([09-entorno.md](09-entorno.md), sección 5). El driver de los jobs queda en 768 MB. Con otra máquina se puede subir el
+volumen con `--citas`.
 
 ## 5. Pruebas
 

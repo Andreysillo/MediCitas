@@ -111,8 +111,25 @@ Por eso:
   docker compose start keycloak airflow-webserver spark-thrift superset
   ```
 
-- **En una máquina con más memoria** no hace falta: basta con darle 5 GB o más a Docker. En Windows se hace con
-  `memory=5GB` en `%UserProfile%\.wslconfig`.
+- **En una máquina con más memoria** no hace falta: basta con darle 5 GB o más a Docker.
+
+**Decisión final (2026-12-03): 5 GB para Docker.** Recortar no alcanzó. Con toda la pila encendida, hasta el job del
+conjunto de control quedaba al límite: una vez el kernel mató su JVM, y otra vez el Thrift Server se reinició al
+abrir el dashboard, con el swap lleno. En Windows se configura en `%UserProfile%\.wslconfig`, y se aplica con
+`wsl --shutdown` y reabriendo Docker Desktop:
+
+```ini
+[wsl2]
+memory=5GB
+swap=2GB
+```
+
+| Con 5 GB + 2 GB de swap, toda la pila encendida | Resultado |
+|---|---|
+| Conjunto de rendimiento (348 573 líneas) | Bien: 136,5 s, pico de la JVM 1,29 GB, 0 procesos matados, 1,8 GB libres al terminar |
+
+Así el experimento de E2-12 ya no necesita apagar las interfaces, aunque hacerlo sigue quitando ruido a las
+mediciones. **Requisito declarado para el evaluador: 5 GB de RAM para Docker.**
 
 ## 6. Cómo se verifica
 
