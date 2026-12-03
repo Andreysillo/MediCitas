@@ -348,6 +348,9 @@ services:
       # Los jobs de Spark usan el Hive Metastore (analitica/spark/spark-defaults.conf). Solo aquí y en spark-thrift: las
       # pruebas no lo leen, así nunca tocan el catálogo real.
       SPARK_CONF_DIR: /opt/analitica/spark
+      # La tarea invalidar_cache entra a Superset con la cuenta de servicio (solo puede invalidar la caché).
+      SUPERSET_URL: http://superset:8088
+      SUPERSET_ETL_PASSWORD: ${SUPERSET_ETL_PASSWORD:?falta SUPERSET_ETL_PASSWORD en .env}
     healthcheck:
       test: ["CMD-SHELL", 'airflow jobs check --job-type SchedulerJob --hostname "$${HOSTNAME}"']
       interval: 30s
@@ -438,24 +441,34 @@ services:
         limits:
           memory: 1G
 
-  # Trabajo de una vez: migra la base de Superset, crea el administrador del .env (si no existe) y los roles base.
+  # Trabajo de una vez (docs/etapa2/10-superset.md, sección 2), en cada `up`:
+  #   1. migra la base de Superset y crea el administrador del .env si no existe;
+  #   2. importa la exportación versionada (conexión, datasets, gráficos y dashboard): el repositorio manda, así que
+  #      un cambio hecho a mano en la interfaz se pisa en el siguiente `up`;
+  #   3. aplica roles, cuentas de clínica, reglas RLS y la cuenta del DAG (analitica/superset/seguridad.py).
   superset-init: &superset
     build: ./analitica/superset
     image: medicitas-superset
     command:
       - bash
-      - -c
+      - -ec
       - |
         superset db upgrade
         superset fab list-users | grep -qw admin || superset fab create-admin --username admin \
           --password "$$SUPERSET_ADMIN_PASSWORD" --firstname Admin --lastname MediCitas --email admin@medicitas.dev
         superset init
+        python -c "import shutil; shutil.make_archive('/tmp/tablero', 'zip', '/app/medicitas', 'exportacion')"
+        superset import-dashboards -p /tmp/tablero.zip -u admin
+        python /app/medicitas/seguridad.py
     restart: "no"
     environment:
       SUPERSET_SECRET_KEY: ${SUPERSET_SECRET_KEY:?falta SUPERSET_SECRET_KEY en .env}
       SUPERSET_DB_PASSWORD: ${SUPERSET_DB_PASSWORD:?falta SUPERSET_DB_PASSWORD en .env}
       SUPERSET_ADMIN_PASSWORD: ${SUPERSET_ADMIN_PASSWORD:?falta SUPERSET_ADMIN_PASSWORD en .env}
+      SUPERSET_CLINICAS_PASSWORD: ${SUPERSET_CLINICAS_PASSWORD:?falta SUPERSET_CLINICAS_PASSWORD en .env}
+      SUPERSET_ETL_PASSWORD: ${SUPERSET_ETL_PASSWORD:?falta SUPERSET_ETL_PASSWORD en .env}
     volumes:
+      - ./analitica/superset:/app/medicitas:ro
       - ./analitica/superset/superset_config.py:/app/pythonpath/superset_config.py:ro
     depends_on:
       preparar-analitica:
@@ -471,6 +484,12 @@ services:
     <<: *superset
     command: ["/usr/bin/run-server.sh"]
     restart: unless-stopped
+    # Solo lo que el servidor necesita: las contraseñas de las cuentas se quedan en superset-init.
+    environment:
+      SUPERSET_SECRET_KEY: ${SUPERSET_SECRET_KEY:?falta SUPERSET_SECRET_KEY en .env}
+      SUPERSET_DB_PASSWORD: ${SUPERSET_DB_PASSWORD:?falta SUPERSET_DB_PASSWORD en .env}
+    volumes:
+      - ./analitica/superset/superset_config.py:/app/pythonpath/superset_config.py:ro
     ports:
       - "127.0.0.1:${PUERTO_SUPERSET:-8088}:8088"
     depends_on:
