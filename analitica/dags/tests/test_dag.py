@@ -35,7 +35,8 @@ def renderizar(dag, task_id, params=None, xcom=None):
 # ---------- Forma ----------
 
 def test_tareas_y_dependencias(dag):
-    assert sorted(dag.task_ids) == ["elegir_lotes", "extraer", "publicar", "recuperar", "transformar", "validar"]
+    assert sorted(dag.task_ids) == ["elegir_lotes", "extraer", "invalidar_cache", "publicar", "recuperar",
+                                    "transformar", "validar"]
     # recuperar y extraer, en paralelo; nada se aplica hasta que las dos terminaron.
     assert dag.get_task("recuperar").upstream_task_ids == set()
     assert dag.get_task("extraer").upstream_task_ids == set()
@@ -43,6 +44,8 @@ def test_tareas_y_dependencias(dag):
     assert dag.get_task("transformar").upstream_task_ids == {"elegir_lotes"}
     assert dag.get_task("validar").upstream_task_ids == {"transformar"}
     assert dag.get_task("publicar").upstream_task_ids == {"validar"}
+    # La caché de Superset se invalida solo DESPUÉS de publicar: antes, la siguiente consulta volvería a leer lo viejo.
+    assert dag.get_task("invalidar_cache").upstream_task_ids == {"publicar"}
 
 
 def test_una_falla_detiene_a_las_siguientes(dag):
