@@ -1,11 +1,13 @@
 """DAG del pipeline analítico de MediCitas (E2-6). Diseño completo: docs/etapa2/06-dag.md.
 
     recuperar ──┐
-                ├──► elegir_lotes ──► transformar ──► validar ──► publicar
+                ├──► elegir_lotes ──► transformar ──► validar ──► publicar ──► invalidar_cache
     extraer ────┘
 
 - `extraer` es el extractor de analitica/extraccion (Persona A). `recuperar`, `transformar`, `validar` y `publicar` son
   los jobs de Spark de analitica/etl (Persona B), con la interfaz de 06-dag.md, sección 4.
+- `invalidar_cache` borra la caché de Superset de los datasets del dashboard (cache_superset.py), para que la siguiente
+  consulta lea la carga nueva.
 - Cada comando imprime como última línea un JSON con su resultado. BashOperator lo guarda en XCom: así `validar` y
   `publicar` reciben la lista de lotes que resolvió `transformar`, y cada ejecución deja sus métricas registradas.
 - Una tarea que falla tras sus reintentos queda en rojo, y las siguientes quedan `upstream_failed`: nunca aparentan éxito.
@@ -21,6 +23,7 @@ from airflow.models.param import Param
 from airflow.operators.bash import BashOperator
 from airflow.operators.python import PythonOperator
 
+import cache_superset
 import seleccion
 
 LOTES = Path(os.getenv("DATA_ROOT", "/data")) / "crudo" / "lotes"
@@ -98,4 +101,8 @@ with DAG(
         bash_command='python -m etl publicar --lotes "{{ ti.xcom_pull(task_ids=\'transformar\') | lotes }}"',
     )
 
-    [recuperar, extraer] >> elegir >> transformar >> validar >> publicar
+    # Si Superset no responde, la tarea queda en rojo para que se vea; los datos ya están publicados y la caché vence
+    # sola en 10 minutos (10-superset.md, sección 5).
+    invalidar_cache = PythonOperator(task_id="invalidar_cache", python_callable=cache_superset.invalidar)
+
+    [recuperar, extraer] >> elegir >> transformar >> validar >> publicar >> invalidar_cache
