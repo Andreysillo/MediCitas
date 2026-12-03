@@ -1,0 +1,84 @@
+table_name: ultima_carga
+main_dttm_col: null
+description: "\xDAltima carga completada del warehouse."
+default_endpoint: null
+offset: 0
+cache_timeout: null
+catalog: medicitas_dw
+schema: medicitas_dw
+sql: "-- Ultima carga completada (E2-9). Sin candado: debe verse tambien mientras\
+  \ la capa se actualiza.\n-- Se cruza con dim_clinica solo para que la misma regla\
+  \ RLS por clinica aplique aqui (RLS en todos los datasets).\nSELECT\n    CASE u.estado_capa\
+  \ WHEN 'DISPONIBLE' THEN 'Disponible' ELSE 'En actualizacion' END AS estado_capa,\n\
+  \    date_format(u.completada_en, 'yyyy-MM-dd HH:mm') AS completada_en_utc,\n  \
+  \  u.ultimo_lote_id,\n    c.identificador AS clinica_identificador\nFROM medicitas_dw.etl_ultima_carga\
+  \ u\nCROSS JOIN medicitas_dw.dim_clinica c\nWHERE c.identificador IS NOT NULL"
+params: null
+template_params: null
+filter_select_enabled: true
+fetch_values_predicate: null
+extra: null
+normalize_columns: false
+always_filter_main_dttm: false
+uuid: 0192416a-242a-4d93-998c-cfa7c9e09249
+metrics:
+- metric_name: count
+  verbose_name: COUNT(*)
+  metric_type: count
+  expression: COUNT(*)
+  description: null
+  d3format: null
+  currency: null
+  extra: null
+  warning_text: null
+columns:
+- column_name: estado_capa
+  verbose_name: Estado de la capa
+  is_dttm: false
+  is_active: true
+  type: STRING_TYPE
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: ''
+  description: null
+  python_date_format: null
+  extra: null
+- column_name: clinica_identificador
+  verbose_name: "Identificador de cl\xEDnica"
+  is_dttm: false
+  is_active: true
+  type: STRING_TYPE
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: ''
+  description: null
+  python_date_format: null
+  extra: null
+- column_name: completada_en_utc
+  verbose_name: Completada (UTC)
+  is_dttm: false
+  is_active: true
+  type: STRING_TYPE
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: ''
+  description: null
+  python_date_format: null
+  extra: null
+- column_name: ultimo_lote_id
+  verbose_name: "\xDAltimo lote"
+  is_dttm: false
+  is_active: true
+  type: STRING_TYPE
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: ''
+  description: null
+  python_date_format: null
+  extra: null
+version: 1.0.0
+database_uuid: fbf7a500-cf2a-4037-9976-6463e853840d

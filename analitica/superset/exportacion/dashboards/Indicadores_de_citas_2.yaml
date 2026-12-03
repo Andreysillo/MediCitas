@@ -1,0 +1,383 @@
+dashboard_title: Indicadores de citas
+description: null
+css: null
+slug: indicadores
+certified_by: null
+certification_details: null
+published: true
+uuid: f1f9a883-0355-4468-b919-a70ba8d49e0d
+position:
+  DASHBOARD_VERSION_KEY: v2
+  ROOT_ID:
+    type: ROOT
+    id: ROOT_ID
+    children:
+    - GRID_ID
+  HEADER_ID:
+    id: HEADER_ID
+    type: HEADER
+    meta:
+      text: Indicadores de citas
+  GRID_ID:
+    type: GRID
+    id: GRID_ID
+    children:
+    - ROW-1
+    - ROW-2
+    - ROW-3
+    - ROW-4
+    - ROW-5
+    parents:
+    - ROOT_ID
+  ROW-1:
+    type: ROW
+    id: ROW-1
+    children:
+    - MARKDOWN-nota
+    - CHART-ultima
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    meta:
+      background: BACKGROUND_TRANSPARENT
+  MARKDOWN-nota:
+    type: MARKDOWN
+    id: MARKDOWN-nota
+    children: []
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - ROW-1
+    meta:
+      width: 8
+      height: 38
+      code: "**C\xF3mo leer este tablero.** Cada cita cuenta una vez, con su estado\
+        \ final, en el mes de su atenci\xF3n programada\n(hora local de la cl\xED\
+        nica).\n\n- **b) Ausentismo** = ausentes / (atendidas + ausentes).\n- **c)\
+        \ Cancelaci\xF3n** = canceladas / (reservadas + atendidas + ausentes + canceladas).\
+        \ No cuenta las reprogramadas.\n- **d) Anticipaci\xF3n** = promedio de horas\
+        \ entre la creaci\xF3n y la atenci\xF3n programada, sin las reprogramadas.\
+        \ Una cita\n  nacida de una reprogramaci\xF3n usa su propia fecha de creaci\xF3\
+        n.\n- **N/A o barra ausente = sin datos**: el denominador es cero. No es un\
+        \ 0 %.\n- La capa anal\xEDtica **no es tiempo real**: muestra la \xFAltima\
+        \ carga completada (arriba). Mientras se actualiza, los\n  gr\xE1ficos quedan\
+        \ vac\xEDos en vez de mostrar datos a medias."
+  CHART-ultima:
+    type: CHART
+    id: CHART-ultima
+    children: []
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - ROW-1
+    meta:
+      width: 4
+      height: 38
+      chartId: 8
+      uuid: d6344141-0f9e-4ae3-a35f-4efe35252147
+      sliceName: "\xDAltima carga completada"
+  ROW-2:
+    type: ROW
+    id: ROW-2
+    children:
+    - CHART-estado
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    meta:
+      background: BACKGROUND_TRANSPARENT
+  CHART-estado:
+    type: CHART
+    id: CHART-estado
+    children: []
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - ROW-2
+    meta:
+      width: 12
+      height: 60
+      chartId: 9
+      uuid: 2e562fa5-8af1-4313-b606-801de0d6c72b
+      sliceName: a) Citas por estado y mes
+  ROW-3:
+    type: ROW
+    id: ROW-3
+    children:
+    - CHART-ausentismo
+    - CHART-cancelacion
+    - CHART-anticipacion
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    meta:
+      background: BACKGROUND_TRANSPARENT
+  CHART-ausentismo:
+    type: CHART
+    id: CHART-ausentismo
+    children: []
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - ROW-3
+    meta:
+      width: 4
+      height: 55
+      chartId: 10
+      uuid: 5d12d663-cb63-4d69-a38b-ca8dbd16b04a
+      sliceName: b) Tasa de ausentismo (%)
+  CHART-cancelacion:
+    type: CHART
+    id: CHART-cancelacion
+    children: []
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - ROW-3
+    meta:
+      width: 4
+      height: 55
+      chartId: 11
+      uuid: c7a81157-0b26-4dfa-b88d-f61975d009b1
+      sliceName: "c) Tasa de cancelaci\xF3n (%)"
+  CHART-anticipacion:
+    type: CHART
+    id: CHART-anticipacion
+    children: []
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - ROW-3
+    meta:
+      width: 4
+      height: 55
+      chartId: 12
+      uuid: 8d8a6502-2cc2-400e-b5f9-f4297c636e25
+      sliceName: "d) Anticipaci\xF3n promedio (horas)"
+  ROW-4:
+    type: ROW
+    id: ROW-4
+    children:
+    - CHART-profesional
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    meta:
+      background: BACKGROUND_TRANSPARENT
+  CHART-profesional:
+    type: CHART
+    id: CHART-profesional
+    children: []
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - ROW-4
+    meta:
+      width: 12
+      height: 60
+      chartId: 13
+      uuid: 4082729d-1393-42ae-99fb-b5e1d96340a3
+      sliceName: Indicadores por profesional
+  ROW-5:
+    type: ROW
+    id: ROW-5
+    children:
+    - CHART-servicio
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    meta:
+      background: BACKGROUND_TRANSPARENT
+  CHART-servicio:
+    type: CHART
+    id: CHART-servicio
+    children: []
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - ROW-5
+    meta:
+      width: 12
+      height: 60
+      chartId: 14
+      uuid: ac9251fa-a009-4e7a-adab-a09dfad4144e
+      sliceName: Indicadores por servicio
+metadata:
+  native_filter_configuration:
+  - id: NATIVE_FILTER-clinica
+    name: "Cl\xEDnica"
+    filterType: filter_select
+    type: NATIVE_FILTER
+    targets:
+    - column:
+        name: clinica
+      datasetUuid: c3de3d55-b070-4eac-82ec-4bc007e9bd78
+    controlValues:
+      enableEmptyFilter: false
+      defaultToFirstItem: false
+      multiSelect: true
+      searchAllOptions: false
+      inverseSelection: false
+    defaultDataMask:
+      extraFormData: {}
+      filterState: {}
+      ownState: {}
+    cascadeParentIds: []
+    scope:
+      rootPath:
+      - ROOT_ID
+      excluded:
+      - 8
+    chartsInScope:
+    - 9
+    - 10
+    - 11
+    - 12
+    - 13
+    - 14
+    tabsInScope: []
+    description: ''
+  - id: NATIVE_FILTER-mes
+    name: "Mes de atenci\xF3n"
+    filterType: filter_select
+    type: NATIVE_FILTER
+    targets:
+    - column:
+        name: mes_atencion
+      datasetUuid: c3de3d55-b070-4eac-82ec-4bc007e9bd78
+    controlValues:
+      enableEmptyFilter: false
+      defaultToFirstItem: false
+      multiSelect: true
+      searchAllOptions: false
+      inverseSelection: false
+    defaultDataMask:
+      extraFormData: {}
+      filterState: {}
+      ownState: {}
+    cascadeParentIds: []
+    scope:
+      rootPath:
+      - ROOT_ID
+      excluded:
+      - 8
+    chartsInScope:
+    - 9
+    - 10
+    - 11
+    - 12
+    - 13
+    - 14
+    tabsInScope: []
+    description: ''
+  - id: NATIVE_FILTER-profesional
+    name: Profesional
+    filterType: filter_select
+    type: NATIVE_FILTER
+    targets:
+    - column:
+        name: profesional
+      datasetUuid: c3de3d55-b070-4eac-82ec-4bc007e9bd78
+    controlValues:
+      enableEmptyFilter: false
+      defaultToFirstItem: false
+      multiSelect: true
+      searchAllOptions: false
+      inverseSelection: false
+    defaultDataMask:
+      extraFormData: {}
+      filterState: {}
+      ownState: {}
+    cascadeParentIds: []
+    scope:
+      rootPath:
+      - ROOT_ID
+      excluded:
+      - 8
+    chartsInScope:
+    - 9
+    - 10
+    - 11
+    - 12
+    - 13
+    - 14
+    tabsInScope: []
+    description: ''
+  - id: NATIVE_FILTER-servicio
+    name: Servicio
+    filterType: filter_select
+    type: NATIVE_FILTER
+    targets:
+    - column:
+        name: servicio
+      datasetUuid: c3de3d55-b070-4eac-82ec-4bc007e9bd78
+    controlValues:
+      enableEmptyFilter: false
+      defaultToFirstItem: false
+      multiSelect: true
+      searchAllOptions: false
+      inverseSelection: false
+    defaultDataMask:
+      extraFormData: {}
+      filterState: {}
+      ownState: {}
+    cascadeParentIds: []
+    scope:
+      rootPath:
+      - ROOT_ID
+      excluded:
+      - 8
+    chartsInScope:
+    - 9
+    - 10
+    - 11
+    - 12
+    - 13
+    - 14
+    tabsInScope: []
+    description: ''
+  - id: NATIVE_FILTER-especialidad
+    name: Especialidad
+    filterType: filter_select
+    type: NATIVE_FILTER
+    targets:
+    - column:
+        name: especialidad
+      datasetUuid: c3de3d55-b070-4eac-82ec-4bc007e9bd78
+    controlValues:
+      enableEmptyFilter: false
+      defaultToFirstItem: false
+      multiSelect: true
+      searchAllOptions: false
+      inverseSelection: false
+    defaultDataMask:
+      extraFormData: {}
+      filterState: {}
+      ownState: {}
+    cascadeParentIds: []
+    scope:
+      rootPath:
+      - ROOT_ID
+      excluded:
+      - 8
+    chartsInScope:
+    - 9
+    - 10
+    - 11
+    - 12
+    - 13
+    - 14
+    tabsInScope: []
+    description: ''
+  cross_filters_enabled: false
+  refresh_frequency: 0
+  color_scheme: supersetColors
+  timed_refresh_immune_slices: []
+  expanded_slices: {}
+  label_colors: {}
+  shared_label_colors: {}
+  default_filters: '{}'
+  chart_configuration: {}
+  map_label_colors: {}
+  color_scheme_domain: []
+version: 1.0.0

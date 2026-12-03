@@ -1,0 +1,25 @@
+slice_name: "\xDAltima carga completada"
+description: null
+certified_by: null
+certification_details: null
+viz_type: table
+params:
+  viz_type: table
+  query_mode: aggregate
+  groupby:
+  - estado_capa
+  - completada_en_utc
+  - ultimo_lote_id
+  all_columns: []
+  metrics: []
+  percent_metrics: []
+  order_by_cols: []
+  include_search: false
+  adhoc_filters: []
+  row_limit: 10000
+  datasource: 4__table
+query_context: null
+cache_timeout: null
+uuid: d6344141-0f9e-4ae3-a35f-4efe35252147
+version: 1.0.0
+dataset_uuid: 0192416a-242a-4d93-998c-cfa7c9e09249

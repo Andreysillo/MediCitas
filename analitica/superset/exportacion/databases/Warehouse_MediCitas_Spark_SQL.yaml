@@ -1,0 +1,16 @@
+database_name: Warehouse MediCitas (Spark SQL)
+sqlalchemy_uri: hive://spark-thrift:10000/medicitas_dw
+cache_timeout: null
+expose_in_sqllab: false
+allow_run_async: false
+allow_ctas: false
+allow_cvas: false
+allow_dml: false
+allow_file_upload: false
+extra:
+  metadata_params: {}
+  engine_params: {}
+  metadata_cache_timeout: {}
+  schemas_allowed_for_file_upload: []
+uuid: fbf7a500-cf2a-4037-9976-6463e853840d
+version: 1.0.0

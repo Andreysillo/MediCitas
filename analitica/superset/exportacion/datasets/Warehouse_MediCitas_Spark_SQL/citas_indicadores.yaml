@@ -1,0 +1,249 @@
+table_name: citas_indicadores
+main_dttm_col: null
+description: "Una fila por cita (estado final). Vac\xEDo mientras la capa se actualiza."
+default_endpoint: null
+offset: 0
+cache_timeout: null
+catalog: medicitas_dw
+schema: medicitas_dw
+sql: "-- Dataset de los cuatro indicadores (docs/etapa2/10-superset.md). Sin datos\
+  \ personales: ni pacientes ni notas.\n-- La ultima linea es el candado de publicacion\
+  \ (05-publicacion-recuperacion.md, seccion 4): sin exactamente una fila\n-- DISPONIBLE\
+  \ en etl_ultima_carga, el dataset no devuelve nada (falla hacia el lado seguro).\n\
+  SELECT\n    c.nombre               AS clinica,\n    c.identificador        AS clinica_identificador,\n\
+  \    f.anio_mes_atencion    AS mes_atencion,\n    p.nombre               AS profesional,\n\
+  \    p.especialidad         AS especialidad,\n    s.nombre               AS servicio,\n\
+  \    f.estado               AS estado,\n    f.es_reservada, f.es_atendida, f.es_ausente,\
+  \ f.es_cancelada, f.es_reprogramada,\n    f.es_por_reprogramacion,\n    f.anticipacion_horas\n\
+  FROM medicitas_dw.fact_cita f\nLEFT JOIN medicitas_dw.dim_clinica     c ON c.clinica_key\
+  \     = f.clinica_key\nLEFT JOIN medicitas_dw.dim_profesional p ON p.profesional_key\
+  \ = f.profesional_key\nLEFT JOIN medicitas_dw.dim_servicio    s ON s.servicio_key\
+  \    = f.servicio_key\nCROSS JOIN (SELECT 1 AS capa FROM medicitas_dw.etl_ultima_carga\n\
+  \            HAVING count(*) = 1 AND max(estado_capa) = 'DISPONIBLE') disponible"
+params: null
+template_params: null
+filter_select_enabled: true
+fetch_values_predicate: null
+extra: null
+normalize_columns: false
+always_filter_main_dttm: false
+uuid: c3de3d55-b070-4eac-82ec-4bc007e9bd78
+metrics:
+- metric_name: cancelacion_pct
+  verbose_name: "Cancelaci\xF3n (%)"
+  metric_type: null
+  expression: 100.0 * SUM(es_cancelada) / NULLIF(SUM(es_reservada) + SUM(es_atendida)
+    + SUM(es_ausente) + SUM(es_cancelada), 0)
+  description: null
+  d3format: .2f
+  currency: null
+  extra: null
+  warning_text: null
+- metric_name: anticipacion_promedio_h
+  verbose_name: "Anticipaci\xF3n promedio (h)"
+  metric_type: null
+  expression: AVG(CASE WHEN es_reprogramada = 0 THEN anticipacion_horas END)
+  description: null
+  d3format: .2f
+  currency: null
+  extra: null
+  warning_text: null
+- metric_name: ausentismo_pct
+  verbose_name: Ausentismo (%)
+  metric_type: null
+  expression: 100.0 * SUM(es_ausente) / NULLIF(SUM(es_atendida) + SUM(es_ausente),
+    0)
+  description: null
+  d3format: .2f
+  currency: null
+  extra: null
+  warning_text: null
+- metric_name: count
+  verbose_name: COUNT(*)
+  metric_type: count
+  expression: COUNT(*)
+  description: null
+  d3format: null
+  currency: null
+  extra: null
+  warning_text: null
+- metric_name: citas
+  verbose_name: Citas
+  metric_type: null
+  expression: COUNT(*)
+  description: null
+  d3format: ',d'
+  currency: null
+  extra: null
+  warning_text: null
+columns:
+- column_name: clinica_identificador
+  verbose_name: "Identificador de cl\xEDnica"
+  is_dttm: false
+  is_active: true
+  type: STRING_TYPE
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: ''
+  description: null
+  python_date_format: null
+  extra: null
+- column_name: mes_atencion
+  verbose_name: "Mes de atenci\xF3n"
+  is_dttm: false
+  is_active: true
+  type: STRING_TYPE
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: ''
+  description: null
+  python_date_format: null
+  extra: null
+- column_name: anticipacion_horas
+  verbose_name: "Anticipaci\xF3n (h)"
+  is_dttm: false
+  is_active: true
+  type: DOUBLE_TYPE
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: ''
+  description: null
+  python_date_format: null
+  extra: null
+- column_name: clinica
+  verbose_name: "Cl\xEDnica"
+  is_dttm: false
+  is_active: true
+  type: STRING_TYPE
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: ''
+  description: null
+  python_date_format: null
+  extra: null
+- column_name: especialidad
+  verbose_name: Especialidad
+  is_dttm: false
+  is_active: true
+  type: STRING_TYPE
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: ''
+  description: null
+  python_date_format: null
+  extra: null
+- column_name: estado
+  verbose_name: Estado
+  is_dttm: false
+  is_active: true
+  type: STRING_TYPE
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: ''
+  description: null
+  python_date_format: null
+  extra: null
+- column_name: profesional
+  verbose_name: Profesional
+  is_dttm: false
+  is_active: true
+  type: STRING_TYPE
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: ''
+  description: null
+  python_date_format: null
+  extra: null
+- column_name: servicio
+  verbose_name: Servicio
+  is_dttm: false
+  is_active: true
+  type: STRING_TYPE
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: ''
+  description: null
+  python_date_format: null
+  extra: null
+- column_name: es_por_reprogramacion
+  verbose_name: null
+  is_dttm: false
+  is_active: true
+  type: INT_TYPE
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: ''
+  description: null
+  python_date_format: null
+  extra: null
+- column_name: es_cancelada
+  verbose_name: null
+  is_dttm: false
+  is_active: true
+  type: INT_TYPE
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: ''
+  description: null
+  python_date_format: null
+  extra: null
+- column_name: es_reprogramada
+  verbose_name: null
+  is_dttm: false
+  is_active: true
+  type: INT_TYPE
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: ''
+  description: null
+  python_date_format: null
+  extra: null
+- column_name: es_atendida
+  verbose_name: null
+  is_dttm: false
+  is_active: true
+  type: INT_TYPE
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: ''
+  description: null
+  python_date_format: null
+  extra: null
+- column_name: es_reservada
+  verbose_name: null
+  is_dttm: false
+  is_active: true
+  type: INT_TYPE
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: ''
+  description: null
+  python_date_format: null
+  extra: null
+- column_name: es_ausente
+  verbose_name: null
+  is_dttm: false
+  is_active: true
+  type: INT_TYPE
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: ''
+  description: null
+  python_date_format: null
+  extra: null
+version: 1.0.0
+database_uuid: fbf7a500-cf2a-4037-9976-6463e853840d

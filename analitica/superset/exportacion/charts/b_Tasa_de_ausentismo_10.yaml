@@ -1,0 +1,35 @@
+slice_name: b) Tasa de ausentismo (%)
+description: null
+certified_by: null
+certification_details: null
+viz_type: echarts_timeseries_bar
+params:
+  viz_type: echarts_timeseries_bar
+  x_axis: mes_atencion
+  x_axis_sort: mes_atencion
+  x_axis_sort_asc: true
+  metrics:
+  - ausentismo_pct
+  groupby:
+  - clinica
+  stack: null
+  show_legend: true
+  legendType: plain
+  legendOrientation: top
+  show_value: true
+  x_axis_title: "Mes de atenci\xF3n"
+  x_axis_title_margin: 30
+  y_axis_title: Ausentismo (%)
+  y_axis_title_margin: 40
+  y_axis_format: .2f
+  rich_tooltip: true
+  orientation: vertical
+  truncateYAxis: false
+  adhoc_filters: []
+  row_limit: 10000
+  datasource: 3__table
+query_context: null
+cache_timeout: null
+uuid: 5d12d663-cb63-4d69-a38b-ca8dbd16b04a
+version: 1.0.0
+dataset_uuid: c3de3d55-b070-4eac-82ec-4bc007e9bd78
