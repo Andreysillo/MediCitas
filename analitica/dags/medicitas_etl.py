@@ -28,6 +28,10 @@ import seleccion
 
 LOTES = Path(os.getenv("DATA_ROOT", "/data")) / "crudo" / "lotes"
 
+# Cada hora, salvo que el entorno diga "ninguna": la pila de pruebas de punta a punta solo corre ejecuciones manuales,
+# porque al despausar el DAG Airflow lanzaría enseguida una programada que extrae del OLTP (pruebas-e2e.ps1).
+PROGRAMACION = os.getenv("MEDICITAS_DAG_PROGRAMACION", "@hourly")
+
 
 def lotes_de(salida_json: str) -> str:
     """Filtro de las plantillas: de la línea JSON de `transformar`, la lista de lotes como "L1,L2". Si `transformar`
@@ -42,7 +46,7 @@ def elegir_lotes(params: dict) -> str:
 with DAG(
     dag_id="medicitas_etl",
     description="OLTP → lotes crudos → Spark → warehouse Parquet",
-    schedule="@hourly",
+    schedule=None if PROGRAMACION == "ninguna" else PROGRAMACION,
     start_date=datetime(2026, 11, 1),
     # Sin ponerse al día con las horas en que estuvo apagado: cada ejecución ya aplica todo lo pendiente (06, sección 2).
     catchup=False,

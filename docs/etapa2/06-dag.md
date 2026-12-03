@@ -101,6 +101,9 @@ python -m etl publicar    --lotes "L1,L2,..."
 
 - **Programado y manual.** Corre cada hora (`@hourly`) y se puede lanzar a mano. Arranca **pausado**: el enunciado no
   pide extraer al levantar el sistema (E2-11), y se activa con `airflow dags unpause medicitas_etl` o desde la web.
+  La programación sale de `MEDICITAS_DAG_PROGRAMACION` (por defecto `@hourly`). La pila de pruebas de punta a punta
+  la pone en `ninguna`: al despausar el DAG, Airflow lanzaría enseguida una ejecución programada que extrae del OLTP y
+  ensuciaría las pruebas, que solo usan ejecuciones manuales (`pruebas-e2e.ps1`).
 - **Sin solapes.** `max_active_runs = 1` y `catchup = False`: nunca dos ejecuciones a la vez, y al activarlo no se
   ponen al día las horas que estuvo apagado (cada ejecución ya aplica todo lo pendiente).
 - **Reintentos.** Dos por tarea, a los 30 s. Cubren, por ejemplo, la pausa que no llegó en 2 s (decisión 3 de la
