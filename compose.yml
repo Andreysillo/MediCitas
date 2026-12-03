@@ -41,6 +41,11 @@ x-airflow: &airflow
     AIRFLOW__WEBSERVER__SECRET_KEY: ${AIRFLOW_SECRET_KEY:?falta AIRFLOW_SECRET_KEY en .env}
     # Un solo proceso: la interfaz la usa una persona a la vez, y cada proceso extra cuesta unos 300 MB.
     AIRFLOW__WEBSERVER__WORKERS: "1"
+    # La API REST acepta usuario y contraseña (además de la sesión del navegador): la usan las pruebas de punta a punta
+    # para disparar el DAG. Sigue detrás del puerto 127.0.0.1 y del usuario admin.
+    AIRFLOW__API__AUTH_BACKENDS: airflow.api.auth.backend.basic_auth,airflow.api.auth.backend.session
+    # "ninguna" solo en la pila de pruebas de punta a punta (pruebas-e2e.ps1); por defecto, cada hora.
+    MEDICITAS_DAG_PROGRAMACION: ${MEDICITAS_DAG_PROGRAMACION:-@hourly}
     # El código se monta de solo lectura: el DAG, el extractor y el ETL que corren son siempre los del repositorio.
     PYTHONPATH: /opt/analitica/dags:/opt/analitica/extraccion:/opt/analitica/etl:/opt/analitica/rendimiento
     PYTHONDONTWRITEBYTECODE: "1"
@@ -475,6 +480,10 @@ services:
     depends_on:
       preparar-analitica:
         condition: service_completed_successfully
+      # Importar la conexión abre una sesión en el Thrift Server: si todavía no responde, la importación falla. Pasaba
+      # a veces en una instalación limpia, según qué contenedor terminaba de arrancar primero.
+      spark-thrift:
+        condition: service_healthy
     deploy:
       resources:
         limits:
@@ -538,6 +547,25 @@ services:
     command: ["python", "-m", "pytest", "-p", "no:cacheprovider", "-q", "/opt/analitica/rendimiento/tests"]
     volumes:
       - ./analitica:/opt/analitica:ro
+    depends_on: {}
+
+  # Pruebas de punta a punta (CA3, CA5, CA6...). NO se corren contra la pila principal: modifican el warehouse. Las
+  # lanza pruebas-e2e.ps1 (o pruebas-e2e.sh) dentro de una pila DESECHABLE (proyecto medicitas-pruebas, volúmenes
+  # propios), y se niegan a correr si no reciben MEDICITAS_PILA=pruebas.
+  pruebas-e2e:
+    <<: *airflow
+    profiles: [e2e]
+    restart: "no"
+    command: ["python", "-m", "pytest", "-p", "no:cacheprovider", "-q", "/opt/analitica/e2e"]
+    environment:
+      <<: *airflow-env
+      AIRFLOW_ADMIN_PASSWORD: ${AIRFLOW_ADMIN_PASSWORD}
+      SUPERSET_ADMIN_PASSWORD: ${SUPERSET_ADMIN_PASSWORD}
+      SUPERSET_CLINICAS_PASSWORD: ${SUPERSET_CLINICAS_PASSWORD}
+    volumes:
+      - ./analitica:/opt/analitica:ro
+      - ./datos:/opt/datos:ro
+      - datos_analitica:/data
     depends_on: {}
 
   # Opcional, solo para desarrollo:  docker compose --profile herramientas up -d

@@ -1,5 +1,5 @@
 database_name: Warehouse MediCitas (Spark SQL)
-sqlalchemy_uri: hive://spark-thrift:10000/medicitas_dw
+sqlalchemy_uri: hive://spark-thrift:10000/default
 cache_timeout: null
 expose_in_sqllab: false
 allow_run_async: false
