@@ -22,13 +22,15 @@ extraer ────┘
 | `transformar` | B | Lee los lotes, valida campos, manda a cuarentena, deduplica por versión y prepara el staging | `python -m etl transformar ...` |
 | `validar` | B | Comprueba la integridad del staging ([03](03-contrato-warehouse.md), sección 5) antes de tocar lo visible | `python -m etl validar --lotes ...` |
 | `publicar` | B | Intercambia las particiones, actualiza el catálogo y vuelve a habilitar las consultas ([05](05-publicacion-recuperacion.md)) | `python -m etl publicar --lotes ...` |
+| `invalidar_cache` | A | Borra la caché de Superset de los datasets del dashboard, para que la siguiente consulta lea la carga nueva ([10](10-superset.md), sección 5) | (Python, `cache_superset.py`) |
 
 `recuperar` y `extraer` no dependen entre sí y corren en paralelo: la recuperación solo toca el warehouse y la
 extracción solo lee el OLTP. Así, un problema en el warehouse no frena la extracción (extraer y aplicar son estados
 distintos, como pide E2-2), y nada se aplica hasta que las dos terminaron bien.
 
-Cuando Superset exista, se agrega al final una tarea que invalida su caché ([05](05-publicacion-recuperacion.md),
-sección 4).
+`invalidar_cache` va al final y solo después de publicar: invalidar antes dejaría que la siguiente consulta guardara
+otra vez lo viejo. Si Superset no responde, la tarea queda en rojo para que se vea, pero los datos ya están publicados y
+la caché vence sola en 10 minutos.
 
 ## 2. Qué lotes aplica cada ejecución
 
