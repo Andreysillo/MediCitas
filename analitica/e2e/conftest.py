@@ -110,16 +110,21 @@ def airflow() -> Airflow:
 
 @pytest.fixture(scope="session")
 def spark_sql():
-    """Consulta el warehouse por el Spark Thrift Server (el mismo camino que Superset). Devuelve las filas como tuplas."""
-    conexion = hive.connect(host="spark-thrift", port=10000)
+    """Consulta el warehouse por el Spark Thrift Server (el mismo camino que Superset). Devuelve las filas como tuplas.
 
+    Una conexión por consulta, como Superset: cada sesión del Thrift Server recuerda la lista de archivos de las tablas
+    que ya leyó, y el REFRESH TABLE de `publicar` llega desde otra sesión. Una conexión larga leería archivos que la
+    publicación siguiente ya reemplazó."""
     def consultar(sql: str) -> list[tuple]:
-        cursor = conexion.cursor()
-        cursor.execute(sql)
-        return cursor.fetchall() if cursor.description else []
+        conexion = hive.connect(host="spark-thrift", port=10000)
+        try:
+            cursor = conexion.cursor()
+            cursor.execute(sql)
+            return cursor.fetchall() if cursor.description else []
+        finally:
+            conexion.close()
 
-    yield consultar
-    conexion.close()
+    return consultar
 
 
 # ---------- Superset ----------
