@@ -1,6 +1,7 @@
 """El catálogo (Hive Metastore) y el aviso al Spark Thrift Server (05-publicacion-recuperacion.md, pasos 7 y 8).
 
-Las tablas son externas y el DDL sale de esquemas.TABLAS: el mismo esquema con que se leen y escriben los archivos.
+El DDL está en analitica/spark/ddl/medicitas_dw.sql; una prueba comprueba que coincide con esquemas.TABLAS, el esquema con
+que se leen y escriben los archivos.
 
 Las particiones de fact_cita se registran comparando el disco con el catálogo: se agregan las que tienen carpeta y se
 quitan las que ya no. Es la misma operación al publicar y al revertir, y repetirla no cambia nada.
@@ -13,6 +14,8 @@ from pyspark.sql import SparkSession
 
 from etl import esquemas as E
 from etl import rutas
+
+DDL = Path(__file__).resolve().parents[2] / "spark" / "ddl" / "medicitas_dw.sql"
 
 
 class SinCatalogo:
@@ -31,13 +34,10 @@ class Catalogo:
         self.data_root = data_root
 
     def crear_tablas(self) -> None:
-        self.spark.sql(f"CREATE DATABASE IF NOT EXISTS {rutas.BASE_DE_DATOS} "
-                       f"LOCATION '{rutas.warehouse(self.data_root)}'")
-        for tabla, esquema in E.TABLAS.items():
-            columnas = ", ".join(f"{c.name} {c.dataType.simpleString()}" for c in esquema.fields)
-            particion = f"PARTITIONED BY ({E.PARTICION[tabla]})" if tabla in E.PARTICION else ""
-            self.spark.sql(f"CREATE TABLE IF NOT EXISTS {rutas.BASE_DE_DATOS}.{tabla} ({columnas}) USING PARQUET "
-                           f"{particion} LOCATION '{rutas.tabla(self.data_root, tabla)}'")
+        ddl = DDL.read_text(encoding="utf-8").replace("${warehouse}", str(rutas.warehouse(self.data_root)))
+        for sentencia in ddl.split(";"):
+            if sentencia.strip():
+                self.spark.sql(sentencia)
 
     def sincronizar_particiones(self) -> None:
         for tabla, columna in E.PARTICION.items():
@@ -62,6 +62,16 @@ class Catalogo:
                 cursor.execute(f"REFRESH TABLE {rutas.BASE_DE_DATOS}.{tabla}")
         finally:
             conexion.close()
+
+
+def registrar(catalogo: Catalogo | SinCatalogo) -> dict:
+    """Crea en el metastore lo que falte, sin tocar los archivos. Sirve en una instalación nueva (las tablas existen,
+    vacías) y para rehacer el catálogo a partir de los Parquet si se pierde."""
+    if isinstance(catalogo, SinCatalogo):
+        raise RuntimeError("no hay metastore para este DATA_ROOT: correr este comando en airflow-scheduler")
+    catalogo.crear_tablas()
+    catalogo.sincronizar_particiones()
+    return {"estado": "OK", "tablas": sorted(E.TABLAS)}
 
 
 def abrir(spark: SparkSession, data_root: Path) -> Catalogo | SinCatalogo:
