@@ -82,7 +82,10 @@ python -m etl publicar    --lotes "L1,L2,..."
 - **Código de salida.** `0` si la fase terminó bien; cualquier otro valor marca la tarea como fallida y detiene las
   siguientes. No usar `99`: Airflow lo interpreta como "omitir la tarea".
 - **Salida.** La **última línea de stdout** es un objeto JSON con el resultado de la fase, **en una sola línea** (sin
-  `indent`: Airflow solo guarda la última línea); Airflow la guarda y la pasa a la tarea siguiente. Los logs de Spark van a stderr (su configuración por defecto), así que no la tapan.
+  `indent`: Airflow solo guarda la última línea); Airflow la guarda y la pasa a la tarea siguiente. Airflow junta stderr con stdout, así que nada puede escribir
+  sin salto de línea: por eso la barra de progreso de Spark, que se redibuja con `\r`, está apagada
+  (`spark.ui.showConsoleProgress false` en `analitica/spark/spark-defaults.conf`). Con ella, el JSON quedaba pegado
+  detrás de la barra y `validar` no podía leer los lotes.
 
   | Fase | Campos mínimos |
   |---|---|
