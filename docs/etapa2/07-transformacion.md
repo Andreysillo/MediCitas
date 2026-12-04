@@ -175,8 +175,7 @@ rechazos, no seis. Y si cambia una regla de validación, reprocesar el lote deja
 
 La tabla nueva se escribe en `_staging/<lote>/etl_cuarentena/` y se hace visible **en la publicación**, junto con el
 hecho y las dimensiones: nunca se ve la cuarentena de un lote cuyo hecho todavía no se publicó. Para la publicación es
-una entrada más del diario, como una dimensión (`"tabla": "etl_cuarentena", "particion": null`). **Pendiente:**
-agregarla al documento 05 cuando se implemente la publicación.
+una entrada más del diario, como una dimensión (`"tabla": "etl_cuarentena", "particion": null`).
 
 ## 8. Dimensiones: claves estables, SCD tipo 1 y dimensiones faltantes
 
@@ -301,8 +300,8 @@ noviembre no se tocan.
 
 Antes de escribir las métricas comprueba que `leidos = validos + rechazados` en cada lote; si no se cumple, falla.
 
-Con esto la fase deja en el staging todo lo que se publica. Falta el comando `python -m etl transformar`
-(06-dag.md, sección 4), que solo la envuelve.
+Con esto la fase deja en el staging todo lo que se publica. Siguen `validar` y `publicar`
+([05](05-publicacion-recuperacion.md)).
 
 ## 11. Límites conocidos
 

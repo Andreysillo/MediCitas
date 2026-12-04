@@ -11,10 +11,9 @@ Repetible desde cero (reintentos de Airflow): empieza borrando el staging de cua
 hace es visible: solo escribe en `_staging/`.
 """
 
-import json
-import os
 import shutil
 from dataclasses import dataclass
+from datetime import datetime, timezone
 from pathlib import Path
 
 from pyspark.sql import DataFrame, SparkSession
@@ -24,6 +23,8 @@ from etl import esquemas as E
 from etl.calidad import Preparado, preparar
 from etl.lotes import leer_lotes
 from etl.versiones import cambios, clasificar, versiones_aplicadas
+
+METRICAS = "metricas.json"
 
 
 @dataclass
@@ -63,14 +64,8 @@ def _metricas(lectura_leidos: dict[str, int], clasificadas: DataFrame, rechazos:
     return por_lote
 
 
-def _escribir_json(ruta: Path, datos: dict) -> None:
-    """Con archivo temporal y renombrado: nunca queda un JSON a medias."""
-    temporal = ruta.with_name(ruta.name + ".tmp")
-    temporal.write_text(json.dumps(datos, ensure_ascii=False, indent=2), encoding="utf-8")
-    os.replace(temporal, ruta)
-
-
 def transformar(spark: SparkSession, data_root: Path, lotes: list[str]) -> Transformacion:
+    iniciado_en = datetime.now(timezone.utc).isoformat()
     lotes = sorted(set(lotes))
     if not lotes:
         # 06-dag.md: una lista vacía no es un error, solo no hay nada que hacer.
@@ -113,7 +108,7 @@ def transformar(spark: SparkSession, data_root: Path, lotes: list[str]) -> Trans
     totales = {campo: sum(m[campo] for m in por_lote.values())
                for campo in ("leidos", "validos", "rechazados", "rechazados_dimensiones",
                              "aplicados", "repetidos", "atrasados")}
-    resumen = {"estado": "OK", "lotes": lotes, **totales, "staging": str(staging), "por_lote": por_lote,
-               "dimensiones": por_dimension, "particiones": particiones}
-    _escribir_json(staging / "metricas.json", resumen)
+    resumen = {"estado": "OK", "lotes": lotes, **totales, "iniciado_en": iniciado_en, "staging": str(staging),
+               "por_lote": por_lote, "dimensiones": por_dimension, "particiones": particiones}
+    rutas.escribir_json(staging / METRICAS, resumen)
     return Transformacion(resumen, staging, preparado, clasificadas, cambios_hecho)

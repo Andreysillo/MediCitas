@@ -199,6 +199,33 @@ CUARENTENA = StructType([
     StructField("detectado_en", _TS),
 ])
 
+# Tablas de control (contrato 2, sección 4).
+ETL_LOTE = StructType([
+    StructField("lote_id", StringType()), StructField("tipo", StringType()),
+    StructField("ventana_desde", _TS), StructField("corte", _TS),
+    StructField("registros_leidos", _I), StructField("registros_validos", _I),
+    StructField("registros_rechazados", _I), StructField("registros_aplicados", _I),
+    StructField("estado_aplicacion", StringType()), StructField("dag_run_id", StringType()),
+    StructField("iniciado_en", _TS), StructField("terminado_en", _TS),
+])
+ETL_PUBLICACION = StructType([
+    StructField("lote_id", StringType()), StructField("particion", StringType()),
+    StructField("estado", StringType()), StructField("actualizado_en", _TS),
+])
+ETL_ULTIMA_CARGA = StructType([
+    StructField("ultimo_lote_id", StringType()), StructField("completada_en", _TS),
+    StructField("estado_capa", StringType()),
+])
+
+# Todas las tablas de medicitas_dw: de aquí sale el DDL que se registra en el metastore (catalogo.py).
+TABLAS = {
+    "dim_fecha": DIM_FECHA, "dim_clinica": DIM["clinica"], "dim_profesional": DIM["profesional"],
+    "dim_servicio": DIM["servicio"], "fact_cita": FACT_CITA,
+    "etl_lote": ETL_LOTE, "etl_cuarentena": CUARENTENA, "etl_publicacion": ETL_PUBLICACION,
+    "etl_ultima_carga": ETL_ULTIMA_CARGA,
+}
+PARTICION = {"fact_cita": "anio_mes_atencion"}
+
 # ---------------------------------------------------------------- motivos de cuarentena
 # Un registro puede tener varios problemas; se registra el PRIMERO de esta lista que aplique. El orden va de lo más
 # básico (no se puede leer) a lo más específico (las reglas de negocio), para que el motivo explique la causa raíz.

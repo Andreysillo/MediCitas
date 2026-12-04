@@ -4,6 +4,14 @@ Este documento define cómo el ETL hace visibles los cambios de un lote en el wa
 y cómo se vuelve a un estado completo si algo falla a mitad. Las rutas y tablas están en el
 [contrato 2](03-contrato-warehouse.md).
 
+| Módulo de [analitica/etl/etl/](../../analitica/etl/etl/) | Qué hace |
+|---|---|
+| `validacion.py` | Fase `validar`: las reglas del contrato 2 (sección 5) sobre el staging |
+| `publicacion.py` | Fases `publicar` y `recuperar`: diario, intercambio, rollback |
+| `control.py` | `etl_lote`, `etl_publicacion` y `etl_ultima_carga` (el bloqueo) |
+| `catalogo.py` | Tablas y particiones en el Hive Metastore, y `REFRESH TABLE` en el Thrift Server |
+| `__main__.py` | Los comandos `python -m etl ...` que llama el DAG ([06](06-dag.md), sección 4) |
+
 ## 1. El problema
 
 Parquet no tiene `UPDATE` ni `MERGE` transaccional. Un lote puede tocar varias particiones de `fact_cita` y varias
@@ -47,7 +55,7 @@ nueva = (filas actuales de la partición, sin las citas que cambian)  ∪  (cita
 - Las dimensiones son pequeñas y se reconstruyen completas, conservando sus claves sustitutas (contrato 2, sección 2).
 
 `transformar` deja la lista en `metricas.json` (`particiones`, con `filas` y `nueva` de cada una;
-[07-transformacion.md](07-transformacion.md), sección 9). Es la que la publicación copia al diario.
+[07-transformacion.md](07-transformacion.md), sección 9). De ella salen las entradas del diario.
 
 ## 3. El diario de publicación
 
@@ -60,17 +68,24 @@ La fuente de verdad de una publicación en curso es un archivo JSON, no una tabl
 ```json
 {
   "lote_id": "L20261220T000000Z",
+  "lotes": ["L20261220T000000Z"],
   "fase": "PUBLICANDO",
   "particiones": [
-    { "tabla": "fact_cita", "particion": "anio_mes_atencion=2026-11", "nueva": false },
-    { "tabla": "fact_cita", "particion": "anio_mes_atencion=2026-12", "nueva": false },
-    { "tabla": "dim_profesional", "particion": null, "nueva": false }
-  ]
+    { "tabla": "fact_cita", "particion": "anio_mes_atencion=2026-11", "vacia": false, "nueva": false },
+    { "tabla": "fact_cita", "particion": "anio_mes_atencion=2026-12", "vacia": false, "nueva": false },
+    { "tabla": "dim_profesional", "particion": null, "vacia": false, "nueva": false },
+    { "tabla": "etl_cuarentena", "particion": null, "vacia": false, "nueva": false }
+  ],
+  "lotes_aplicados": [ { "lote_id": "L20261220T000000Z", "registros_leidos": 15, "...": "..." } ]
 }
 ```
 
 - Se escribe siempre con archivo temporal y renombrado, así que nunca queda a medias.
-- `nueva = true` marca una partición que no existía antes: revertirla es borrarla, porque no hay respaldo.
+- **`fase` decide qué hace la recuperación.** `PUBLICANDO` se revierte; `COMPLETADA` se termina. Pasar de una a otra es
+  un solo `rename`: ese es el punto sin retorno.
+- `nueva = true` marca una carpeta que no existía antes: revertirla es quitarla, porque no hay respaldo.
+- `vacia = true` marca una partición que se retira (sección 2).
+- `lotes_aplicados` son las filas de `etl_lote`: con ellas se puede terminar una publicación sin el staging.
 - Se usa un archivo porque un `rename` es atómico y escribir una tabla Parquet no: la recuperación tiene que poder
   confiar en lo que lee, incluso justo después de una falla.
 
@@ -82,12 +97,16 @@ disponible:
 ```sql
 SELECT f.*
 FROM medicitas_dw.fact_cita f
-CROSS JOIN (SELECT 1 FROM medicitas_dw.etl_ultima_carga WHERE estado_capa = 'DISPONIBLE') disponible
+CROSS JOIN (SELECT 1 AS capa FROM medicitas_dw.etl_ultima_carga
+            HAVING count(*) = 1 AND max(estado_capa) = 'DISPONIBLE') disponible
 ```
 
 - Mientras `estado_capa = 'PUBLICANDO'`, los datasets no devuelven filas.
 - Si `etl_ultima_carga` quedara vacía o dañada por una falla al escribirla, tampoco devuelven filas. **Falla hacia el
   lado seguro**: es preferible un dashboard vacío a uno con medio lote.
+- **Una consulta que empezó antes del bloqueo** tampoco mezcla cargas. Spark decide qué archivos del hecho va a leer
+  antes de leer `etl_ultima_carga`, y esa tabla cambia de archivo en cada escritura: la consulta lee el estado anterior
+  (con los archivos anteriores) o falla porque algún archivo ya no está. Se repite y listo.
 - El dashboard incluye un gráfico, fuera de ese bloqueo, que muestra `estado_capa` y `completada_en`, para que se vea
   "Capa en actualización" y no un tablero vacío sin explicación.
 - Las cuentas de clínica no tienen SQL Lab ni acceso a las tablas base (E2-10), así que no pueden saltarse el bloqueo.
@@ -99,58 +118,68 @@ Ambas cosas se documentan en el README del dashboard.
 
 ## 5. Publicación paso a paso
 
-| # | Paso | Si falla aquí |
-|---|---|---|
-| 1 | Calcular las particiones afectadas (sección 2) | Nada visible cambió; se reintenta |
-| 2 | Escribir las particiones nuevas y las dimensiones en `_staging/<lote_id>/` | Nada visible cambió; el staging se descarta |
-| 3 | **Validar el staging**: unicidad, referencias, obligatorios, banderas y conservación (contrato 2, sección 5) | La tarea de validación falla; nada visible cambió |
-| 4 | Escribir el diario con `fase = "PUBLICANDO"` | Si no se escribió, nada cambió. Si se escribió, la recuperación revierte (no hay nada que revertir) |
-| 5 | Poner `estado_capa = 'PUBLICANDO'` en `etl_ultima_carga` | Las consultas ya están bloqueadas o la tabla quedó vacía: bloqueadas igual |
-| 6 | Por cada entrada del diario: renombrar la actual a `_respaldo/<lote_id>/…` y luego el staging a la ruta final | **Estado mixto**: lo resuelve la recuperación (sección 6) |
-| 7 | En el metastore: `ALTER TABLE ... ADD IF NOT EXISTS PARTITION` para las particiones nuevas y `DROP IF EXISTS PARTITION` para las que quedaron vacías | Ídem |
-| 8 | `REFRESH TABLE` de cada tabla tocada, **en el Spark Thrift Server** (ver nota) | Ídem |
-| 9 | Registrar `PUBLICADA` en `etl_publicacion` y `APLICADO` en `etl_lote` | Ídem |
-| 10 | Poner `estado_capa = 'DISPONIBLE'`, `ultimo_lote_id` y `completada_en` | Ídem |
-| 11 | Borrar el diario | La recuperación encuentra un diario de una publicación ya completa (ver sección 6) |
-| 12 | Invalidar la caché de Superset y borrar `_respaldo/<lote_id>/` y `_staging/<lote_id>/` | No afecta la corrección; se limpia en la siguiente ejecución |
+| # | Fase | Paso | Si falla aquí |
+|---|---|---|---|
+| 1 | `transformar` | Calcular las particiones afectadas (sección 2) y escribirlas con las dimensiones y la cuarentena en `_staging/<lote_id>/` | Nada visible cambió; el reintento empieza de cero |
+| 2 | `validar` | Comprobar el staging (contrato 2, sección 5) y marcarlo como validado. Particiones en `PREPARADA` | La tarea falla, nada visible cambió y los lotes quedan `FALLIDO` en `etl_lote` |
+| 3 | `publicar` | Crear en el metastore las tablas que falten | Nada visible cambió |
+| 4 | | Escribir el diario con `fase = "PUBLICANDO"` | Si se escribió, la recuperación revierte (no hay nada movido) |
+| 5 | | `estado_capa = 'PUBLICANDO'`: consultas bloqueadas | Se revierte |
+| 6 | | Por cada entrada: lo visible a `_respaldo/<lote_id>/…` y el staging a la ruta final | **Estado mixto, bloqueado**: se revierte |
+| 7 | | Particiones del metastore iguales a las del disco: `ADD` las que faltan, `DROP` las que sobran | Ídem |
+| 8 | | `REFRESH TABLE` de cada tabla tocada, **en el Spark Thrift Server** | Ídem |
+| 9 | | Diario con `fase = "COMPLETADA"` | **Punto sin retorno**: desde aquí se termina, no se revierte |
+| 10 | | `APLICADO` en `etl_lote` y `PUBLICADA` en `etl_publicacion` | Se termina |
+| 11 | | `estado_capa = 'DISPONIBLE'`, `ultimo_lote_id` y `completada_en` | Se termina |
+| 12 | | Borrar `_respaldo/` y `_staging/<lote_id>/`, y al final el diario | Se termina |
+| 13 | `invalidar_cache` | Invalidar la caché de Superset ([10](10-superset.md), sección 5) | No afecta la corrección |
 
-**Nota sobre `REFRESH TABLE`.** El Thrift Server es un proceso Spark separado de los jobs y guarda en memoria la lista
-de archivos de cada tabla. Si no se refresca, puede seguir leyendo los archivos viejos (o fallar porque ya no existen)
-después de un intercambio de directorios. El DAG ejecuta el `REFRESH` contra el Thrift Server, no solo en la sesión del
-job, tanto al publicar como al revertir.
+`publicar` solo acepta un staging validado y preparado para exactamente esos lotes. Reprocesar un lote viejo no hace
+retroceder `ultimo_lote_id`.
+
+**Nota sobre `REFRESH TABLE`.** El Thrift Server es un proceso Spark separado de los jobs y guarda en memoria la lista de
+archivos de cada tabla. Si no responde, la publicación no termina y las consultas siguen bloqueadas.
+
+Comprobado el 2026-12-04: cada conexión del Thrift Server tiene su propia sesión, y el `REFRESH` solo llega a la que lo
+manda. Una conexión **nueva** (por defecto, Superset abre una por consulta) lee siempre lo último. Una que ya estaba abierta **falla**
+("archivo no encontrado") hasta que ejecuta su propio `REFRESH`; nunca devuelve datos parciales. Con
+`--conf spark.sql.hive.thriftServer.singleSession=true` en `spark-thrift`, el `REFRESH` les llega a todas.
+
+**Otro `DATA_ROOT`** (el experimento de rendimiento) publica igual, pero no registra nada en el metastore: solo lo hace el
+warehouse configurado en `spark.sql.warehouse.dir`.
 
 ## 6. Recuperación
 
-Es la **primera tarea de cada ejecución del DAG**. Si no existe el diario, no hace nada. Si existe:
-
-**Revertir**, no completar. Para cada entrada del diario:
+Es la **primera tarea de cada ejecución del DAG**. `publicar` también la ejecuta al empezar, porque Airflow reintenta esa
+tarea sola. Si no existe el diario, no hace nada (ni arranca Spark). Si existe con `fase = "COMPLETADA"`, repite los pasos
+10 a 12. Con `fase = "PUBLICANDO"`, **revierte** cada entrada, de la última a la primera:
 
 | Situación encontrada | Acción |
 |---|---|
-| Existe `_respaldo/<lote_id>/<entrada>` | Borrar la ruta final si existe y renombrar el respaldo a la ruta final |
-| No hay respaldo y la entrada es `nueva` | Borrar la ruta final si existe y `ALTER TABLE ... DROP IF EXISTS PARTITION` |
+| Existe `_respaldo/<lote_id>/<entrada>` | Lo nuevo, si ya era visible, vuelve al staging; el respaldo vuelve a la ruta final |
+| No hay respaldo y la entrada es `nueva` | Lo nuevo, si ya era visible, vuelve al staging |
 | No hay respaldo y la entrada no es `nueva` | La falla fue antes de mover esa entrada: la ruta final sigue intacta, no se hace nada |
 
-Después:
+Después, todavía con las consultas bloqueadas:
 
-1. `REFRESH TABLE` de cada tabla del diario en el Thrift Server.
-2. Registrar `REVERTIDA` en `etl_publicacion` y dejar el lote en `PENDIENTE` en `etl_lote`.
-3. Poner `estado_capa = 'DISPONIBLE'` con el `ultimo_lote_id` anterior.
-4. Borrar el staging y el diario.
+1. Particiones del metastore iguales a las del disco y `REFRESH TABLE` de cada tabla del diario.
+2. `REVERTIDA` en `etl_publicacion` y `PENDIENTE` en `etl_lote`. Un lote que se estaba reprocesando conserva su
+   `APLICADO`: sus datos siguen publicados.
+3. `estado_capa = 'DISPONIBLE'` con la última carga anterior. Si no había ninguna, la tabla queda vacía.
+4. Borrar el respaldo y, al final, el diario.
 
-El lote sigue listo en la zona cruda, así que el mismo DAG lo vuelve a aplicar enseguida. Como la aplicación es
-idempotente, el resultado es el mismo que si nunca hubiera fallado.
+El lote sigue listo en la zona cruda, así que la misma ejecución del DAG lo vuelve a aplicar. En un reintento de
+`publicar` ni siquiera se repite `transformar`: el staging quedó entero. Como la aplicación es idempotente, el resultado
+es el mismo que si nunca hubiera fallado.
 
-**Por qué revertir y no completar.** Para revertir basta el respaldo, que se creó con un `rename` atómico: es una copia
-exacta de lo que había. Para completar habría que confiar en un staging que pudo haberse movido a medias. Revertir
-deja siempre un estado que ya estuvo publicado y validado.
+**Por qué revertir y no completar** una publicación a medias. Para revertir basta el respaldo, que se creó con un
+`rename` atómico: es exactamente lo que había. Para completar habría que confiar en que lo que falló no vuelva a fallar,
+con las consultas bloqueadas mientras tanto. Revertir deja siempre un estado que ya estuvo publicado y validado.
 
 **Casos borde:**
 
 - **Falla durante la propia recuperación:** cada acción es idempotente (si el respaldo ya se restauró, no existe y no
   se hace nada), así que la recuperación se puede repetir hasta terminar.
-- **Diario de una publicación ya completa** (falla en el paso 11): `etl_lote` dice `APLICADO`. En ese caso la
-  recuperación no revierte; solo borra el diario y limpia `_respaldo` y `_staging`.
 - **Ejecuciones solapadas:** el DAG tiene `max_active_runs = 1`, y un diario presente impide empezar otra publicación
   sin pasar antes por la recuperación.
 
@@ -162,14 +191,33 @@ reservas siguen funcionando (E2-8 permite bloquear las consultas analíticas, nu
 El job de publicación lee una variable de entorno de prueba, `FALLAR_TRAS_ENTRADA=<n>`, que lo hace terminar con error
 justo después de mover la entrada número `n` del diario (paso 6). Solo existe para las pruebas.
 
-Prueba de falla en la publicación, con el [conjunto de control](04-conjunto-control.md):
+**Automáticas**, sin metastore ([test_publicacion.py](../../analitica/etl/tests/test_publicacion.py), parte de
+`pruebas-etl`):
 
-1. Aplicar el lote 1. Guardar los conteos por partición y los indicadores (sección 4.3 del conjunto de control).
-2. Aplicar el lote 2 con `FALLAR_TRAS_ENTRADA=1`: noviembre queda reemplazado y diciembre no.
-3. Verificar que los datasets de Superset y una consulta por el Thrift Server con el mismo filtro **no devuelven
-   filas**, y que `estado_capa = 'PUBLICANDO'`.
-4. Ejecutar la recuperación. Verificar que los conteos y los indicadores son **idénticos** a los del paso 1, y que no
-   desapareció ninguna cita del lote 1.
-5. Volver a ejecutar el DAG sin la variable. Verificar que los resultados coinciden con la sección 4.2 del conjunto
-   de control.
-6. Repetir el paso 2 con una partición nueva (por ejemplo, una cita de enero) para cubrir el caso `nueva = true`.
+| Prueba | Qué verifica |
+|---|---|
+| `test_publicar_el_lote_2` | Bloqueado desde antes del intercambio hasta después del `REFRESH`; conteos de 4.5; tablas de control |
+| `test_una_falla_a_mitad_se_revierte` | Falla tras la primera y tras la última entrada: queda bloqueado, y al recuperar los archivos son **los mismos bytes** |
+| `test_el_reintento_de_publicar_*`, `test_una_falla_en_la_carga_inicial_*` | Reintento de Airflow; entradas `nueva = true` |
+| `test_una_falla_despues_de_completar_no_revierte` | Pasado el punto sin retorno, la recuperación termina |
+| `test_la_validacion_detecta_cada_regla`, `test_no_se_publica_*` | Cada regla del contrato 2; sin validar no se publica |
+| `test_comandos`, `test_sin_nada_que_hacer_*` | La interfaz del DAG |
+
+**Con la pila real** (metastore y Thrift Server), en `airflow-scheduler` y con los lotes de control en la zona cruda:
+
+```bash
+python -m etl transformar --lotes L20261125T000000Z     # y validar, publicar
+python -m etl transformar --lotes L20261220T000000Z     # y validar
+FALLAR_TRAS_ENTRADA=1 python -m etl publicar --lotes L20261220T000000Z
+python -m etl recuperar
+python -m etl transformar --pendientes                  # y validar, publicar con los lotes que devuelve
+```
+
+Resultado del 2026-12-04, citas por partición que devuelve el Thrift Server con el candado de la sección 4:
+
+| Momento | 2026-11 | 2026-12 | `etl_ultima_carga` |
+|---|---|---|---|
+| Lote 1 publicado | 9 | 4 | lote 1, `DISPONIBLE` |
+| Falla con noviembre reemplazado y diciembre no | sin filas | sin filas | lote 1, `PUBLICANDO` |
+| Después de `recuperar` | 9 | 4 | lote 1, `DISPONIBLE` |
+| Lotes 2 y 3 publicados | 9 | 9 | lote 3, `DISPONIBLE` |

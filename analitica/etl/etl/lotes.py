@@ -49,6 +49,12 @@ def carpeta_lotes(data_root: Path) -> Path:
     return Path(data_root) / "crudo" / "lotes"
 
 
+def listos(data_root: Path) -> list[str]:
+    """Los lotes con manifiesto, en orden de corte. Que el contenido coincida lo comprueba `verificar_lote` al leerlos."""
+    return sorted(m.parent.name for m in carpeta_lotes(data_root).glob("L*/_MANIFEST.json")
+                  if PATRON_LOTE.match(m.parent.name))
+
+
 def verificar_lote(data_root: Path, lote_id: str) -> dict:
     """Devuelve el manifiesto si el lote está listo; si no, lanza LoteNoListo con la causa."""
     if not PATRON_LOTE.match(lote_id):

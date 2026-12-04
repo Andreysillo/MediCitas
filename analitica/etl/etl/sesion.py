@@ -18,7 +18,8 @@ CONFIG_OBLIGATORIA = {
 }
 
 
-def crear_sesion(nombre: str = "medicitas-etl") -> SparkSession:
+def crear_sesion(nombre: str = "medicitas-etl", hive: bool = False) -> SparkSession:
+    """`hive=True` conecta la sesión con el Hive Metastore (su dirección viene de analitica/spark/spark-defaults.conf)."""
     constructor = (
         SparkSession.builder
         .appName(nombre)
@@ -29,6 +30,8 @@ def crear_sesion(nombre: str = "medicitas-etl") -> SparkSession:
     )
     for clave, valor in CONFIG_OBLIGATORIA.items():
         constructor = constructor.config(clave, valor)
+    if hive:
+        constructor = constructor.enableHiveSupport()
     spark = constructor.getOrCreate()
     # getOrCreate() puede devolver una sesión que ya existía con otra configuración: se vuelve a fijar lo obligatorio.
     for clave, valor in CONFIG_OBLIGATORIA.items():
