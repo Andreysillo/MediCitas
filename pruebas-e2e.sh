@@ -13,6 +13,8 @@
 #   el resto de argumentos va a pytest, por ejemplo:  bash pruebas-e2e.sh -k ca6
 
 cd "$(dirname "$0")"
+# En Git Bash (Windows), sin esto /opt/analitica/e2e llega a Docker como C:/Program Files/Git/opt/analitica/e2e.
+export MSYS_NO_PATHCONV=1
 proyecto=medicitas-pruebas
 conservar=no
 if [ "${1:-}" = "--conservar" ]; then conservar=si; shift; fi
