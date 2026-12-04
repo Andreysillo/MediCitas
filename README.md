@@ -186,6 +186,7 @@ trigger que ya protegía la cita, y el rol `app_extractor` de solo lectura (sin 
 | Conjunto de rendimiento: generador, semilla y tamaño elegido | [08-rendimiento.md](docs/etapa2/08-rendimiento.md) |
 | El entorno: Metastore, Thrift Server, versiones y memoria medida | [09-entorno.md](docs/etapa2/09-entorno.md) |
 | Superset: dashboard, seguridad por clínica y caché | [10-superset.md](docs/etapa2/10-superset.md) |
+| Los cuatro indicadores en Spark SQL: fórmulas, "sin datos" y limitaciones | [11-indicadores.md](docs/etapa2/11-indicadores.md) |
 
 ### Requisitos y recursos medidos
 
@@ -269,6 +270,8 @@ docker compose exec airflow-scheduler python /opt/analitica/rendimiento/generar_
 
 ```bash
 docker compose exec spark-thrift beeline -u jdbc:hive2://localhost:10000 -e "SHOW TABLES IN medicitas_dw"
+# Un indicador, por clínica y periodo (los cuatro y sus variables: docs/etapa2/11-indicadores.md):
+docker compose exec spark-thrift beeline -u jdbc:hive2://localhost:10000 --silent=true --hivevar clinica=todas --hivevar desde=2026-11 --hivevar hasta=2026-12 --hivevar desglose=total -f /opt/analitica/spark/consultas/b_ausentismo.sql
 ```
 
 **Comprobar que las piezas se hablan.** Spark registra una tabla en el Metastore y el Thrift Server la consulta:
