@@ -27,6 +27,24 @@ rutas. Un cambio aquí se acuerda entre ambos, porque rompe consultas, datasets 
 
 `_staging` y `_respaldo` no están en el catálogo: ninguna consulta los ve.
 
+**Registro en Hive Metastore.** El DDL que se ejecuta es
+[analitica/spark/ddl/medicitas_dw.sql](../../analitica/spark/ddl/medicitas_dw.sql), con la descripción de cada columna
+(también se ve con `DESCRIBE medicitas_dw.<tabla>`). Los bloques SQL de este documento son los mismos, para leerlos junto
+a su explicación. Cada publicación crea lo que falte, y también se puede hacer a mano:
+
+```bash
+docker compose exec airflow-scheduler python -m etl registrar
+```
+
+No toca los archivos: en una instalación nueva deja las tablas vacías, y si se pierde el catálogo lo rehace a partir de los
+Parquet, con sus particiones.
+
+**Consultarlas desde una sesión nueva** (E2-7, CA1). Las tablas están en el catálogo, no en vistas temporales, así que basta
+con su nombre. Comprobado el 2026-12-04 con los lotes de control: después de
+`docker compose restart hive-metastore spark-thrift`, una sesión nueva ve las 9 tablas, las 2 particiones y las 18 citas.
+La prueba automática es [test_catalogo.py](../../analitica/etl/tests/test_catalogo.py), que registra en un proceso, consulta
+en otro y compara el DDL con el esquema que escribe el ETL.
+
 ## 2. Dimensiones
 
 Se reconstruyen completas en cada carga (son pocas filas), pero **cada clave de negocio conserva su clave sustituta**:
