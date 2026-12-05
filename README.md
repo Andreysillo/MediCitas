@@ -187,6 +187,7 @@ trigger que ya protegía la cita, y el rol `app_extractor` de solo lectura (sin 
 | El entorno: Metastore, Thrift Server, versiones y memoria medida | [09-entorno.md](docs/etapa2/09-entorno.md) |
 | Superset: dashboard, seguridad por clínica y caché | [10-superset.md](docs/etapa2/10-superset.md) |
 | Los cuatro indicadores en Spark SQL: fórmulas, "sin datos" y limitaciones | [11-indicadores.md](docs/etapa2/11-indicadores.md) |
+| Qué prueba cubre cada requisito (E2) y criterio de aceptación (CA), y qué falta | [12-matriz-trazabilidad.md](docs/etapa2/12-matriz-trazabilidad.md) |
 
 ### Requisitos y recursos medidos
 
@@ -247,7 +248,16 @@ docker compose exec airflow-scheduler airflow dags trigger medicitas_etl --conf 
 ```
 
 El DAG arranca pausado: una ejecución disparada con `trigger` espera en cola hasta que se despausa. Lo mismo se puede
-hacer desde la interfaz de Airflow ("Trigger DAG w/ config"). Cada tarea deja en su log una línea JSON con lo leído,
+hacer desde la interfaz de Airflow ("Trigger DAG w/ config"). Despausarlo también lanza enseguida la ejecución programada
+de la última hora, que extrae del OLTP. Para correr **una sola vez sin despausarlo**, por ejemplo para aplicar la carga
+histórica:
+
+```bash
+docker compose exec airflow-scheduler airflow dags test medicitas_etl -c '{"extraer": false, "lotes": ["L20261201T191454Z"]}'
+```
+
+Así se aplicó la carga histórica de este repositorio: el corte y los conteos están en
+[02-estrategia-corte.md](docs/etapa2/02-estrategia-corte.md#la-carga-histórica-de-este-repositorio). Cada tarea deja en su log una línea JSON con lo leído,
 válido, rechazado y aplicado.
 
 **Ver el punto de control de la extracción:**
@@ -524,3 +534,28 @@ Sonnet. Lo declaramos aquí, como pide el enunciado, y describimos qué hizo la 
 - **No hizo commits.** Todos los commits del repositorio los hicieron las personas del grupo, desde su cuenta.
 - **No decidió por el grupo.** Las decisiones de diseño, el alcance y las compensaciones aceptadas (lo que se sacrificó en cada una está escrito en los documentos de diseño) las tomó el grupo.
 - **No sustituye la defensa.** Cada integrante responde de forma individual por lo que está en este repositorio.
+
+### Etapa 2
+
+Usamos la misma herramienta, Claude Code, con modelos Claude Opus y Sonnet. Lo de arriba sigue valiendo: la
+herramienta no hizo commits ni tomó decisiones de diseño. Para la Etapa 2 se agrega lo siguiente.
+
+**Instrucciones compartidas: [CLAUDE.md](CLAUDE.md).** El profesor recomendó usar la IA de forma eficiente, así que
+el repositorio trae un archivo que el asistente de cada integrante lee al empezar. Resume qué se construye, los
+invariantes que no se negocian, las convenciones, cómo se prueba y las trampas ya encontradas. También indica qué
+documento de `docs/etapa2/` corresponde a cada pieza, para que el asistente lea solo ese y no todo el diseño. Así los
+dos asistentes trabajan con las mismas reglas, y un cambio de contrato se hace primero en el documento.
+
+| Uso | Qué hizo la herramienta | Qué hizo el grupo |
+|---|---|---|
+| **Diseño y contratos** | Redactó borradores de los documentos de `docs/etapa2/`, incluidos los contratos entre los dos integrantes (lote crudo, warehouse, interfaz del DAG). Presentó cada decisión con alternativas y su costo | Eligió entre las alternativas y fijó los contratos. Por ejemplo: una clínica desconocida va a cuarentena; cada ejecución aplica todos los lotes pendientes; las pruebas de punta a punta corren en una pila desechable |
+| **Código** | Escribió borradores del extractor, del DAG, de la configuración del entorno (Metastore, Thrift Server, Superset), de la seguridad de Superset y del generador de rendimiento | Revisó, ejecutó y corrigió lo producido, y confirmó cada cambio con un commit propio |
+| **Pruebas** | Escribió borradores de las pruebas y las corrió contra la pila real, incluidas las de punta a punta | Fijó los resultados esperados **a mano**, en el [conjunto de control](docs/etapa2/04-conjunto-control.md), antes de tener el código. Las pruebas comparan contra esas tablas, no contra lo que calcula el propio programa |
+| **Diagnóstico** | Investigó las fallas que aparecieron al integrar. Por ejemplo, la barra de progreso de Spark se pegaba al JSON que lee Airflow, y cada sesión del Thrift Server leía la lista de archivos de una publicación anterior | Confirmó cada causa con una reproducción antes de aceptar el arreglo. Las que pueden repetirse quedaron anotadas en `CLAUDE.md` |
+
+**Qué verificamos nosotros.**
+- Los indicadores coinciden con las tablas calculadas a mano, por Spark SQL y por Superset, tras cada lote
+  ([matriz](docs/etapa2/12-matriz-trazabilidad.md)).
+- La pila se levanta desde cero con un solo comando.
+- La carga histórica real concilia: 1998 citas en el OLTP y 1998 en el warehouse.
+- Cada cuenta de clínica ve solo lo suyo.

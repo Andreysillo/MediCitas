@@ -29,6 +29,7 @@ modo local, sin clúster. Sin Kafka, Neo4j ni outbox.
 | 09 | Entorno: versiones, memoria medida, seguridad | `compose.yml`, `analitica/{airflow,metastore,spark}/` |
 | 10 | Superset: dashboard, roles, RLS, caché | `analitica/superset/` (A) |
 | 11 | Indicadores en Spark SQL | `analitica/spark/consultas/` (B) |
+| 12 | Matriz requisito–prueba–evidencia (actualizarla al agregar una prueba) | todas las pruebas |
 
 Etapa 1 (OLTP) está en este mismo repositorio; sus migraciones están en `db/migrations/` (`init.sql` está desactualizado,
 ignorarlo). El README tiene versiones, puertos, cuentas y comandos.
