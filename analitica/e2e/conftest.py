@@ -133,17 +133,21 @@ class Superset:
     URL = "http://superset:8088"
 
     def __init__(self, usuario: str, clave: str, datasets: dict[str, int] | None = None):
+        self.usuario, self.clave = usuario, clave
+        self._entrar()
+        # Una cuenta de clínica no puede listar datasets: los ids los pasa la sesión de admin.
+        self.datasets = datasets if datasets is not None else {
+            d["table_name"]: d["id"] for d in self.sesion.get(f"{self.URL}/api/v1/dataset/", timeout=30).json()["result"]}
+
+    def _entrar(self) -> None:
         self.sesion = requests.Session()
         r = self.sesion.post(f"{self.URL}/api/v1/security/login", timeout=30,
-                             json={"username": usuario, "password": clave, "provider": "db"})
+                             json={"username": self.usuario, "password": self.clave, "provider": "db"})
         r.raise_for_status()
         self.sesion.headers["Authorization"] = f"Bearer {r.json()['access_token']}"
         r = self.sesion.get(f"{self.URL}/api/v1/security/csrf_token/", timeout=30)
         r.raise_for_status()
         self.sesion.headers.update({"X-CSRFToken": r.json()["result"], "Referer": self.URL})
-        # Una cuenta de clínica no puede listar datasets: los ids los pasa la sesión de admin.
-        self.datasets = datasets if datasets is not None else {
-            d["table_name"]: d["id"] for d in self.sesion.get(f"{self.URL}/api/v1/dataset/", timeout=30).json()["result"]}
 
     def consultar(self, dataset: str, columnas: list[str], metricas: list[str], filtros: list[dict] = (),
                   forzar: bool = True) -> list[dict]:
@@ -151,6 +155,9 @@ class Superset:
         cuerpo = {"datasource": {"id": self.datasets[dataset], "type": "table"}, "force": forzar,
                   "queries": [{"columns": columnas, "metrics": metricas, "filters": list(filtros), "row_limit": 10000}]}
         r = self.sesion.post(f"{self.URL}/api/v1/chart/data", json=cuerpo, timeout=120)
+        if r.status_code == 401:   # el token de Superset vence a los 15 min y la sesión dura toda la suite
+            self._entrar()
+            r = self.sesion.post(f"{self.URL}/api/v1/chart/data", json=cuerpo, timeout=120)
         r.raise_for_status()
         return r.json()["result"][0]["data"]
 
