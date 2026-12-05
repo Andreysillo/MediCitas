@@ -321,6 +321,9 @@ vacío, que se borra al terminar.
   y hace fallar `publicar` a mitad del intercambio. Comprueba que Spark SQL y Superset no devuelven nada mientras tanto,
   que `recuperar` deja todo como estaba y que el reintento publica el lote una sola vez. La extracción interrumpida la
   cubren las pruebas del extractor.
+- [test_seguridad.py](analitica/e2e/test_seguridad.py) cubre CA7. Con las cuentas `norte-admin`, `sur-admin` y
+  `andina-admin` intenta ver otra clínica por filtros, SQL inyectado, otro dataset, otro dashboard y la caché de `admin`,
+  y usar SQL Lab o editar la configuración. Ningún camino muestra filas de otra clínica.
 - [test_reinicio.py](analitica/e2e/test_reinicio.py) cubre CA1. Con los datos cargados guarda una foto de lo que responden
   Spark SQL y Superset. Después el script reinicia el Metastore, el Thrift Server y Superset, y la segunda fase compara la
   foto con sesiones nuevas. Solo corre con la suite completa, sin argumentos para pytest.

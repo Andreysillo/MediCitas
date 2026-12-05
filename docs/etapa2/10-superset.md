@@ -123,7 +123,10 @@ adivine su id.
 | La misma consulta que `admin` ya dejó en caché | No recibe la de admin: genera la suya, filtrada (el RLS es parte de la llave de caché) |
 | `servicio-etl` consulta datos | 403 |
 
-La prueba formal de aislamiento es la CA7 (Persona B).
+La prueba automática es la de CA7, [test_seguridad.py](../../analitica/e2e/test_seguridad.py), en `pruebas-e2e`. Repite
+estos intentos con `norte-admin`, `sur-admin` y `andina-admin`, y agrega tres: una métrica escrita a mano que cuenta las
+citas de otra clínica (da 0), una subconsulta a la tabla base (400, "Custom SQL fields cannot contain sub-queries") y un
+dataset físico sobre `fact_cita`, sin RLS, creado por `admin` (403 para la clínica).
 
 **Los usuarios no llegan al warehouse por otro lado.** El Thrift Server y el metastore no tienen puerto hacia afuera
 ([09](09-entorno.md), sección 4). La conexión de Superset tiene `expose_in_sqllab = false` y no admite DML.
