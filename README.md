@@ -299,6 +299,11 @@ vacío, que se borra al terminar.
   Sus datos no se tocan.
 - Las pruebas se niegan a correr fuera de esa pila, porque modifican el warehouse.
 - En la pila de pruebas el DAG no tiene programación: solo corren las ejecuciones que lanza cada prueba.
+- [test_conjunto_control.py](analitica/e2e/test_conjunto_control.py) cubre CA3, CA5 y CA6. Aplica los tres lotes de
+  control uno por uno y compara cada estado con las tablas 4.1 a 4.5 del
+  [conjunto de control](docs/etapa2/04-conjunto-control.md). Compara dos cosas: las cuatro consultas Spark SQL y lo que
+  Superset le entrega a cada gráfico del dashboard. Al final repite el lote 2 y comprueba que nada cambia. Tarda unos
+  20 minutos.
 
 **Limpiar:**
 - `docker compose down` apaga todo y **conserva** los datos.

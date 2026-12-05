@@ -1,7 +1,6 @@
 # MediCitas — Etapa 2 (plataforma analítica OLAP)
 
-Instrucciones para el asistente de IA de los dos integrantes. Curso: Arquitectura e Ingeniería de Datos (TEC, prof. Kenneth
-Obando). Grupo de 2 (Persona A y Persona B). Entrega: sábado 6 de diciembre de 2026, 22:00, por TecDigital.
+Instrucciones para el asistente de IA de los dos integrantes. Curso: Arquitectura e Ingeniería de Datos. Grupo de 2 (Persona A y Persona B). Entrega: sábado 6 de diciembre de 2026, 22:00
 Responde y documenta siempre en español.
 
 **Uso eficiente del contexto:** no leas todo `docs/etapa2/` de entrada. Lee solo el documento de la pieza que vas a tocar
