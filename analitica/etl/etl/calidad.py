@@ -19,7 +19,7 @@ La deduplicación por versión NO se hace aquí sino en versiones.py: este módu
 atrasadas tal cual, porque son registros válidos.
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from functools import reduce
 
 from pyspark.sql import Column, DataFrame, SparkSession
@@ -37,6 +37,7 @@ DIMENSIONES = ("clinica", "profesional", "servicio")
 class Validado:
     validas: DataFrame
     rechazadas: DataFrame   # con la forma de etl_cuarentena (esquemas.CUARENTENA)
+    materializado: DataFrame | None = None
 
 
 @dataclass
@@ -46,6 +47,7 @@ class Preparado:
     profesionales: DataFrame
     servicios: DataFrame
     cuarentena: DataFrame   # los rechazos de las cuatro entidades
+    materializados: list[DataFrame] = field(default_factory=list)   # quien llamó a preparar los libera (unpersist)
 
 
 # ---------------------------------------------------------------- piezas comunes
@@ -126,7 +128,15 @@ def _reglas_comunes(entidad: str) -> dict[str, Column]:
     }
 
 
-def _separar(df: DataFrame, entidad: str, columnas_salida: list[str]) -> Validado:
+def _separar(df: DataFrame, entidad: str, columnas_salida: list[str], materializar: bool = False) -> Validado:
+    """Las válidas y las rechazadas salen del mismo DataFrame. Sin materializar, cada una recalcula todo desde el
+    texto del lote: el archivo se lee y se interpreta dos veces. Materializado (E2-12, docs/etapa2/13-optimizacion.md),
+    una sola. La línea original se guarda solo en las rechazadas, las únicas que la usan: guardarla en todas costaría tanta
+    memoria como el archivo entero."""
+    materializado = None
+    if materializar:
+        registro = F.when(F.col("_motivo").isNotNull(), F.col("registro"))
+        df = materializado = df.withColumn("registro", registro).persist()
     validas = df.where(F.col("_motivo").isNull()).select(*columnas_salida)
     rechazadas = df.where(F.col("_motivo").isNotNull()).select(
         "lote_id",
@@ -137,7 +147,7 @@ def _separar(df: DataFrame, entidad: str, columnas_salida: list[str]) -> Validad
         "registro",                                     # la línea original, sin modificar
         F.current_timestamp().alias("detectado_en"),
     )
-    return Validado(validas, rechazadas)
+    return Validado(validas, rechazadas, materializado)
 
 
 # ---------------------------------------------------------------- dimensiones
@@ -178,8 +188,9 @@ def _local(columna: str) -> Column:
     return F.from_utc_timestamp(F.col(columna), F.col("zona_horaria"))
 
 
-def validar_citas(lineas: DataFrame, zonas: DataFrame) -> Validado:
+def validar_citas(lineas: DataFrame, zonas: DataFrame, materializar: bool = False) -> Validado:
     """`zonas`: (clinica_id, zona_horaria) con una fila por clínica, como la que devuelve `zonas_vigentes`.
+    `materializar`: ver `_separar`.
 
     Normalización:
     - inicio, fin, creada_en, cancelada_en, actualizada_en: TIMESTAMP en UTC.
@@ -225,19 +236,22 @@ def validar_citas(lineas: DataFrame, zonas: DataFrame) -> Validado:
         "zona_horaria_desconocida": F.col("zona_horaria").isNull(),
         "fecha_fuera_de_rango": fuera_de_rango,
     }
-    return _separar(df.withColumn("_motivo", _motivo(reglas)), "cita", E.CITA_NORMALIZADA.fieldNames())
+    return _separar(df.withColumn("_motivo", _motivo(reglas)), "cita", E.CITA_NORMALIZADA.fieldNames(), materializar)
 
 
 # ---------------------------------------------------------------- todo junto
 
-def preparar(lectura: Lectura) -> Preparado:
+def preparar(lectura: Lectura, materializar: bool = False) -> Preparado:
     """Valida y normaliza las cuatro entidades de los lotes leídos. Las citas toman la zona horaria de las clínicas
     VÁLIDAS de esos mismos lotes: si su clínica no llegó o vino con una zona inválida, van a cuarentena con
-    `zona_horaria_desconocida` en lugar de calcularse con una zona inventada."""
+    `zona_horaria_desconocida` en lugar de calcularse con una zona inventada.
+
+    `materializar` guarda en caché las citas validadas (`_separar`); entonces quien llama tiene que liberar
+    `Preparado.materializados` al terminar. Las dimensiones son pocas filas: no vale la pena."""
     spark = lectura.lineas["cita"].sparkSession
     dims = {e: validar_dimension(lectura.lineas[e], e, zonas_iana(spark) if e == "clinica" else None)
             for e in DIMENSIONES}
-    citas = validar_citas(lectura.lineas["cita"], zonas_vigentes(dims["clinica"].validas))
+    citas = validar_citas(lectura.lineas["cita"], zonas_vigentes(dims["clinica"].validas), materializar)
     cuarentena = reduce(DataFrame.unionByName, [citas.rechazadas] + [d.rechazadas for d in dims.values()])
     return Preparado(citas.validas, dims["clinica"].validas, dims["profesional"].validas, dims["servicio"].validas,
-                     cuarentena)
+                     cuarentena, [citas.materializado] if citas.materializado is not None else [])

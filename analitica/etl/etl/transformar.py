@@ -26,6 +26,10 @@ from etl.versiones import cambios, clasificar, versiones_aplicadas
 
 METRICAS = "metricas.json"
 
+# E2-12 (docs/etapa2/13-optimizacion.md): interpretar el archivo de citas una sola vez y sacar de ahí las válidas y las
+# rechazadas. En False reproduce la versión inicial, que lo interpretaba dos veces; solo el experimento lo cambia.
+MATERIALIZAR_CITAS = True
+
 
 @dataclass
 class Transformacion:
@@ -85,7 +89,7 @@ def transformar(spark: SparkSession, data_root: Path, lotes: list[str]) -> Trans
     staging.mkdir(parents=True)
 
     lectura = leer_lotes(spark, data_root, lotes)
-    preparado = preparar(lectura)
+    preparado = preparar(lectura, materializar=MATERIALIZAR_CITAS)
     # Se usan más de una vez (métricas y staging): se calculan una sola. Se liberan al terminar, también si algo falla:
     # en una sesión que sigue viva (las pruebas, un reintento) cada caché olvidado ocupa memoria del driver y hace más
     # lenta cada consulta siguiente, que Spark compara contra todos los planes en caché.
@@ -102,8 +106,8 @@ def transformar(spark: SparkSession, data_root: Path, lotes: list[str]) -> Trans
         # Después de las dimensiones: el hecho toma sus claves sustitutas de las del staging.
         particiones = hecho.preparar(spark, data_root, cambios_hecho, staging)
     finally:
-        rechazos.unpersist()
-        clasificadas.unpersist()
+        for df in [rechazos, clasificadas, *preparado.materializados]:
+            df.unpersist()
 
     totales = {campo: sum(m[campo] for m in por_lote.values())
                for campo in ("leidos", "validos", "rechazados", "rechazados_dimensiones",
