@@ -312,8 +312,11 @@ vacío, que se borra al terminar.
 - [test_conjunto_control.py](analitica/e2e/test_conjunto_control.py) cubre CA3, CA5 y CA6. Aplica los tres lotes de
   control uno por uno y compara cada estado con las tablas 4.1 a 4.5 del
   [conjunto de control](docs/etapa2/04-conjunto-control.md). Compara dos cosas: las cuatro consultas Spark SQL y lo que
-  Superset le entrega a cada gráfico del dashboard. Al final repite el lote 2 y comprueba que nada cambia. Tarda unos
-  20 minutos.
+  Superset le entrega a cada gráfico del dashboard. Al final repite el lote 2 y comprueba que nada cambia.
+- [test_reinicio.py](analitica/e2e/test_reinicio.py) cubre CA1. Con los datos cargados guarda una foto de lo que responden
+  Spark SQL y Superset. Después el script reinicia el Metastore, el Thrift Server y Superset, y la segunda fase compara la
+  foto con sesiones nuevas. Solo corre con la suite completa, sin argumentos para pytest.
+- Todo tarda entre 13 y 20 minutos.
 
 **Limpiar:**
 - `docker compose down` apaga todo y **conserva** los datos.

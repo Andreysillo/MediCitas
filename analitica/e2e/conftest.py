@@ -36,6 +36,11 @@ CONTROL = ("L20261125T000000Z", "L20261220T000000Z", "L20261222T000000Z")
 GENERADOR_CONTROL = Path("/opt/datos/control/generar_control.py")
 
 
+def pytest_configure(config):
+    config.addinivalue_line("markers", "tras_reiniciar: corre en la segunda fase de pruebas-e2e, después de reiniciar "
+                                       "Spark, Hive Metastore y Superset (test_reinicio.py)")
+
+
 @pytest.fixture(scope="session")
 def lotes_de_control() -> tuple[str, ...]:
     """Los lotes de control en la zona cruda, como si los hubiera dejado el extractor. Solo se escriben si faltan."""

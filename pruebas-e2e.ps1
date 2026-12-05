@@ -33,8 +33,20 @@ try {
 
     Write-Host '=== pruebas de punta a punta ==='
     docker compose -p $proyecto --profile e2e run --rm -T -e MEDICITAS_PILA=pruebas pruebas-e2e `
-        python -m pytest -p no:cacheprovider -q /opt/analitica/e2e @Pytest
+        python -m pytest -p no:cacheprovider -q /opt/analitica/e2e -m 'not tras_reiniciar' @Pytest
     $resultado = $LASTEXITCODE
+
+    # CA1 (test_reinicio.py): solo con la suite completa, porque la foto de antes la toma una prueba de la fase 1.
+    if ($resultado -eq 0 -and -not $Pytest) {
+        Write-Host '=== CA1: reiniciando Spark (Thrift Server), Hive Metastore y Superset ==='
+        # Sin registrar-warehouse ni superset-init (--no-deps): lo que haya despues sale de lo persistido.
+        docker compose -p $proyecto stop spark-thrift superset hive-metastore
+        docker compose -p $proyecto up -d --no-deps --no-recreate --wait --wait-timeout 600 hive-metastore spark-thrift superset
+        if ($LASTEXITCODE -ne 0) { throw 'los servicios no volvieron sanos tras el reinicio' }
+        docker compose -p $proyecto --profile e2e run --rm -T -e MEDICITAS_PILA=pruebas pruebas-e2e `
+            python -m pytest -p no:cacheprovider -q /opt/analitica/e2e -m tras_reiniciar
+        $resultado = $LASTEXITCODE
+    }
 }
 finally {
     if ($Conservar) {

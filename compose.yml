@@ -583,7 +583,7 @@ services:
     <<: *airflow
     profiles: [e2e]
     restart: "no"
-    command: ["python", "-m", "pytest", "-p", "no:cacheprovider", "-q", "/opt/analitica/e2e"]
+    command: ["python", "-m", "pytest", "-p", "no:cacheprovider", "-q", "-m", "not tras_reiniciar", "/opt/analitica/e2e"]
     environment:
       <<: *airflow-env
       AIRFLOW_ADMIN_PASSWORD: ${AIRFLOW_ADMIN_PASSWORD}
