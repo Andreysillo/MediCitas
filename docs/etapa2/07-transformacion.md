@@ -300,6 +300,11 @@ noviembre no se tocan.
 
 Antes de escribir las métricas comprueba que `leidos = validos + rechazados` en cada lote; si no se cumple, falla.
 
+**El archivo de citas se interpreta una sola vez.** Las válidas y las rechazadas salen del mismo resultado de la
+validación, que se guarda en caché (`transformar.MATERIALIZAR_CITAS`). Sin eso, cada rama volvía a leer e interpretar
+todo el JSON del lote. En caché, la línea original (`registro`) se conserva solo en las rechazadas, que son las únicas
+que la usan. Es la optimización medida de E2-12 ([13](13-optimizacion.md)).
+
 Con esto la fase deja en el staging todo lo que se publica. Siguen `validar` y `publicar`
 ([05](05-publicacion-recuperacion.md)).
 

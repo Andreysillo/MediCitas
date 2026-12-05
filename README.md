@@ -188,6 +188,7 @@ trigger que ya protegía la cita, y el rol `app_extractor` de solo lectura (sin 
 | Superset: dashboard, seguridad por clínica y caché | [10-superset.md](docs/etapa2/10-superset.md) |
 | Los cuatro indicadores en Spark SQL: fórmulas, "sin datos" y limitaciones | [11-indicadores.md](docs/etapa2/11-indicadores.md) |
 | Qué prueba cubre cada requisito (E2) y criterio de aceptación (CA), y qué falta | [12-matriz-trazabilidad.md](docs/etapa2/12-matriz-trazabilidad.md) |
+| Optimización medida: cuello de botella, dos variantes, resultados y cómo repetirlo | [13-optimizacion.md](docs/etapa2/13-optimizacion.md) |
 
 ### Requisitos y recursos medidos
 
@@ -290,6 +291,14 @@ docker compose exec spark-thrift beeline -u jdbc:hive2://localhost:10000 --silen
 
 ```bash
 docker compose exec airflow-scheduler python /opt/analitica/spark/humo_entorno.py
+```
+
+**Repetir el experimento de optimización (E2-12)**, en un contenedor aparte, con la pila apagada para no meter ruido
+(~35 min con 5 repeticiones). Deja cada corrida en `docs/etapa2/experimento/resultados.json`
+([13](docs/etapa2/13-optimizacion.md)):
+
+```bash
+docker compose run --rm --entrypoint python -v ./docs/etapa2/experimento:/resultados pruebas-rendimiento /opt/analitica/experimento/medir.py --repeticiones 5 --salida /resultados
 ```
 
 **Pruebas.** `.\pruebas.ps1` (o `bash pruebas.sh`) también corre las de la Etapa 2: extractor, DAG, ETL y generador.
