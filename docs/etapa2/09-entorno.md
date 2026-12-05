@@ -23,6 +23,7 @@ docker compose up --build -d
 |---|---|---|---|---|
 | `hive-metastore` | `apache/hive:3.1.3` + controlador de Postgres 42.7.4 | ninguno | 512 MB (JVM de 256 MB) | El catálogo: qué tablas hay, sus columnas, su carpeta y sus particiones |
 | `spark-thrift` | la de Airflow (`medicitas-airflow`) | ninguno | 1 GB (driver de 640 MB) | Spark SQL para Superset y para el `REFRESH TABLE` de la publicación |
+| `registrar-warehouse` | la de Airflow | — | 1,5 GB | Una vez, en cada `up`: `python -m etl registrar` crea en el catálogo las tablas que falten (vacías en una instalación nueva). Así el dashboard muestra "sin datos" antes de la primera carga, no un error. `superset` espera a que termine |
 | `superset-init` | `apache/superset:4.1.2` + psycopg2 + pyhive | — | 768 MB | Una vez: migra su base, crea el `admin` del `.env` y los roles base |
 | `superset` | la misma | `127.0.0.1:8088` | 768 MB | El dashboard |
 
@@ -52,7 +53,8 @@ carpetas de las bases y particiones que se registran.
 ## 3. Configuración compartida
 
 [`analitica/spark/spark-defaults.conf`](../../analitica/spark/spark-defaults.conf) la leen los procesos con
-`SPARK_CONF_DIR=/opt/analitica/spark`, que son **solo** `airflow-scheduler` (los jobs del DAG) y `spark-thrift`:
+`SPARK_CONF_DIR=/opt/analitica/spark`, que son **solo** `airflow-scheduler` (los jobs del DAG), `registrar-warehouse` y
+`spark-thrift`:
 
 | Clave | Valor | Por qué |
 |---|---|---|
@@ -60,6 +62,7 @@ carpetas de las bases y particiones que se registran.
 | `spark.hadoop.hive.metastore.uris` | `thrift://hive-metastore:9083` | El catálogo. Se usa solo si la sesión llama a `enableHiveSupport()` |
 | `spark.sql.warehouse.dir` | `/data/warehouse` | Las mismas rutas en todos los contenedores |
 | `spark.driver.memory` | `768m` | Sección 5 |
+| `spark.ui.showConsoleProgress` | `false` | La barra de progreso se dibuja sin salto de línea y Airflow junta stderr con stdout: tapaba el JSON de la última línea ([06](06-dag.md), sección 4) |
 
 **Las pruebas no la leen**, así que nunca registran tablas en el catálogo real.
 

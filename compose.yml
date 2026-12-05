@@ -448,6 +448,30 @@ services:
         limits:
           memory: 1G
 
+  # Trabajo de una vez, en cada `up`: registra en el Hive Metastore las tablas del warehouse con el comando del ETL
+  # (docs/etapa2/03-contrato-warehouse.md). En una instalación nueva quedan vacías: sin esto, la base medicitas_dw no
+  # existe hasta la primera publicación y el dashboard muestra un error en vez de "sin datos". Repetirlo no cambia nada
+  # y no toca los Parquet.
+  registrar-warehouse:
+    <<: *airflow
+    restart: "no"
+    command: ["python", "-m", "etl", "registrar"]
+    environment:
+      PYTHONPATH: /opt/analitica/etl
+      PYTHONDONTWRITEBYTECODE: "1"
+      DATA_ROOT: /data
+      SPARK_CONF_DIR: /opt/analitica/spark
+    volumes:
+      - ./analitica:/opt/analitica:ro
+      - datos_analitica:/data
+    depends_on:
+      hive-metastore:
+        condition: service_healthy
+    deploy:
+      resources:
+        limits:
+          memory: 1536M   # el driver de Spark (768m, spark-defaults.conf) más la JVM y Python
+
   # Trabajo de una vez (docs/etapa2/10-superset.md, sección 2), en cada `up`:
   #   1. migra la base de Superset y crea el administrador del .env si no existe;
   #   2. importa la exportación versionada (conexión, datasets, gráficos y dashboard): el repositorio manda, así que
@@ -505,6 +529,9 @@ services:
       - "127.0.0.1:${PUERTO_SUPERSET:-8088}:8088"
     depends_on:
       superset-init:
+        condition: service_completed_successfully
+      # Que el dashboard nunca consulte una base que todavía no existe.
+      registrar-warehouse:
         condition: service_completed_successfully
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8088/health', timeout=5)"]
