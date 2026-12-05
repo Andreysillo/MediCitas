@@ -1,0 +1,3499 @@
+{
+  "fecha": "2026-12-05T23:24:46+00:00",
+  "parametros": {
+    "citas": 300000,
+    "semilla": 2026,
+    "repeticiones": 5
+  },
+  "entorno": {
+    "cpus": 8,
+    "python": "3.12.9",
+    "spark_conf": "768m"
+  },
+  "equivalentes": {
+    "carga_inicial": true,
+    "incremental": true
+  },
+  "resumen": {
+    "carga_inicial": {
+      "dos_lecturas": {
+        "segundos": {
+          "mediana": 66.8,
+          "min": 59.05,
+          "max": 67.02,
+          "dispersion_pct": 11.9
+        },
+        "cpu_tareas_s": {
+          "mediana": 210.6,
+          "min": 188.3,
+          "max": 215.4,
+          "dispersion_pct": 12.9
+        },
+        "cpu_lecturas_citas_s": {
+          "mediana": 99.8,
+          "min": 83.6,
+          "max": 100.9,
+          "dispersion_pct": 17.3
+        },
+        "lecturas_citas": [
+          2
+        ]
+      },
+      "una_lectura": {
+        "segundos": {
+          "mediana": 64.75,
+          "min": 60.09,
+          "max": 66.76,
+          "dispersion_pct": 10.3
+        },
+        "cpu_tareas_s": {
+          "mediana": 188.4,
+          "min": 169.6,
+          "max": 191.2,
+          "dispersion_pct": 11.5
+        },
+        "cpu_lecturas_citas_s": {
+          "mediana": 70.5,
+          "min": 63.5,
+          "max": 75.7,
+          "dispersion_pct": 17.3
+        },
+        "lecturas_citas": [
+          1
+        ]
+      },
+      "mejora_segundos_pct": 3.1,
+      "mejora_cpu_tareas_s_pct": 10.5,
+      "mejora_por_par_pct": [
+        -2.7,
+        3.1,
+        0.4,
+        2.8,
+        10.0
+      ],
+      "pares_a_favor": "4 de 5",
+      "p_valor_signos": 0.188
+    },
+    "incremental": {
+      "dos_lecturas": {
+        "segundos": {
+          "mediana": 45.21,
+          "min": 43.86,
+          "max": 46.06,
+          "dispersion_pct": 4.9
+        },
+        "cpu_tareas_s": {
+          "mediana": 60.1,
+          "min": 56.2,
+          "max": 61.3,
+          "dispersion_pct": 8.5
+        },
+        "cpu_lecturas_citas_s": {
+          "mediana": 15.6,
+          "min": 14.7,
+          "max": 16.4,
+          "dispersion_pct": 10.9
+        },
+        "lecturas_citas": [
+          2
+        ]
+      },
+      "una_lectura": {
+        "segundos": {
+          "mediana": 43.73,
+          "min": 43.0,
+          "max": 44.03,
+          "dispersion_pct": 2.4
+        },
+        "cpu_tareas_s": {
+          "mediana": 51.1,
+          "min": 49.5,
+          "max": 51.4,
+          "dispersion_pct": 3.7
+        },
+        "cpu_lecturas_citas_s": {
+          "mediana": 10.6,
+          "min": 10.5,
+          "max": 11.4,
+          "dispersion_pct": 8.5
+        },
+        "lecturas_citas": [
+          1
+        ]
+      },
+      "mejora_segundos_pct": 3.3,
+      "mejora_cpu_tareas_s_pct": 15.0,
+      "mejora_por_par_pct": [
+        4.5,
+        1.0,
+        3.4,
+        4.9,
+        2.6
+      ],
+      "pares_a_favor": "5 de 5",
+      "p_valor_signos": 0.031
+    }
+  },
+  "corridas": [
+    {
+      "segundos": 56.68,
+      "cpu_tareas_s": 177.0,
+      "lecturas_citas": 2,
+      "cpu_lecturas_citas_s": 84.0,
+      "shuffle_mb": 60.0,
+      "etapas": 115,
+      "trabajos": 66,
+      "leidos": 228925,
+      "escenario": "carga_inicial",
+      "variante": "dos_lecturas",
+      "repeticion": "calentamiento",
+      "lote": "L20260601T000000Z",
+      "huella": {
+        "dim_clinica": [
+          4,
+          -7496883065131613235
+        ],
+        "dim_fecha": [
+          1828,
+          -8080335780476387901
+        ],
+        "dim_profesional": [
+          25,
+          7910750699706098544
+        ],
+        "dim_servicio": [
+          13,
+          -1552947339441267460
+        ],
+        "etl_cuarentena": [
+          0,
+          null
+        ],
+        "fact_cita": [
+          224510,
+          4995710185972836972
+        ],
+        "metricas.json": {
+          "estado": "OK",
+          "lotes": [
+            "L20260601T000000Z"
+          ],
+          "leidos": 228925,
+          "validos": 228925,
+          "rechazados": 0,
+          "rechazados_dimensiones": 0,
+          "aplicados": 224510,
+          "repetidos": 4415,
+          "atrasados": 0,
+          "por_lote": {
+            "L20260601T000000Z": {
+              "leidos": 228925,
+              "validos": 228925,
+              "rechazados": 0,
+              "rechazados_dimensiones": 0,
+              "aplicados": 224510,
+              "repetidos": 4415,
+              "atrasados": 0
+            }
+          },
+          "dimensiones": {
+            "dim_clinica": {
+              "filas": 4,
+              "inferidas": 0
+            },
+            "dim_profesional": {
+              "filas": 25,
+              "inferidas": 0
+            },
+            "dim_servicio": {
+              "filas": 13,
+              "inferidas": 0
+            },
+            "dim_fecha": {
+              "filas": 1828,
+              "inferidas": 0
+            }
+          },
+          "particiones": [
+            {
+              "particion": "anio_mes_atencion=2025-01",
+              "filas": 10790,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2025-02",
+              "filas": 11783,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2025-03",
+              "filas": 12867,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2025-04",
+              "filas": 12391,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2025-05",
+              "filas": 12579,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2025-06",
+              "filas": 12566,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2025-07",
+              "filas": 12832,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2025-08",
+              "filas": 12603,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2025-09",
+              "filas": 12576,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2025-10",
+              "filas": 12847,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2025-11",
+              "filas": 12388,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2025-12",
+              "filas": 12986,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2026-01",
+              "filas": 12937,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2026-02",
+              "filas": 11942,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2026-03",
+              "filas": 12955,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2026-04",
+              "filas": 12393,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2026-05",
+              "filas": 12934,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2026-06",
+              "filas": 9197,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2026-07",
+              "filas": 2944,
+              "nueva": true
+            }
+          ]
+        }
+      }
+    },
+    {
+      "segundos": 53.58,
+      "cpu_tareas_s": 154.1,
+      "lecturas_citas": 1,
+      "cpu_lecturas_citas_s": 58.9,
+      "shuffle_mb": 60.0,
+      "etapas": 112,
+      "trabajos": 64,
+      "leidos": 228925,
+      "escenario": "carga_inicial",
+      "variante": "una_lectura",
+      "repeticion": "calentamiento",
+      "lote": "L20260601T000000Z",
+      "huella": {
+        "dim_clinica": [
+          4,
+          -7496883065131613235
+        ],
+        "dim_fecha": [
+          1828,
+          -8080335780476387901
+        ],
+        "dim_profesional": [
+          25,
+          7910750699706098544
+        ],
+        "dim_servicio": [
+          13,
+          -1552947339441267460
+        ],
+        "etl_cuarentena": [
+          0,
+          null
+        ],
+        "fact_cita": [
+          224510,
+          4995710185972836972
+        ],
+        "metricas.json": {
+          "estado": "OK",
+          "lotes": [
+            "L20260601T000000Z"
+          ],
+          "leidos": 228925,
+          "validos": 228925,
+          "rechazados": 0,
+          "rechazados_dimensiones": 0,
+          "aplicados": 224510,
+          "repetidos": 4415,
+          "atrasados": 0,
+          "por_lote": {
+            "L20260601T000000Z": {
+              "leidos": 228925,
+              "validos": 228925,
+              "rechazados": 0,
+              "rechazados_dimensiones": 0,
+              "aplicados": 224510,
+              "repetidos": 4415,
+              "atrasados": 0
+            }
+          },
+          "dimensiones": {
+            "dim_clinica": {
+              "filas": 4,
+              "inferidas": 0
+            },
+            "dim_profesional": {
+              "filas": 25,
+              "inferidas": 0
+            },
+            "dim_servicio": {
+              "filas": 13,
+              "inferidas": 0
+            },
+            "dim_fecha": {
+              "filas": 1828,
+              "inferidas": 0
+            }
+          },
+          "particiones": [
+            {
+              "particion": "anio_mes_atencion=2025-01",
+              "filas": 10790,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2025-02",
+              "filas": 11783,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2025-03",
+              "filas": 12867,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2025-04",
+              "filas": 12391,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2025-05",
+              "filas": 12579,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2025-06",
+              "filas": 12566,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2025-07",
+              "filas": 12832,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2025-08",
+              "filas": 12603,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2025-09",
+              "filas": 12576,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2025-10",
+              "filas": 12847,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2025-11",
+              "filas": 12388,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2025-12",
+              "filas": 12986,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2026-01",
+              "filas": 12937,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2026-02",
+              "filas": 11942,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2026-03",
+              "filas": 12955,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2026-04",
+              "filas": 12393,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2026-05",
+              "filas": 12934,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2026-06",
+              "filas": 9197,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2026-07",
+              "filas": 2944,
+              "nueva": true
+            }
+          ]
+        }
+      }
+    },
+    {
+      "segundos": 59.05,
+      "cpu_tareas_s": 188.3,
+      "lecturas_citas": 2,
+      "cpu_lecturas_citas_s": 83.6,
+      "shuffle_mb": 60.0,
+      "etapas": 115,
+      "trabajos": 66,
+      "leidos": 228925,
+      "escenario": "carga_inicial",
+      "variante": "dos_lecturas",
+      "repeticion": 1,
+      "lote": "L20260601T000000Z",
+      "huella": {
+        "dim_clinica": [
+          4,
+          -7496883065131613235
+        ],
+        "dim_fecha": [
+          1828,
+          -8080335780476387901
+        ],
+        "dim_profesional": [
+          25,
+          7910750699706098544
+        ],
+        "dim_servicio": [
+          13,
+          -1552947339441267460
+        ],
+        "etl_cuarentena": [
+          0,
+          null
+        ],
+        "fact_cita": [
+          224510,
+          4995710185972836972
+        ],
+        "metricas.json": {
+          "estado": "OK",
+          "lotes": [
+            "L20260601T000000Z"
+          ],
+          "leidos": 228925,
+          "validos": 228925,
+          "rechazados": 0,
+          "rechazados_dimensiones": 0,
+          "aplicados": 224510,
+          "repetidos": 4415,
+          "atrasados": 0,
+          "por_lote": {
+            "L20260601T000000Z": {
+              "leidos": 228925,
+              "validos": 228925,
+              "rechazados": 0,
+              "rechazados_dimensiones": 0,
+              "aplicados": 224510,
+              "repetidos": 4415,
+              "atrasados": 0
+            }
+          },
+          "dimensiones": {
+            "dim_clinica": {
+              "filas": 4,
+              "inferidas": 0
+            },
+            "dim_profesional": {
+              "filas": 25,
+              "inferidas": 0
+            },
+            "dim_servicio": {
+              "filas": 13,
+              "inferidas": 0
+            },
+            "dim_fecha": {
+              "filas": 1828,
+              "inferidas": 0
+            }
+          },
+          "particiones": [
+            {
+              "particion": "anio_mes_atencion=2025-01",
+              "filas": 10790,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2025-02",
+              "filas": 11783,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2025-03",
+              "filas": 12867,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2025-04",
+              "filas": 12391,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2025-05",
+              "filas": 12579,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2025-06",
+              "filas": 12566,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2025-07",
+              "filas": 12832,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2025-08",
+              "filas": 12603,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2025-09",
+              "filas": 12576,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2025-10",
+              "filas": 12847,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2025-11",
+              "filas": 12388,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2025-12",
+              "filas": 12986,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2026-01",
+              "filas": 12937,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2026-02",
+              "filas": 11942,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2026-03",
+              "filas": 12955,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2026-04",
+              "filas": 12393,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2026-05",
+              "filas": 12934,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2026-06",
+              "filas": 9197,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2026-07",
+              "filas": 2944,
+              "nueva": true
+            }
+          ]
+        }
+      }
+    },
+    {
+      "segundos": 60.64,
+      "cpu_tareas_s": 174.9,
+      "lecturas_citas": 1,
+      "cpu_lecturas_citas_s": 63.5,
+      "shuffle_mb": 60.0,
+      "etapas": 113,
+      "trabajos": 65,
+      "leidos": 228925,
+      "escenario": "carga_inicial",
+      "variante": "una_lectura",
+      "repeticion": 1,
+      "lote": "L20260601T000000Z",
+      "huella": {
+        "dim_clinica": [
+          4,
+          -7496883065131613235
+        ],
+        "dim_fecha": [
+          1828,
+          -8080335780476387901
+        ],
+        "dim_profesional": [
+          25,
+          7910750699706098544
+        ],
+        "dim_servicio": [
+          13,
+          -1552947339441267460
+        ],
+        "etl_cuarentena": [
+          0,
+          null
+        ],
+        "fact_cita": [
+          224510,
+          4995710185972836972
+        ],
+        "metricas.json": {
+          "estado": "OK",
+          "lotes": [
+            "L20260601T000000Z"
+          ],
+          "leidos": 228925,
+          "validos": 228925,
+          "rechazados": 0,
+          "rechazados_dimensiones": 0,
+          "aplicados": 224510,
+          "repetidos": 4415,
+          "atrasados": 0,
+          "por_lote": {
+            "L20260601T000000Z": {
+              "leidos": 228925,
+              "validos": 228925,
+              "rechazados": 0,
+              "rechazados_dimensiones": 0,
+              "aplicados": 224510,
+              "repetidos": 4415,
+              "atrasados": 0
+            }
+          },
+          "dimensiones": {
+            "dim_clinica": {
+              "filas": 4,
+              "inferidas": 0
+            },
+            "dim_profesional": {
+              "filas": 25,
+              "inferidas": 0
+            },
+            "dim_servicio": {
+              "filas": 13,
+              "inferidas": 0
+            },
+            "dim_fecha": {
+              "filas": 1828,
+              "inferidas": 0
+            }
+          },
+          "particiones": [
+            {
+              "particion": "anio_mes_atencion=2025-01",
+              "filas": 10790,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2025-02",
+              "filas": 11783,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2025-03",
+              "filas": 12867,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2025-04",
+              "filas": 12391,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2025-05",
+              "filas": 12579,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2025-06",
+              "filas": 12566,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2025-07",
+              "filas": 12832,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2025-08",
+              "filas": 12603,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2025-09",
+              "filas": 12576,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2025-10",
+              "filas": 12847,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2025-11",
+              "filas": 12388,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2025-12",
+              "filas": 12986,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2026-01",
+              "filas": 12937,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2026-02",
+              "filas": 11942,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2026-03",
+              "filas": 12955,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2026-04",
+              "filas": 12393,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2026-05",
+              "filas": 12934,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2026-06",
+              "filas": 9197,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2026-07",
+              "filas": 2944,
+              "nueva": true
+            }
+          ]
+        }
+      }
+    },
+    {
+      "segundos": 64.85,
+      "cpu_tareas_s": 188.4,
+      "lecturas_citas": 1,
+      "cpu_lecturas_citas_s": 70.5,
+      "shuffle_mb": 60.0,
+      "etapas": 112,
+      "trabajos": 64,
+      "leidos": 228925,
+      "escenario": "carga_inicial",
+      "variante": "una_lectura",
+      "repeticion": 2,
+      "lote": "L20260601T000000Z",
+      "huella": {
+        "dim_clinica": [
+          4,
+          -7496883065131613235
+        ],
+        "dim_fecha": [
+          1828,
+          -8080335780476387901
+        ],
+        "dim_profesional": [
+          25,
+          7910750699706098544
+        ],
+        "dim_servicio": [
+          13,
+          -1552947339441267460
+        ],
+        "etl_cuarentena": [
+          0,
+          null
+        ],
+        "fact_cita": [
+          224510,
+          4995710185972836972
+        ],
+        "metricas.json": {
+          "estado": "OK",
+          "lotes": [
+            "L20260601T000000Z"
+          ],
+          "leidos": 228925,
+          "validos": 228925,
+          "rechazados": 0,
+          "rechazados_dimensiones": 0,
+          "aplicados": 224510,
+          "repetidos": 4415,
+          "atrasados": 0,
+          "por_lote": {
+            "L20260601T000000Z": {
+              "leidos": 228925,
+              "validos": 228925,
+              "rechazados": 0,
+              "rechazados_dimensiones": 0,
+              "aplicados": 224510,
+              "repetidos": 4415,
+              "atrasados": 0
+            }
+          },
+          "dimensiones": {
+            "dim_clinica": {
+              "filas": 4,
+              "inferidas": 0
+            },
+            "dim_profesional": {
+              "filas": 25,
+              "inferidas": 0
+            },
+            "dim_servicio": {
+              "filas": 13,
+              "inferidas": 0
+            },
+            "dim_fecha": {
+              "filas": 1828,
+              "inferidas": 0
+            }
+          },
+          "particiones": [
+            {
+              "particion": "anio_mes_atencion=2025-01",
+              "filas": 10790,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2025-02",
+              "filas": 11783,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2025-03",
+              "filas": 12867,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2025-04",
+              "filas": 12391,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2025-05",
+              "filas": 12579,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2025-06",
+              "filas": 12566,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2025-07",
+              "filas": 12832,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2025-08",
+              "filas": 12603,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2025-09",
+              "filas": 12576,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2025-10",
+              "filas": 12847,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2025-11",
+              "filas": 12388,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2025-12",
+              "filas": 12986,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2026-01",
+              "filas": 12937,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2026-02",
+              "filas": 11942,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2026-03",
+              "filas": 12955,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2026-04",
+              "filas": 12393,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2026-05",
+              "filas": 12934,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2026-06",
+              "filas": 9197,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2026-07",
+              "filas": 2944,
+              "nueva": true
+            }
+          ]
+        }
+      }
+    },
+    {
+      "segundos": 66.92,
+      "cpu_tareas_s": 210.6,
+      "lecturas_citas": 2,
+      "cpu_lecturas_citas_s": 100.0,
+      "shuffle_mb": 60.0,
+      "etapas": 115,
+      "trabajos": 66,
+      "leidos": 228925,
+      "escenario": "carga_inicial",
+      "variante": "dos_lecturas",
+      "repeticion": 2,
+      "lote": "L20260601T000000Z",
+      "huella": {
+        "dim_clinica": [
+          4,
+          -7496883065131613235
+        ],
+        "dim_fecha": [
+          1828,
+          -8080335780476387901
+        ],
+        "dim_profesional": [
+          25,
+          7910750699706098544
+        ],
+        "dim_servicio": [
+          13,
+          -1552947339441267460
+        ],
+        "etl_cuarentena": [
+          0,
+          null
+        ],
+        "fact_cita": [
+          224510,
+          4995710185972836972
+        ],
+        "metricas.json": {
+          "estado": "OK",
+          "lotes": [
+            "L20260601T000000Z"
+          ],
+          "leidos": 228925,
+          "validos": 228925,
+          "rechazados": 0,
+          "rechazados_dimensiones": 0,
+          "aplicados": 224510,
+          "repetidos": 4415,
+          "atrasados": 0,
+          "por_lote": {
+            "L20260601T000000Z": {
+              "leidos": 228925,
+              "validos": 228925,
+              "rechazados": 0,
+              "rechazados_dimensiones": 0,
+              "aplicados": 224510,
+              "repetidos": 4415,
+              "atrasados": 0
+            }
+          },
+          "dimensiones": {
+            "dim_clinica": {
+              "filas": 4,
+              "inferidas": 0
+            },
+            "dim_profesional": {
+              "filas": 25,
+              "inferidas": 0
+            },
+            "dim_servicio": {
+              "filas": 13,
+              "inferidas": 0
+            },
+            "dim_fecha": {
+              "filas": 1828,
+              "inferidas": 0
+            }
+          },
+          "particiones": [
+            {
+              "particion": "anio_mes_atencion=2025-01",
+              "filas": 10790,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2025-02",
+              "filas": 11783,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2025-03",
+              "filas": 12867,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2025-04",
+              "filas": 12391,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2025-05",
+              "filas": 12579,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2025-06",
+              "filas": 12566,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2025-07",
+              "filas": 12832,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2025-08",
+              "filas": 12603,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2025-09",
+              "filas": 12576,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2025-10",
+              "filas": 12847,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2025-11",
+              "filas": 12388,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2025-12",
+              "filas": 12986,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2026-01",
+              "filas": 12937,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2026-02",
+              "filas": 11942,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2026-03",
+              "filas": 12955,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2026-04",
+              "filas": 12393,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2026-05",
+              "filas": 12934,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2026-06",
+              "filas": 9197,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2026-07",
+              "filas": 2944,
+              "nueva": true
+            }
+          ]
+        }
+      }
+    },
+    {
+      "segundos": 67.02,
+      "cpu_tareas_s": 213.8,
+      "lecturas_citas": 2,
+      "cpu_lecturas_citas_s": 99.8,
+      "shuffle_mb": 60.0,
+      "etapas": 115,
+      "trabajos": 66,
+      "leidos": 228925,
+      "escenario": "carga_inicial",
+      "variante": "dos_lecturas",
+      "repeticion": 3,
+      "lote": "L20260601T000000Z",
+      "huella": {
+        "dim_clinica": [
+          4,
+          -7496883065131613235
+        ],
+        "dim_fecha": [
+          1828,
+          -8080335780476387901
+        ],
+        "dim_profesional": [
+          25,
+          7910750699706098544
+        ],
+        "dim_servicio": [
+          13,
+          -1552947339441267460
+        ],
+        "etl_cuarentena": [
+          0,
+          null
+        ],
+        "fact_cita": [
+          224510,
+          4995710185972836972
+        ],
+        "metricas.json": {
+          "estado": "OK",
+          "lotes": [
+            "L20260601T000000Z"
+          ],
+          "leidos": 228925,
+          "validos": 228925,
+          "rechazados": 0,
+          "rechazados_dimensiones": 0,
+          "aplicados": 224510,
+          "repetidos": 4415,
+          "atrasados": 0,
+          "por_lote": {
+            "L20260601T000000Z": {
+              "leidos": 228925,
+              "validos": 228925,
+              "rechazados": 0,
+              "rechazados_dimensiones": 0,
+              "aplicados": 224510,
+              "repetidos": 4415,
+              "atrasados": 0
+            }
+          },
+          "dimensiones": {
+            "dim_clinica": {
+              "filas": 4,
+              "inferidas": 0
+            },
+            "dim_profesional": {
+              "filas": 25,
+              "inferidas": 0
+            },
+            "dim_servicio": {
+              "filas": 13,
+              "inferidas": 0
+            },
+            "dim_fecha": {
+              "filas": 1828,
+              "inferidas": 0
+            }
+          },
+          "particiones": [
+            {
+              "particion": "anio_mes_atencion=2025-01",
+              "filas": 10790,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2025-02",
+              "filas": 11783,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2025-03",
+              "filas": 12867,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2025-04",
+              "filas": 12391,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2025-05",
+              "filas": 12579,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2025-06",
+              "filas": 12566,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2025-07",
+              "filas": 12832,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2025-08",
+              "filas": 12603,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2025-09",
+              "filas": 12576,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2025-10",
+              "filas": 12847,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2025-11",
+              "filas": 12388,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2025-12",
+              "filas": 12986,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2026-01",
+              "filas": 12937,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2026-02",
+              "filas": 11942,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2026-03",
+              "filas": 12955,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2026-04",
+              "filas": 12393,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2026-05",
+              "filas": 12934,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2026-06",
+              "filas": 9197,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2026-07",
+              "filas": 2944,
+              "nueva": true
+            }
+          ]
+        }
+      }
+    },
+    {
+      "segundos": 66.76,
+      "cpu_tareas_s": 191.2,
+      "lecturas_citas": 1,
+      "cpu_lecturas_citas_s": 75.2,
+      "shuffle_mb": 60.0,
+      "etapas": 113,
+      "trabajos": 65,
+      "leidos": 228925,
+      "escenario": "carga_inicial",
+      "variante": "una_lectura",
+      "repeticion": 3,
+      "lote": "L20260601T000000Z",
+      "huella": {
+        "dim_clinica": [
+          4,
+          -7496883065131613235
+        ],
+        "dim_fecha": [
+          1828,
+          -8080335780476387901
+        ],
+        "dim_profesional": [
+          25,
+          7910750699706098544
+        ],
+        "dim_servicio": [
+          13,
+          -1552947339441267460
+        ],
+        "etl_cuarentena": [
+          0,
+          null
+        ],
+        "fact_cita": [
+          224510,
+          4995710185972836972
+        ],
+        "metricas.json": {
+          "estado": "OK",
+          "lotes": [
+            "L20260601T000000Z"
+          ],
+          "leidos": 228925,
+          "validos": 228925,
+          "rechazados": 0,
+          "rechazados_dimensiones": 0,
+          "aplicados": 224510,
+          "repetidos": 4415,
+          "atrasados": 0,
+          "por_lote": {
+            "L20260601T000000Z": {
+              "leidos": 228925,
+              "validos": 228925,
+              "rechazados": 0,
+              "rechazados_dimensiones": 0,
+              "aplicados": 224510,
+              "repetidos": 4415,
+              "atrasados": 0
+            }
+          },
+          "dimensiones": {
+            "dim_clinica": {
+              "filas": 4,
+              "inferidas": 0
+            },
+            "dim_profesional": {
+              "filas": 25,
+              "inferidas": 0
+            },
+            "dim_servicio": {
+              "filas": 13,
+              "inferidas": 0
+            },
+            "dim_fecha": {
+              "filas": 1828,
+              "inferidas": 0
+            }
+          },
+          "particiones": [
+            {
+              "particion": "anio_mes_atencion=2025-01",
+              "filas": 10790,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2025-02",
+              "filas": 11783,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2025-03",
+              "filas": 12867,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2025-04",
+              "filas": 12391,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2025-05",
+              "filas": 12579,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2025-06",
+              "filas": 12566,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2025-07",
+              "filas": 12832,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2025-08",
+              "filas": 12603,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2025-09",
+              "filas": 12576,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2025-10",
+              "filas": 12847,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2025-11",
+              "filas": 12388,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2025-12",
+              "filas": 12986,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2026-01",
+              "filas": 12937,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2026-02",
+              "filas": 11942,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2026-03",
+              "filas": 12955,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2026-04",
+              "filas": 12393,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2026-05",
+              "filas": 12934,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2026-06",
+              "filas": 9197,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2026-07",
+              "filas": 2944,
+              "nueva": true
+            }
+          ]
+        }
+      }
+    },
+    {
+      "segundos": 64.75,
+      "cpu_tareas_s": 188.6,
+      "lecturas_citas": 1,
+      "cpu_lecturas_citas_s": 75.7,
+      "shuffle_mb": 60.0,
+      "etapas": 113,
+      "trabajos": 65,
+      "leidos": 228925,
+      "escenario": "carga_inicial",
+      "variante": "una_lectura",
+      "repeticion": 4,
+      "lote": "L20260601T000000Z",
+      "huella": {
+        "dim_clinica": [
+          4,
+          -7496883065131613235
+        ],
+        "dim_fecha": [
+          1828,
+          -8080335780476387901
+        ],
+        "dim_profesional": [
+          25,
+          7910750699706098544
+        ],
+        "dim_servicio": [
+          13,
+          -1552947339441267460
+        ],
+        "etl_cuarentena": [
+          0,
+          null
+        ],
+        "fact_cita": [
+          224510,
+          4995710185972836972
+        ],
+        "metricas.json": {
+          "estado": "OK",
+          "lotes": [
+            "L20260601T000000Z"
+          ],
+          "leidos": 228925,
+          "validos": 228925,
+          "rechazados": 0,
+          "rechazados_dimensiones": 0,
+          "aplicados": 224510,
+          "repetidos": 4415,
+          "atrasados": 0,
+          "por_lote": {
+            "L20260601T000000Z": {
+              "leidos": 228925,
+              "validos": 228925,
+              "rechazados": 0,
+              "rechazados_dimensiones": 0,
+              "aplicados": 224510,
+              "repetidos": 4415,
+              "atrasados": 0
+            }
+          },
+          "dimensiones": {
+            "dim_clinica": {
+              "filas": 4,
+              "inferidas": 0
+            },
+            "dim_profesional": {
+              "filas": 25,
+              "inferidas": 0
+            },
+            "dim_servicio": {
+              "filas": 13,
+              "inferidas": 0
+            },
+            "dim_fecha": {
+              "filas": 1828,
+              "inferidas": 0
+            }
+          },
+          "particiones": [
+            {
+              "particion": "anio_mes_atencion=2025-01",
+              "filas": 10790,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2025-02",
+              "filas": 11783,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2025-03",
+              "filas": 12867,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2025-04",
+              "filas": 12391,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2025-05",
+              "filas": 12579,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2025-06",
+              "filas": 12566,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2025-07",
+              "filas": 12832,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2025-08",
+              "filas": 12603,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2025-09",
+              "filas": 12576,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2025-10",
+              "filas": 12847,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2025-11",
+              "filas": 12388,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2025-12",
+              "filas": 12986,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2026-01",
+              "filas": 12937,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2026-02",
+              "filas": 11942,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2026-03",
+              "filas": 12955,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2026-04",
+              "filas": 12393,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2026-05",
+              "filas": 12934,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2026-06",
+              "filas": 9197,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2026-07",
+              "filas": 2944,
+              "nueva": true
+            }
+          ]
+        }
+      }
+    },
+    {
+      "segundos": 66.59,
+      "cpu_tareas_s": 206.1,
+      "lecturas_citas": 2,
+      "cpu_lecturas_citas_s": 95.6,
+      "shuffle_mb": 60.0,
+      "etapas": 115,
+      "trabajos": 66,
+      "leidos": 228925,
+      "escenario": "carga_inicial",
+      "variante": "dos_lecturas",
+      "repeticion": 4,
+      "lote": "L20260601T000000Z",
+      "huella": {
+        "dim_clinica": [
+          4,
+          -7496883065131613235
+        ],
+        "dim_fecha": [
+          1828,
+          -8080335780476387901
+        ],
+        "dim_profesional": [
+          25,
+          7910750699706098544
+        ],
+        "dim_servicio": [
+          13,
+          -1552947339441267460
+        ],
+        "etl_cuarentena": [
+          0,
+          null
+        ],
+        "fact_cita": [
+          224510,
+          4995710185972836972
+        ],
+        "metricas.json": {
+          "estado": "OK",
+          "lotes": [
+            "L20260601T000000Z"
+          ],
+          "leidos": 228925,
+          "validos": 228925,
+          "rechazados": 0,
+          "rechazados_dimensiones": 0,
+          "aplicados": 224510,
+          "repetidos": 4415,
+          "atrasados": 0,
+          "por_lote": {
+            "L20260601T000000Z": {
+              "leidos": 228925,
+              "validos": 228925,
+              "rechazados": 0,
+              "rechazados_dimensiones": 0,
+              "aplicados": 224510,
+              "repetidos": 4415,
+              "atrasados": 0
+            }
+          },
+          "dimensiones": {
+            "dim_clinica": {
+              "filas": 4,
+              "inferidas": 0
+            },
+            "dim_profesional": {
+              "filas": 25,
+              "inferidas": 0
+            },
+            "dim_servicio": {
+              "filas": 13,
+              "inferidas": 0
+            },
+            "dim_fecha": {
+              "filas": 1828,
+              "inferidas": 0
+            }
+          },
+          "particiones": [
+            {
+              "particion": "anio_mes_atencion=2025-01",
+              "filas": 10790,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2025-02",
+              "filas": 11783,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2025-03",
+              "filas": 12867,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2025-04",
+              "filas": 12391,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2025-05",
+              "filas": 12579,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2025-06",
+              "filas": 12566,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2025-07",
+              "filas": 12832,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2025-08",
+              "filas": 12603,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2025-09",
+              "filas": 12576,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2025-10",
+              "filas": 12847,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2025-11",
+              "filas": 12388,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2025-12",
+              "filas": 12986,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2026-01",
+              "filas": 12937,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2026-02",
+              "filas": 11942,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2026-03",
+              "filas": 12955,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2026-04",
+              "filas": 12393,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2026-05",
+              "filas": 12934,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2026-06",
+              "filas": 9197,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2026-07",
+              "filas": 2944,
+              "nueva": true
+            }
+          ]
+        }
+      }
+    },
+    {
+      "segundos": 66.8,
+      "cpu_tareas_s": 215.4,
+      "lecturas_citas": 2,
+      "cpu_lecturas_citas_s": 100.9,
+      "shuffle_mb": 60.0,
+      "etapas": 115,
+      "trabajos": 66,
+      "leidos": 228925,
+      "escenario": "carga_inicial",
+      "variante": "dos_lecturas",
+      "repeticion": 5,
+      "lote": "L20260601T000000Z",
+      "huella": {
+        "dim_clinica": [
+          4,
+          -7496883065131613235
+        ],
+        "dim_fecha": [
+          1828,
+          -8080335780476387901
+        ],
+        "dim_profesional": [
+          25,
+          7910750699706098544
+        ],
+        "dim_servicio": [
+          13,
+          -1552947339441267460
+        ],
+        "etl_cuarentena": [
+          0,
+          null
+        ],
+        "fact_cita": [
+          224510,
+          4995710185972836972
+        ],
+        "metricas.json": {
+          "estado": "OK",
+          "lotes": [
+            "L20260601T000000Z"
+          ],
+          "leidos": 228925,
+          "validos": 228925,
+          "rechazados": 0,
+          "rechazados_dimensiones": 0,
+          "aplicados": 224510,
+          "repetidos": 4415,
+          "atrasados": 0,
+          "por_lote": {
+            "L20260601T000000Z": {
+              "leidos": 228925,
+              "validos": 228925,
+              "rechazados": 0,
+              "rechazados_dimensiones": 0,
+              "aplicados": 224510,
+              "repetidos": 4415,
+              "atrasados": 0
+            }
+          },
+          "dimensiones": {
+            "dim_clinica": {
+              "filas": 4,
+              "inferidas": 0
+            },
+            "dim_profesional": {
+              "filas": 25,
+              "inferidas": 0
+            },
+            "dim_servicio": {
+              "filas": 13,
+              "inferidas": 0
+            },
+            "dim_fecha": {
+              "filas": 1828,
+              "inferidas": 0
+            }
+          },
+          "particiones": [
+            {
+              "particion": "anio_mes_atencion=2025-01",
+              "filas": 10790,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2025-02",
+              "filas": 11783,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2025-03",
+              "filas": 12867,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2025-04",
+              "filas": 12391,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2025-05",
+              "filas": 12579,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2025-06",
+              "filas": 12566,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2025-07",
+              "filas": 12832,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2025-08",
+              "filas": 12603,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2025-09",
+              "filas": 12576,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2025-10",
+              "filas": 12847,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2025-11",
+              "filas": 12388,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2025-12",
+              "filas": 12986,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2026-01",
+              "filas": 12937,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2026-02",
+              "filas": 11942,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2026-03",
+              "filas": 12955,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2026-04",
+              "filas": 12393,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2026-05",
+              "filas": 12934,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2026-06",
+              "filas": 9197,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2026-07",
+              "filas": 2944,
+              "nueva": true
+            }
+          ]
+        }
+      }
+    },
+    {
+      "segundos": 60.09,
+      "cpu_tareas_s": 169.6,
+      "lecturas_citas": 1,
+      "cpu_lecturas_citas_s": 69.0,
+      "shuffle_mb": 60.0,
+      "etapas": 113,
+      "trabajos": 65,
+      "leidos": 228925,
+      "escenario": "carga_inicial",
+      "variante": "una_lectura",
+      "repeticion": 5,
+      "lote": "L20260601T000000Z",
+      "huella": {
+        "dim_clinica": [
+          4,
+          -7496883065131613235
+        ],
+        "dim_fecha": [
+          1828,
+          -8080335780476387901
+        ],
+        "dim_profesional": [
+          25,
+          7910750699706098544
+        ],
+        "dim_servicio": [
+          13,
+          -1552947339441267460
+        ],
+        "etl_cuarentena": [
+          0,
+          null
+        ],
+        "fact_cita": [
+          224510,
+          4995710185972836972
+        ],
+        "metricas.json": {
+          "estado": "OK",
+          "lotes": [
+            "L20260601T000000Z"
+          ],
+          "leidos": 228925,
+          "validos": 228925,
+          "rechazados": 0,
+          "rechazados_dimensiones": 0,
+          "aplicados": 224510,
+          "repetidos": 4415,
+          "atrasados": 0,
+          "por_lote": {
+            "L20260601T000000Z": {
+              "leidos": 228925,
+              "validos": 228925,
+              "rechazados": 0,
+              "rechazados_dimensiones": 0,
+              "aplicados": 224510,
+              "repetidos": 4415,
+              "atrasados": 0
+            }
+          },
+          "dimensiones": {
+            "dim_clinica": {
+              "filas": 4,
+              "inferidas": 0
+            },
+            "dim_profesional": {
+              "filas": 25,
+              "inferidas": 0
+            },
+            "dim_servicio": {
+              "filas": 13,
+              "inferidas": 0
+            },
+            "dim_fecha": {
+              "filas": 1828,
+              "inferidas": 0
+            }
+          },
+          "particiones": [
+            {
+              "particion": "anio_mes_atencion=2025-01",
+              "filas": 10790,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2025-02",
+              "filas": 11783,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2025-03",
+              "filas": 12867,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2025-04",
+              "filas": 12391,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2025-05",
+              "filas": 12579,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2025-06",
+              "filas": 12566,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2025-07",
+              "filas": 12832,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2025-08",
+              "filas": 12603,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2025-09",
+              "filas": 12576,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2025-10",
+              "filas": 12847,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2025-11",
+              "filas": 12388,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2025-12",
+              "filas": 12986,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2026-01",
+              "filas": 12937,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2026-02",
+              "filas": 11942,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2026-03",
+              "filas": 12955,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2026-04",
+              "filas": 12393,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2026-05",
+              "filas": 12934,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2026-06",
+              "filas": 9197,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2026-07",
+              "filas": 2944,
+              "nueva": true
+            }
+          ]
+        }
+      }
+    },
+    {
+      "segundos": 43.28,
+      "cpu_tareas_s": 55.2,
+      "lecturas_citas": 2,
+      "cpu_lecturas_citas_s": 15.2,
+      "shuffle_mb": 21.8,
+      "etapas": 142,
+      "trabajos": 69,
+      "leidos": 29893,
+      "escenario": "incremental",
+      "variante": "dos_lecturas",
+      "repeticion": "calentamiento",
+      "lote": "L20260716T180000Z",
+      "huella": {
+        "dim_clinica": [
+          4,
+          5381333920149034905
+        ],
+        "dim_profesional": [
+          25,
+          6547359917277591130
+        ],
+        "dim_servicio": [
+          13,
+          2421750510636824555
+        ],
+        "etl_cuarentena": [
+          0,
+          null
+        ],
+        "fact_cita": [
+          43938,
+          -247940775550913816
+        ],
+        "metricas.json": {
+          "estado": "OK",
+          "lotes": [
+            "L20260716T180000Z"
+          ],
+          "leidos": 29893,
+          "validos": 29893,
+          "rechazados": 0,
+          "rechazados_dimensiones": 0,
+          "aplicados": 29328,
+          "repetidos": 565,
+          "atrasados": 0,
+          "por_lote": {
+            "L20260716T180000Z": {
+              "leidos": 29893,
+              "validos": 29893,
+              "rechazados": 0,
+              "rechazados_dimensiones": 0,
+              "aplicados": 29328,
+              "repetidos": 565,
+              "atrasados": 0
+            }
+          },
+          "dimensiones": {
+            "dim_clinica": {
+              "filas": 4,
+              "inferidas": 0
+            },
+            "dim_profesional": {
+              "filas": 25,
+              "inferidas": 0
+            },
+            "dim_servicio": {
+              "filas": 13,
+              "inferidas": 0
+            }
+          },
+          "particiones": [
+            {
+              "particion": "anio_mes_atencion=2026-05",
+              "filas": 12934,
+              "nueva": false
+            },
+            {
+              "particion": "anio_mes_atencion=2026-06",
+              "filas": 12464,
+              "nueva": false
+            },
+            {
+              "particion": "anio_mes_atencion=2026-07",
+              "filas": 11893,
+              "nueva": false
+            },
+            {
+              "particion": "anio_mes_atencion=2026-08",
+              "filas": 6039,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2026-09",
+              "filas": 608,
+              "nueva": true
+            }
+          ]
+        }
+      }
+    },
+    {
+      "segundos": 43.45,
+      "cpu_tareas_s": 49.8,
+      "lecturas_citas": 1,
+      "cpu_lecturas_citas_s": 10.2,
+      "shuffle_mb": 21.8,
+      "etapas": 150,
+      "trabajos": 68,
+      "leidos": 29893,
+      "escenario": "incremental",
+      "variante": "una_lectura",
+      "repeticion": "calentamiento",
+      "lote": "L20260716T180000Z",
+      "huella": {
+        "dim_clinica": [
+          4,
+          5381333920149034905
+        ],
+        "dim_profesional": [
+          25,
+          6547359917277591130
+        ],
+        "dim_servicio": [
+          13,
+          2421750510636824555
+        ],
+        "etl_cuarentena": [
+          0,
+          null
+        ],
+        "fact_cita": [
+          43938,
+          -247940775550913816
+        ],
+        "metricas.json": {
+          "estado": "OK",
+          "lotes": [
+            "L20260716T180000Z"
+          ],
+          "leidos": 29893,
+          "validos": 29893,
+          "rechazados": 0,
+          "rechazados_dimensiones": 0,
+          "aplicados": 29328,
+          "repetidos": 565,
+          "atrasados": 0,
+          "por_lote": {
+            "L20260716T180000Z": {
+              "leidos": 29893,
+              "validos": 29893,
+              "rechazados": 0,
+              "rechazados_dimensiones": 0,
+              "aplicados": 29328,
+              "repetidos": 565,
+              "atrasados": 0
+            }
+          },
+          "dimensiones": {
+            "dim_clinica": {
+              "filas": 4,
+              "inferidas": 0
+            },
+            "dim_profesional": {
+              "filas": 25,
+              "inferidas": 0
+            },
+            "dim_servicio": {
+              "filas": 13,
+              "inferidas": 0
+            }
+          },
+          "particiones": [
+            {
+              "particion": "anio_mes_atencion=2026-05",
+              "filas": 12934,
+              "nueva": false
+            },
+            {
+              "particion": "anio_mes_atencion=2026-06",
+              "filas": 12464,
+              "nueva": false
+            },
+            {
+              "particion": "anio_mes_atencion=2026-07",
+              "filas": 11893,
+              "nueva": false
+            },
+            {
+              "particion": "anio_mes_atencion=2026-08",
+              "filas": 6039,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2026-09",
+              "filas": 608,
+              "nueva": true
+            }
+          ]
+        }
+      }
+    },
+    {
+      "segundos": 46.06,
+      "cpu_tareas_s": 61.3,
+      "lecturas_citas": 2,
+      "cpu_lecturas_citas_s": 15.5,
+      "shuffle_mb": 21.8,
+      "etapas": 148,
+      "trabajos": 69,
+      "leidos": 29893,
+      "escenario": "incremental",
+      "variante": "dos_lecturas",
+      "repeticion": 1,
+      "lote": "L20260716T180000Z",
+      "huella": {
+        "dim_clinica": [
+          4,
+          5381333920149034905
+        ],
+        "dim_profesional": [
+          25,
+          6547359917277591130
+        ],
+        "dim_servicio": [
+          13,
+          2421750510636824555
+        ],
+        "etl_cuarentena": [
+          0,
+          null
+        ],
+        "fact_cita": [
+          43938,
+          -247940775550913816
+        ],
+        "metricas.json": {
+          "estado": "OK",
+          "lotes": [
+            "L20260716T180000Z"
+          ],
+          "leidos": 29893,
+          "validos": 29893,
+          "rechazados": 0,
+          "rechazados_dimensiones": 0,
+          "aplicados": 29328,
+          "repetidos": 565,
+          "atrasados": 0,
+          "por_lote": {
+            "L20260716T180000Z": {
+              "leidos": 29893,
+              "validos": 29893,
+              "rechazados": 0,
+              "rechazados_dimensiones": 0,
+              "aplicados": 29328,
+              "repetidos": 565,
+              "atrasados": 0
+            }
+          },
+          "dimensiones": {
+            "dim_clinica": {
+              "filas": 4,
+              "inferidas": 0
+            },
+            "dim_profesional": {
+              "filas": 25,
+              "inferidas": 0
+            },
+            "dim_servicio": {
+              "filas": 13,
+              "inferidas": 0
+            }
+          },
+          "particiones": [
+            {
+              "particion": "anio_mes_atencion=2026-05",
+              "filas": 12934,
+              "nueva": false
+            },
+            {
+              "particion": "anio_mes_atencion=2026-06",
+              "filas": 12464,
+              "nueva": false
+            },
+            {
+              "particion": "anio_mes_atencion=2026-07",
+              "filas": 11893,
+              "nueva": false
+            },
+            {
+              "particion": "anio_mes_atencion=2026-08",
+              "filas": 6039,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2026-09",
+              "filas": 608,
+              "nueva": true
+            }
+          ]
+        }
+      }
+    },
+    {
+      "segundos": 44.01,
+      "cpu_tareas_s": 51.2,
+      "lecturas_citas": 1,
+      "cpu_lecturas_citas_s": 10.6,
+      "shuffle_mb": 21.8,
+      "etapas": 146,
+      "trabajos": 68,
+      "leidos": 29893,
+      "escenario": "incremental",
+      "variante": "una_lectura",
+      "repeticion": 1,
+      "lote": "L20260716T180000Z",
+      "huella": {
+        "dim_clinica": [
+          4,
+          5381333920149034905
+        ],
+        "dim_profesional": [
+          25,
+          6547359917277591130
+        ],
+        "dim_servicio": [
+          13,
+          2421750510636824555
+        ],
+        "etl_cuarentena": [
+          0,
+          null
+        ],
+        "fact_cita": [
+          43938,
+          -247940775550913816
+        ],
+        "metricas.json": {
+          "estado": "OK",
+          "lotes": [
+            "L20260716T180000Z"
+          ],
+          "leidos": 29893,
+          "validos": 29893,
+          "rechazados": 0,
+          "rechazados_dimensiones": 0,
+          "aplicados": 29328,
+          "repetidos": 565,
+          "atrasados": 0,
+          "por_lote": {
+            "L20260716T180000Z": {
+              "leidos": 29893,
+              "validos": 29893,
+              "rechazados": 0,
+              "rechazados_dimensiones": 0,
+              "aplicados": 29328,
+              "repetidos": 565,
+              "atrasados": 0
+            }
+          },
+          "dimensiones": {
+            "dim_clinica": {
+              "filas": 4,
+              "inferidas": 0
+            },
+            "dim_profesional": {
+              "filas": 25,
+              "inferidas": 0
+            },
+            "dim_servicio": {
+              "filas": 13,
+              "inferidas": 0
+            }
+          },
+          "particiones": [
+            {
+              "particion": "anio_mes_atencion=2026-05",
+              "filas": 12934,
+              "nueva": false
+            },
+            {
+              "particion": "anio_mes_atencion=2026-06",
+              "filas": 12464,
+              "nueva": false
+            },
+            {
+              "particion": "anio_mes_atencion=2026-07",
+              "filas": 11893,
+              "nueva": false
+            },
+            {
+              "particion": "anio_mes_atencion=2026-08",
+              "filas": 6039,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2026-09",
+              "filas": 608,
+              "nueva": true
+            }
+          ]
+        }
+      }
+    },
+    {
+      "segundos": 43.43,
+      "cpu_tareas_s": 50.2,
+      "lecturas_citas": 1,
+      "cpu_lecturas_citas_s": 10.5,
+      "shuffle_mb": 21.8,
+      "etapas": 146,
+      "trabajos": 68,
+      "leidos": 29893,
+      "escenario": "incremental",
+      "variante": "una_lectura",
+      "repeticion": 2,
+      "lote": "L20260716T180000Z",
+      "huella": {
+        "dim_clinica": [
+          4,
+          5381333920149034905
+        ],
+        "dim_profesional": [
+          25,
+          6547359917277591130
+        ],
+        "dim_servicio": [
+          13,
+          2421750510636824555
+        ],
+        "etl_cuarentena": [
+          0,
+          null
+        ],
+        "fact_cita": [
+          43938,
+          -247940775550913816
+        ],
+        "metricas.json": {
+          "estado": "OK",
+          "lotes": [
+            "L20260716T180000Z"
+          ],
+          "leidos": 29893,
+          "validos": 29893,
+          "rechazados": 0,
+          "rechazados_dimensiones": 0,
+          "aplicados": 29328,
+          "repetidos": 565,
+          "atrasados": 0,
+          "por_lote": {
+            "L20260716T180000Z": {
+              "leidos": 29893,
+              "validos": 29893,
+              "rechazados": 0,
+              "rechazados_dimensiones": 0,
+              "aplicados": 29328,
+              "repetidos": 565,
+              "atrasados": 0
+            }
+          },
+          "dimensiones": {
+            "dim_clinica": {
+              "filas": 4,
+              "inferidas": 0
+            },
+            "dim_profesional": {
+              "filas": 25,
+              "inferidas": 0
+            },
+            "dim_servicio": {
+              "filas": 13,
+              "inferidas": 0
+            }
+          },
+          "particiones": [
+            {
+              "particion": "anio_mes_atencion=2026-05",
+              "filas": 12934,
+              "nueva": false
+            },
+            {
+              "particion": "anio_mes_atencion=2026-06",
+              "filas": 12464,
+              "nueva": false
+            },
+            {
+              "particion": "anio_mes_atencion=2026-07",
+              "filas": 11893,
+              "nueva": false
+            },
+            {
+              "particion": "anio_mes_atencion=2026-08",
+              "filas": 6039,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2026-09",
+              "filas": 608,
+              "nueva": true
+            }
+          ]
+        }
+      }
+    },
+    {
+      "segundos": 43.86,
+      "cpu_tareas_s": 56.2,
+      "lecturas_citas": 2,
+      "cpu_lecturas_citas_s": 14.7,
+      "shuffle_mb": 21.8,
+      "etapas": 146,
+      "trabajos": 69,
+      "leidos": 29893,
+      "escenario": "incremental",
+      "variante": "dos_lecturas",
+      "repeticion": 2,
+      "lote": "L20260716T180000Z",
+      "huella": {
+        "dim_clinica": [
+          4,
+          5381333920149034905
+        ],
+        "dim_profesional": [
+          25,
+          6547359917277591130
+        ],
+        "dim_servicio": [
+          13,
+          2421750510636824555
+        ],
+        "etl_cuarentena": [
+          0,
+          null
+        ],
+        "fact_cita": [
+          43938,
+          -247940775550913816
+        ],
+        "metricas.json": {
+          "estado": "OK",
+          "lotes": [
+            "L20260716T180000Z"
+          ],
+          "leidos": 29893,
+          "validos": 29893,
+          "rechazados": 0,
+          "rechazados_dimensiones": 0,
+          "aplicados": 29328,
+          "repetidos": 565,
+          "atrasados": 0,
+          "por_lote": {
+            "L20260716T180000Z": {
+              "leidos": 29893,
+              "validos": 29893,
+              "rechazados": 0,
+              "rechazados_dimensiones": 0,
+              "aplicados": 29328,
+              "repetidos": 565,
+              "atrasados": 0
+            }
+          },
+          "dimensiones": {
+            "dim_clinica": {
+              "filas": 4,
+              "inferidas": 0
+            },
+            "dim_profesional": {
+              "filas": 25,
+              "inferidas": 0
+            },
+            "dim_servicio": {
+              "filas": 13,
+              "inferidas": 0
+            }
+          },
+          "particiones": [
+            {
+              "particion": "anio_mes_atencion=2026-05",
+              "filas": 12934,
+              "nueva": false
+            },
+            {
+              "particion": "anio_mes_atencion=2026-06",
+              "filas": 12464,
+              "nueva": false
+            },
+            {
+              "particion": "anio_mes_atencion=2026-07",
+              "filas": 11893,
+              "nueva": false
+            },
+            {
+              "particion": "anio_mes_atencion=2026-08",
+              "filas": 6039,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2026-09",
+              "filas": 608,
+              "nueva": true
+            }
+          ]
+        }
+      }
+    },
+    {
+      "segundos": 45.27,
+      "cpu_tareas_s": 59.3,
+      "lecturas_citas": 2,
+      "cpu_lecturas_citas_s": 16.4,
+      "shuffle_mb": 21.8,
+      "etapas": 146,
+      "trabajos": 69,
+      "leidos": 29893,
+      "escenario": "incremental",
+      "variante": "dos_lecturas",
+      "repeticion": 3,
+      "lote": "L20260716T180000Z",
+      "huella": {
+        "dim_clinica": [
+          4,
+          5381333920149034905
+        ],
+        "dim_profesional": [
+          25,
+          6547359917277591130
+        ],
+        "dim_servicio": [
+          13,
+          2421750510636824555
+        ],
+        "etl_cuarentena": [
+          0,
+          null
+        ],
+        "fact_cita": [
+          43938,
+          -247940775550913816
+        ],
+        "metricas.json": {
+          "estado": "OK",
+          "lotes": [
+            "L20260716T180000Z"
+          ],
+          "leidos": 29893,
+          "validos": 29893,
+          "rechazados": 0,
+          "rechazados_dimensiones": 0,
+          "aplicados": 29328,
+          "repetidos": 565,
+          "atrasados": 0,
+          "por_lote": {
+            "L20260716T180000Z": {
+              "leidos": 29893,
+              "validos": 29893,
+              "rechazados": 0,
+              "rechazados_dimensiones": 0,
+              "aplicados": 29328,
+              "repetidos": 565,
+              "atrasados": 0
+            }
+          },
+          "dimensiones": {
+            "dim_clinica": {
+              "filas": 4,
+              "inferidas": 0
+            },
+            "dim_profesional": {
+              "filas": 25,
+              "inferidas": 0
+            },
+            "dim_servicio": {
+              "filas": 13,
+              "inferidas": 0
+            }
+          },
+          "particiones": [
+            {
+              "particion": "anio_mes_atencion=2026-05",
+              "filas": 12934,
+              "nueva": false
+            },
+            {
+              "particion": "anio_mes_atencion=2026-06",
+              "filas": 12464,
+              "nueva": false
+            },
+            {
+              "particion": "anio_mes_atencion=2026-07",
+              "filas": 11893,
+              "nueva": false
+            },
+            {
+              "particion": "anio_mes_atencion=2026-08",
+              "filas": 6039,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2026-09",
+              "filas": 608,
+              "nueva": true
+            }
+          ]
+        }
+      }
+    },
+    {
+      "segundos": 43.73,
+      "cpu_tareas_s": 51.1,
+      "lecturas_citas": 1,
+      "cpu_lecturas_citas_s": 10.5,
+      "shuffle_mb": 21.8,
+      "etapas": 148,
+      "trabajos": 68,
+      "leidos": 29893,
+      "escenario": "incremental",
+      "variante": "una_lectura",
+      "repeticion": 3,
+      "lote": "L20260716T180000Z",
+      "huella": {
+        "dim_clinica": [
+          4,
+          5381333920149034905
+        ],
+        "dim_profesional": [
+          25,
+          6547359917277591130
+        ],
+        "dim_servicio": [
+          13,
+          2421750510636824555
+        ],
+        "etl_cuarentena": [
+          0,
+          null
+        ],
+        "fact_cita": [
+          43938,
+          -247940775550913816
+        ],
+        "metricas.json": {
+          "estado": "OK",
+          "lotes": [
+            "L20260716T180000Z"
+          ],
+          "leidos": 29893,
+          "validos": 29893,
+          "rechazados": 0,
+          "rechazados_dimensiones": 0,
+          "aplicados": 29328,
+          "repetidos": 565,
+          "atrasados": 0,
+          "por_lote": {
+            "L20260716T180000Z": {
+              "leidos": 29893,
+              "validos": 29893,
+              "rechazados": 0,
+              "rechazados_dimensiones": 0,
+              "aplicados": 29328,
+              "repetidos": 565,
+              "atrasados": 0
+            }
+          },
+          "dimensiones": {
+            "dim_clinica": {
+              "filas": 4,
+              "inferidas": 0
+            },
+            "dim_profesional": {
+              "filas": 25,
+              "inferidas": 0
+            },
+            "dim_servicio": {
+              "filas": 13,
+              "inferidas": 0
+            }
+          },
+          "particiones": [
+            {
+              "particion": "anio_mes_atencion=2026-05",
+              "filas": 12934,
+              "nueva": false
+            },
+            {
+              "particion": "anio_mes_atencion=2026-06",
+              "filas": 12464,
+              "nueva": false
+            },
+            {
+              "particion": "anio_mes_atencion=2026-07",
+              "filas": 11893,
+              "nueva": false
+            },
+            {
+              "particion": "anio_mes_atencion=2026-08",
+              "filas": 6039,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2026-09",
+              "filas": 608,
+              "nueva": true
+            }
+          ]
+        }
+      }
+    },
+    {
+      "segundos": 43.0,
+      "cpu_tareas_s": 49.5,
+      "lecturas_citas": 1,
+      "cpu_lecturas_citas_s": 11.4,
+      "shuffle_mb": 21.8,
+      "etapas": 148,
+      "trabajos": 68,
+      "leidos": 29893,
+      "escenario": "incremental",
+      "variante": "una_lectura",
+      "repeticion": 4,
+      "lote": "L20260716T180000Z",
+      "huella": {
+        "dim_clinica": [
+          4,
+          5381333920149034905
+        ],
+        "dim_profesional": [
+          25,
+          6547359917277591130
+        ],
+        "dim_servicio": [
+          13,
+          2421750510636824555
+        ],
+        "etl_cuarentena": [
+          0,
+          null
+        ],
+        "fact_cita": [
+          43938,
+          -247940775550913816
+        ],
+        "metricas.json": {
+          "estado": "OK",
+          "lotes": [
+            "L20260716T180000Z"
+          ],
+          "leidos": 29893,
+          "validos": 29893,
+          "rechazados": 0,
+          "rechazados_dimensiones": 0,
+          "aplicados": 29328,
+          "repetidos": 565,
+          "atrasados": 0,
+          "por_lote": {
+            "L20260716T180000Z": {
+              "leidos": 29893,
+              "validos": 29893,
+              "rechazados": 0,
+              "rechazados_dimensiones": 0,
+              "aplicados": 29328,
+              "repetidos": 565,
+              "atrasados": 0
+            }
+          },
+          "dimensiones": {
+            "dim_clinica": {
+              "filas": 4,
+              "inferidas": 0
+            },
+            "dim_profesional": {
+              "filas": 25,
+              "inferidas": 0
+            },
+            "dim_servicio": {
+              "filas": 13,
+              "inferidas": 0
+            }
+          },
+          "particiones": [
+            {
+              "particion": "anio_mes_atencion=2026-05",
+              "filas": 12934,
+              "nueva": false
+            },
+            {
+              "particion": "anio_mes_atencion=2026-06",
+              "filas": 12464,
+              "nueva": false
+            },
+            {
+              "particion": "anio_mes_atencion=2026-07",
+              "filas": 11893,
+              "nueva": false
+            },
+            {
+              "particion": "anio_mes_atencion=2026-08",
+              "filas": 6039,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2026-09",
+              "filas": 608,
+              "nueva": true
+            }
+          ]
+        }
+      }
+    },
+    {
+      "segundos": 45.21,
+      "cpu_tareas_s": 60.3,
+      "lecturas_citas": 2,
+      "cpu_lecturas_citas_s": 16.4,
+      "shuffle_mb": 21.8,
+      "etapas": 146,
+      "trabajos": 69,
+      "leidos": 29893,
+      "escenario": "incremental",
+      "variante": "dos_lecturas",
+      "repeticion": 4,
+      "lote": "L20260716T180000Z",
+      "huella": {
+        "dim_clinica": [
+          4,
+          5381333920149034905
+        ],
+        "dim_profesional": [
+          25,
+          6547359917277591130
+        ],
+        "dim_servicio": [
+          13,
+          2421750510636824555
+        ],
+        "etl_cuarentena": [
+          0,
+          null
+        ],
+        "fact_cita": [
+          43938,
+          -247940775550913816
+        ],
+        "metricas.json": {
+          "estado": "OK",
+          "lotes": [
+            "L20260716T180000Z"
+          ],
+          "leidos": 29893,
+          "validos": 29893,
+          "rechazados": 0,
+          "rechazados_dimensiones": 0,
+          "aplicados": 29328,
+          "repetidos": 565,
+          "atrasados": 0,
+          "por_lote": {
+            "L20260716T180000Z": {
+              "leidos": 29893,
+              "validos": 29893,
+              "rechazados": 0,
+              "rechazados_dimensiones": 0,
+              "aplicados": 29328,
+              "repetidos": 565,
+              "atrasados": 0
+            }
+          },
+          "dimensiones": {
+            "dim_clinica": {
+              "filas": 4,
+              "inferidas": 0
+            },
+            "dim_profesional": {
+              "filas": 25,
+              "inferidas": 0
+            },
+            "dim_servicio": {
+              "filas": 13,
+              "inferidas": 0
+            }
+          },
+          "particiones": [
+            {
+              "particion": "anio_mes_atencion=2026-05",
+              "filas": 12934,
+              "nueva": false
+            },
+            {
+              "particion": "anio_mes_atencion=2026-06",
+              "filas": 12464,
+              "nueva": false
+            },
+            {
+              "particion": "anio_mes_atencion=2026-07",
+              "filas": 11893,
+              "nueva": false
+            },
+            {
+              "particion": "anio_mes_atencion=2026-08",
+              "filas": 6039,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2026-09",
+              "filas": 608,
+              "nueva": true
+            }
+          ]
+        }
+      }
+    },
+    {
+      "segundos": 45.19,
+      "cpu_tareas_s": 60.1,
+      "lecturas_citas": 2,
+      "cpu_lecturas_citas_s": 15.6,
+      "shuffle_mb": 21.8,
+      "etapas": 144,
+      "trabajos": 69,
+      "leidos": 29893,
+      "escenario": "incremental",
+      "variante": "dos_lecturas",
+      "repeticion": 5,
+      "lote": "L20260716T180000Z",
+      "huella": {
+        "dim_clinica": [
+          4,
+          5381333920149034905
+        ],
+        "dim_profesional": [
+          25,
+          6547359917277591130
+        ],
+        "dim_servicio": [
+          13,
+          2421750510636824555
+        ],
+        "etl_cuarentena": [
+          0,
+          null
+        ],
+        "fact_cita": [
+          43938,
+          -247940775550913816
+        ],
+        "metricas.json": {
+          "estado": "OK",
+          "lotes": [
+            "L20260716T180000Z"
+          ],
+          "leidos": 29893,
+          "validos": 29893,
+          "rechazados": 0,
+          "rechazados_dimensiones": 0,
+          "aplicados": 29328,
+          "repetidos": 565,
+          "atrasados": 0,
+          "por_lote": {
+            "L20260716T180000Z": {
+              "leidos": 29893,
+              "validos": 29893,
+              "rechazados": 0,
+              "rechazados_dimensiones": 0,
+              "aplicados": 29328,
+              "repetidos": 565,
+              "atrasados": 0
+            }
+          },
+          "dimensiones": {
+            "dim_clinica": {
+              "filas": 4,
+              "inferidas": 0
+            },
+            "dim_profesional": {
+              "filas": 25,
+              "inferidas": 0
+            },
+            "dim_servicio": {
+              "filas": 13,
+              "inferidas": 0
+            }
+          },
+          "particiones": [
+            {
+              "particion": "anio_mes_atencion=2026-05",
+              "filas": 12934,
+              "nueva": false
+            },
+            {
+              "particion": "anio_mes_atencion=2026-06",
+              "filas": 12464,
+              "nueva": false
+            },
+            {
+              "particion": "anio_mes_atencion=2026-07",
+              "filas": 11893,
+              "nueva": false
+            },
+            {
+              "particion": "anio_mes_atencion=2026-08",
+              "filas": 6039,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2026-09",
+              "filas": 608,
+              "nueva": true
+            }
+          ]
+        }
+      }
+    },
+    {
+      "segundos": 44.03,
+      "cpu_tareas_s": 51.4,
+      "lecturas_citas": 1,
+      "cpu_lecturas_citas_s": 10.6,
+      "shuffle_mb": 21.8,
+      "etapas": 148,
+      "trabajos": 68,
+      "leidos": 29893,
+      "escenario": "incremental",
+      "variante": "una_lectura",
+      "repeticion": 5,
+      "lote": "L20260716T180000Z",
+      "huella": {
+        "dim_clinica": [
+          4,
+          5381333920149034905
+        ],
+        "dim_profesional": [
+          25,
+          6547359917277591130
+        ],
+        "dim_servicio": [
+          13,
+          2421750510636824555
+        ],
+        "etl_cuarentena": [
+          0,
+          null
+        ],
+        "fact_cita": [
+          43938,
+          -247940775550913816
+        ],
+        "metricas.json": {
+          "estado": "OK",
+          "lotes": [
+            "L20260716T180000Z"
+          ],
+          "leidos": 29893,
+          "validos": 29893,
+          "rechazados": 0,
+          "rechazados_dimensiones": 0,
+          "aplicados": 29328,
+          "repetidos": 565,
+          "atrasados": 0,
+          "por_lote": {
+            "L20260716T180000Z": {
+              "leidos": 29893,
+              "validos": 29893,
+              "rechazados": 0,
+              "rechazados_dimensiones": 0,
+              "aplicados": 29328,
+              "repetidos": 565,
+              "atrasados": 0
+            }
+          },
+          "dimensiones": {
+            "dim_clinica": {
+              "filas": 4,
+              "inferidas": 0
+            },
+            "dim_profesional": {
+              "filas": 25,
+              "inferidas": 0
+            },
+            "dim_servicio": {
+              "filas": 13,
+              "inferidas": 0
+            }
+          },
+          "particiones": [
+            {
+              "particion": "anio_mes_atencion=2026-05",
+              "filas": 12934,
+              "nueva": false
+            },
+            {
+              "particion": "anio_mes_atencion=2026-06",
+              "filas": 12464,
+              "nueva": false
+            },
+            {
+              "particion": "anio_mes_atencion=2026-07",
+              "filas": 11893,
+              "nueva": false
+            },
+            {
+              "particion": "anio_mes_atencion=2026-08",
+              "filas": 6039,
+              "nueva": true
+            },
+            {
+              "particion": "anio_mes_atencion=2026-09",
+              "filas": 608,
+              "nueva": true
+            }
+          ]
+        }
+      }
+    }
+  ]
+}
