@@ -192,6 +192,26 @@ La carga inicial es el primer lote con el mismo mecanismo: sin `desde`, con `tip
 - La pausa de escrituras es la misma que en los incrementales. Si la carga inicial es grande, la pausa dura lo que tarde
   la consulta; se puede detener la API durante la carga inicial si se prefiere, pero no es necesario.
 
+### La carga histórica de este repositorio
+
+| | |
+|---|---|
+| Lote | `L20261201T191454Z`, `tipo = "INICIAL"`, extraído por el DAG el 2026-12-01 |
+| **Corte** | **`2026-12-01T19:14:54.486324Z`**: el primer incremental empieza aquí (`actualizada_en >= corte`) |
+| Contenido | 1998 citas (todas con `version = 1`), 3 clínicas, 11 profesionales, 16 servicios |
+| Aplicada al warehouse | 2026-12-04, con el DAG (`extraer = false`, `lotes = ["L20261201T191454Z"]`), en 6,5 min |
+| Resultado | 1998 leídas, 1998 válidas, 0 en cuarentena, 1998 aplicadas, 0 miembros inferidos; particiones `2026-10` y `2026-11`. `etl_lote` la registra como `APLICADO` con el `dag_run_id` de la ejecución |
+
+Se comprobó después de aplicarla:
+- Una sesión nueva del Thrift Server cuenta 1998 filas y 1998 `cita_id` distintos en `fact_cita`.
+- En Superset, `admin` ve las 3 clínicas (612 + 468 + 918 = 1998). `san-rafael-admin` y `los-robles-admin` ven solo la
+  suya, y `norte-admin`, que es del conjunto de control, no ve nada.
+- La última carga que muestra el dashboard es este lote.
+
+Antes de aplicarla, el warehouse de la pila principal tenía el conjunto de control, cargado para armar el dashboard.
+Se borró con `DROP DATABASE medicitas_dw CASCADE`, que también borra los Parquet, y las tablas se volvieron a crear
+vacías con `python -m etl registrar`. Los lotes crudos y el punto de control no se tocaron.
+
 ## 7. Casos que las pruebas deben cubrir (CA4)
 
 | Caso | Resultado esperado |
