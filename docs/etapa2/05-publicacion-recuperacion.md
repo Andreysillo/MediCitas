@@ -203,7 +203,20 @@ justo después de mover la entrada número `n` del diario (paso 6). Solo existe 
 | `test_la_validacion_detecta_cada_regla`, `test_no_se_publica_*` | Cada regla del contrato 2; sin validar no se publica |
 | `test_comandos`, `test_sin_nada_que_hacer_*` | La interfaz del DAG |
 
-**Con la pila real** (metastore y Thrift Server), en `airflow-scheduler` y con los lotes de control en la zona cruda:
+**De punta a punta**, con el metastore, el Thrift Server y Superset: [test_recuperacion.py](../../analitica/e2e/test_recuperacion.py)
+(CA4, en `pruebas-e2e`). Sobre los lotes de control publica un lote con una cita nueva en noviembre, en diciembre y en
+enero (partición nueva), y lo interrumpe tres veces:
+
+| Interrupción | Mientras tanto | Después |
+|---|---|---|
+| `transformar` muerto con SIGKILL a mitad del staging | Nada visible cambió | El reintento empieza de cero: cada partición preparada tiene lo que ya tenía más su cita nueva |
+| `publicar` falla tras la entrada 1 (noviembre reemplazado, diciembre no) | Las cuatro consultas Spark SQL y los gráficos de Superset dan cero filas; la última carga dice "En actualizacion" | `recuperar`: Spark SQL y Superset responden exactamente lo mismo que antes, con las mismas particiones en el metastore |
+| `publicar` falla tras la entrada 3 (enero, `nueva`, ya visible) | Ídem | Ídem; enero desaparece |
+
+Al final el reintento de `publicar`, sin repetir `transformar` ni `validar`, publica el lote una vez: ninguna cita de
+antes desaparece y las tres nuevas aparecen una sola vez.
+
+**A mano, con la pila real**, en `airflow-scheduler` y con los lotes de control en la zona cruda:
 
 ```bash
 python -m etl transformar --lotes L20261125T000000Z     # y validar, publicar

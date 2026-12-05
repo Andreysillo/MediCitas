@@ -317,6 +317,10 @@ vacío, que se borra al terminar.
   (con el token de Keycloak de `san-rafael-recepcion`) y registra el desenlace de una cita de hoy que ya pasó. Entre un
   paso y otro corre el DAG extrayendo del OLTP, y comprueba que el hecho tiene la misma cita que respondió la API. La
   prueba del desenlace se salta si se corre antes de que abran las clínicas (7:00 en Costa Rica).
+- [test_recuperacion.py](analitica/e2e/test_recuperacion.py) cubre CA4 en el ETL. Mata `transformar` a mitad del staging
+  y hace fallar `publicar` a mitad del intercambio. Comprueba que Spark SQL y Superset no devuelven nada mientras tanto,
+  que `recuperar` deja todo como estaba y que el reintento publica el lote una sola vez. La extracción interrumpida la
+  cubren las pruebas del extractor.
 - [test_reinicio.py](analitica/e2e/test_reinicio.py) cubre CA1. Con los datos cargados guarda una foto de lo que responden
   Spark SQL y Superset. Después el script reinicia el Metastore, el Thrift Server y Superset, y la segunda fase compara la
   foto con sesiones nuevas. Solo corre con la suite completa, sin argumentos para pytest.
