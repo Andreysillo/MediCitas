@@ -1,6 +1,6 @@
 # MediCitas, Etapa 1: diseño de seguridad (tenancy, identidad, roles de BD y bitácora)
 
-Complementa [diseno-modelo-logico.md](diseno-modelo-logico.md), que cubre el modelo de datos, la 3FN, el diagrama
+Complementa [diseno-datos.md](diseno-datos.md), que cubre el modelo de datos, la 3FN, el diagrama
 entidad-relación y el nivel de aislamiento transaccional. Aquí está lo demás del enunciado: la **comparación de estrategias de
 multi-tenancy**, cómo se **asocia cada identidad con su clínica**, los **roles de base de datos** y la **bitácora**, cada uno
 con sus alternativas, lo que se ganó y lo que se sacrificó.
@@ -49,7 +49,7 @@ Por qué esta y no las otras:
   claves foráneas compuestas sí. Además, RLS depende de que cada solicitud fije correctamente un valor de sesión sobre un pool de
   conexiones compartido: si una conexión vuelve al pool con el valor de otra clínica, la fuga es silenciosa.
 - **Lo que se sacrificó:** `clinica_id` repetido en las tablas hijas (una desnormalización deliberada, ver sección 5.1 del
-  [documento del modelo](diseno-modelo-logico.md)), una restricción única extra `(clinica_id, id)` en las tablas referenciadas,
+  [diseño de datos](diseno-datos.md#51-clinica_id-repetido-en-las-tablas-hijas)), una restricción única extra `(clinica_id, id)` en las tablas referenciadas,
   y que **el filtro de lectura sigue dependiendo del código**.
 
 ### 1.3 Cómo se sostiene I5: tres capas

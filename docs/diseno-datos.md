@@ -7,7 +7,7 @@ alternativas se consideraron, qué se ganó y qué se sacrificó.
 
 La comparación de estrategias de multi-tenancy, la identidad delegada en Keycloak y los roles de base de datos se documentan
 aparte, en [diseno-seguridad.md](diseno-seguridad.md). Aquí solo aparece lo que esas decisiones imponen al esquema. Este
-documento amplía y pone al día las secciones 1 a 9 del borrador [diseno-modelo-logico.md](diseno-modelo-logico.md) con lo que finalmente se construyó (migraciones 001 a 011).
+documento refleja lo que finalmente se construyó (migraciones 001 a 011).
 
 Las afirmaciones de este documento remiten a su prueba o a su medición. Los comandos para repetirlas están en
 [db/README.md](../db/README.md) y [servicios/agenda/README.md](../servicios/agenda/README.md).
@@ -420,6 +420,14 @@ desnormalización: el valor no determina ningún otro atributo, así que no hay 
 porque los valores son fijos, los usa la lógica (un estado nuevo exige cambiar código de todas formas) y un CHECK impide valores
 inválidos igual que una clave foránea, sin una unión extra en cada consulta. `rol` sí es tabla porque su id participa en un
 CHECK y se comparte con Keycloak.
+
+### Cambios respecto al modelo conceptual
+
+1. Se agrega `especialidad` como tabla propia de cada clínica, y `profesional.especialidad_id` y `servicio.especialidad_id`
+   pasan a ser claves foráneas compuestas con `clinica_id`.
+2. Las relaciones del conceptual se materializan como claves foráneas, la mayoría compuestas con `clinica_id`.
+3. `profesional_servicio` toma como clave primaria las tres columnas `(clinica_id, profesional_id, servicio_id)`.
+4. `registro_auditoria` guarda `accion` y `recurso` como textos con CHECK, no como tablas catálogo.
 
 ## 5. Desnormalizaciones deliberadas
 

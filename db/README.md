@@ -1,6 +1,6 @@
 # Base de datos
 
-PostgreSQL 16. El esquema sigue [docs/diseno-modelo-logico.md](../docs/diseno-modelo-logico.md).
+PostgreSQL 16. El esquema sigue [docs/diseno-datos.md](../docs/diseno-datos.md).
 
 ```
 db/
