@@ -1,8 +1,58 @@
 # Contrato 2: tablas del warehouse (E2-7, E2-8)
 
-Es lo que **produce el ETL de Spark** y **consumen Spark SQL y Superset**. El modelo y su justificación están en el
-tablero de Miro ("MediCitas: modelo dimensional (Etapa 2)"); aquí está su forma física: nombres, tipos, particiones y
-rutas. Un cambio aquí se acuerda entre ambos, porque rompe consultas, datasets y gráficos.
+Es lo que **produce el ETL de Spark** y **consumen Spark SQL y Superset**: el modelo dimensional y su forma física
+(nombres, tipos, particiones y rutas). Un cambio aquí se acuerda entre ambos, porque rompe consultas, datasets y
+gráficos.
+
+**El modelo: una estrella con un hecho por cita.**
+
+```mermaid
+erDiagram
+    dim_clinica ||--o{ fact_cita : "clinica_key"
+    dim_profesional ||--o{ fact_cita : "profesional_key"
+    dim_servicio ||--o{ fact_cita : "servicio_key"
+    dim_fecha ||--o{ fact_cita : "creación"
+    dim_fecha ||--o{ fact_cita : "atención programada"
+    dim_fecha ||--o{ fact_cita : "cierre"
+    fact_cita {
+        string clinica_id PK "con cita_id: una fila por cita"
+        string cita_id PK
+        string estado "degenerada, más una bandera 0/1 por estado"
+        double anticipacion_horas "medida del indicador d)"
+        int version_aplicada "impide retrocesos"
+        string anio_mes_atencion "partición, hora local"
+    }
+    dim_clinica {
+        int clinica_key PK
+        string clinica_id "clave de negocio"
+        string zona_horaria
+    }
+    dim_profesional {
+        int profesional_key PK
+        string profesional_id "clave de negocio"
+        string especialidad
+        boolean es_inferido
+    }
+    dim_servicio {
+        int servicio_key PK
+        string servicio_id "clave de negocio"
+        int duracion_minutos
+        boolean es_inferido
+    }
+    dim_fecha {
+        int fecha_key PK "aaaammdd; -1 = no aplica"
+        date fecha
+        string anio_mes
+    }
+```
+
+- **Granularidad:** una fila por cita, `(clinica_id, cita_id)`, como snapshot acumulativo de su ciclo de vida. Una
+  versión nueva actualiza la fila, nunca agrega otra: así se distingue la cita de las versiones que la modifican (E2-7).
+- **`dim_fecha` con tres roles** (creación, atención programada y cierre), en la hora local de la clínica.
+- **Sin dimensión de paciente:** ningún indicador la necesita, y E2-10 prohíbe copiar datos de pacientes.
+- **Dimensiones SCD tipo 1** con claves sustitutas estables (sección 2). Lo que se pierde al sobrescribir está en
+  [07](07-transformacion.md), sección 8.
+- Las columnas completas de cada tabla, con su descripción, están en las secciones 2 a 4.
 
 ## 1. Catálogo y rutas
 
@@ -110,18 +160,16 @@ CREATE TABLE IF NOT EXISTS medicitas_dw.dim_servicio (
 ) USING PARQUET LOCATION '/data/warehouse/medicitas_dw.db/dim_servicio';
 ```
 
-- `dim_fecha` se genera una vez para un rango fijo (por ejemplo 2024-01-01 a 2028-12-31), no a partir de los lotes. Si
-  una cita cae fuera del rango, va a cuarentena con motivo `fecha_fuera_de_rango`.
+- `dim_fecha` se genera una vez para un rango fijo, de 2024-01-01 a 2028-12-31 (`esquemas.FECHA_MIN` y
+  `FECHA_MAX`), no a partir de los lotes. Si una cita cae fuera del rango, va a cuarentena con motivo
+  `fecha_fuera_de_rango`.
 - **Miembro inferido:** si una cita referencia un profesional o un servicio que no está en la dimensión ni en la
   instantánea del lote, el ETL crea su fila con la clave de negocio, `nombre = 'Pendiente'`, el resto de atributos en
   `'Pendiente'` o `null` y `es_inferido = true`. Cuando la instantánea lo trae, se sobrescribe con la misma clave
   sustituta y `es_inferido = false`.
-- **Clínica desconocida: cuarentena, no miembro inferido.** Sin la zona horaria de la clínica no se puede calcular la
-  fecha local ni la partición, y si la cita se ubicara con una zona supuesta, al llegar la clínica real tendría que
-  cambiar de partición. Esas citas van a `etl_cuarentena` con motivo `zona_horaria_desconocida`
-  ([07-transformacion.md](07-transformacion.md), sección 5). En el flujo real no ocurre: el extractor lee las
-  dimensiones después de las citas ([02](02-estrategia-corte.md), sección 3). `dim_clinica.es_inferido` existe por
-  simetría y siempre es `false`.
+- **Clínica desconocida: cuarentena, no miembro inferido**, porque sin su zona horaria no hay fecha local ni partición
+  (motivo `zona_horaria_desconocida`; el porqué en [07](07-transformacion.md), sección 5). `dim_clinica.es_inferido`
+  existe por simetría y siempre es `false`.
 
 ## 3. Hecho
 

@@ -124,7 +124,7 @@ zonas distintas, todas sus citas usan la del lote más reciente.
 inferido. Para profesionales y servicios se mantiene, pero una clínica sin zona horaria no permite calcular ni la fecha
 local ni la partición, y usar una zona por defecto ubicaría mal las citas de otras zonas sin avisar. Por eso esas citas
 van a cuarentena con `zona_horaria_desconocida`. En la práctica no debería ocurrir: el extractor lee las clínicas
-después de las citas, en la misma pausa, y el OLTP tiene la llave foránea. Acordado con Persona A (decisión 1) y
+después de las citas, en la misma pausa, y el OLTP tiene la llave foránea. Acordado entre los dos integrantes y
 reflejado en el contrato 2.
 
 ## 6. Deduplicación por versión entre ejecuciones
@@ -137,7 +137,7 @@ deduplicación tiene dos pasos, en la misma consulta de Spark:
    estado confirmado, así que el desempate solo hace el resultado determinista. Para copias que el OLTP nunca
    produciría (misma versión y mismo lote, contenido distinto) se sigue ordenando por `actualizada_en` y luego por
    **todas las demás columnas**: solo empatan dos filas idénticas, y la ganadora no depende del orden en que Spark leyó
-   los archivos (decisión 5; prueba `test_misma_version_con_contenido_distinto_*`).
+   los archivos (prueba `test_misma_version_con_contenido_distinto_*`).
 2. **Contra el warehouse:** la ganadora solo cambia el hecho si su versión es **mayor** que la `version_aplicada` que
    `fact_cita` ya tiene publicada. Esto es lo que hace que la deduplicación funcione entre ejecuciones y no solo dentro
    de un DataFrame.
@@ -198,7 +198,7 @@ candidatos = instantánea vigente de los lotes (la del lote más reciente)  ∪ 
 **Por qué cada dimensión guarda `lote_id`.** Reprocesar un periodo viejo (`desde`/`hasta`, 06-dag.md) vuelve a leer
 instantáneas viejas. Sin saber qué instantánea fijó los atributos publicados, SCD 1 los sobrescribiría con los antiguos.
 Por eso un candidato solo reemplaza los atributos si su `lote_id` es mayor o igual que el de la fila publicada; los
-nombres de lote ordenan por corte, así que se comparan como texto. **Esta columna es nueva en el contrato 2** (sección 2).
+nombres de lote ordenan por corte, así que se comparan como texto. La columna está en el contrato 2 (sección 2).
 
 **Política de dimensiones faltantes.**
 
@@ -359,6 +359,6 @@ los valores calculados a mano en [04-conjunto-control.md](04-conjunto-control.md
 
 Entre ejecuciones, las pruebas usan `publicar_simulado` (conftest.py), que reemplaza cada partición preparada del
 hecho (o la retira si quedó vacía) y copia la cuarentena y las dimensiones del staging. No es atómico ni tiene diario
-ni respaldo: eso lo aporta la publicación real, que tendrá sus propias pruebas (CA4). Las pruebas del ETL tardan unos
-14 minutos y medio: cada `transformar` lanza alrededor de quince trabajos pequeños de Spark, y las pruebas encadenan
-varios.
+ni respaldo: eso lo aporta la publicación real, con sus propias pruebas (CA4,
+[05](05-publicacion-recuperacion.md), sección 7). Las pruebas del ETL tardan unos 14 minutos y medio: cada
+`transformar` lanza alrededor de quince trabajos pequeños de Spark, y las pruebas encadenan varios.

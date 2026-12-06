@@ -114,7 +114,7 @@ CROSS JOIN (SELECT 1 AS capa FROM medicitas_dw.etl_ultima_carga
 **Caché de Superset.** Durante la publicación, lo que esté en caché es el resultado completo **anterior**, no un
 resultado parcial. Al terminar la publicación, el DAG invalida la caché de los datasets (API de Superset) para que la
 siguiente consulta lea la carga nueva. Además, los gráficos tienen un `cache_timeout` corto como red de seguridad.
-Ambas cosas se documentan en el README del dashboard.
+Ambas cosas están en [10-superset.md](10-superset.md), sección 5.
 
 ## 5. Publicación paso a paso
 

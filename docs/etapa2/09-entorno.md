@@ -9,14 +9,18 @@ docker compose up --build -d
 
 ## 1. Las piezas
 
-```
-                    registra tablas y particiones                    consulta en Spark SQL
-  ETL (Spark, dentro  ─────────────────────────►  Hive Metastore  ◄─────────────────────  Spark Thrift Server
-  de airflow-scheduler)                           (catálogo en                            (protocolo HiveServer2)
-        │                                          db-analitica)                                  ▲
-        │ escribe Parquet                                                                         │ pyhive
-        ▼                                                                                         │
-  /data/warehouse  (volumen datos_analitica, el mismo en los tres) ◄──── lee Parquet ─────────  Superset
+```mermaid
+flowchart LR
+    ETL["ETL (Spark, dentro de airflow-scheduler)"]
+    HMS["Hive Metastore<br/>catálogo en db-analitica"]
+    STS["Spark Thrift Server<br/>protocolo HiveServer2"]
+    SUP[Superset]
+    DW[("/data/warehouse<br/>volumen datos_analitica, el mismo en todos")]
+    ETL -- registra tablas y particiones --> HMS
+    ETL -- escribe Parquet --> DW
+    STS -- consulta el catálogo --> HMS
+    STS -- lee Parquet --> DW
+    SUP -- Spark SQL por pyhive --> STS
 ```
 
 | Servicio | Imagen | Puerto hacia afuera | Límite de memoria | Para qué |
@@ -75,11 +79,18 @@ carpetas de las bases y particiones que se registran.
 - Todas las contraseñas y la llave de Superset vienen del `.env` (`METASTORE_DB_PASSWORD`, `SUPERSET_DB_PASSWORD`,
   `SUPERSET_SECRET_KEY` y `SUPERSET_ADMIN_PASSWORD`). `hive-site.xml` lee la suya con `${env.METASTORE_DB_PASSWORD}`, y
   `superset_config.py` desde `os.environ`.
-- Los roles por clínica, el RLS, quitar SQL Lab y la caché se agregan con la pieza de Superset.
+- Los roles por clínica, el RLS, quitar SQL Lab y la caché están en [10-superset.md](10-superset.md).
 
-## 5. Memoria (medido el 2026-12-03)
+## 5. Memoria: 5 GB para Docker (medido el 2026-12-03)
 
-La máquina de desarrollo tiene 7,7 GB de RAM, y Docker (WSL) puede usar 3,7 GB más 1 GB de swap.
+**Requisito declarado para el evaluador: 5 GB de RAM para Docker.** En Windows se configura en
+`%UserProfile%\.wslconfig`, y se aplica con `wsl --shutdown` y reabriendo Docker Desktop:
+
+```ini
+[wsl2]
+memory=5GB
+swap=2GB
+```
 
 **En reposo**, con la Etapa 1 y toda la analítica encendidas, se usan unos 2,6 GB:
 
@@ -95,44 +106,25 @@ La máquina de desarrollo tiene 7,7 GB de RAM, y Docker (WSL) puede usar 3,7 GB 
 | Resto de la Etapa 1 | ~120 |
 
 **Un job de Spark suma entre 1,0 y 1,3 GB.** Eso es la JVM del driver, porque la memoria de Java no es solo el heap.
-
-| Caso | Resultado |
-|---|---|
-| Carga inicial real (`L20261201T191454Z`, 1998 citas), toda la pila encendida | Bien: 54 s, 0 rechazos, 2 particiones. Pico del scheduler 1,7 GB |
-| Conjunto de rendimiento (348 573 líneas), toda la pila encendida | **Falla**: la máquina virtual de Docker entera se queda sin memoria (`global_oom`), y el kernel mata la JVM del job. No es el límite del contenedor: es la suma |
-| El mismo conjunto, con las interfaces apagadas | Bien: 99,6 s, 0 rechazos, 25 particiones |
-
-Por eso:
-
-- **El driver de los jobs queda en 768 MB** (`spark.driver.memory`). Spark escribe a disco lo que no le cabe.
-- **El experimento de rendimiento (E2-12) se corre con las interfaces apagadas.** Eso también quita ruido a las
-  mediciones:
-
-  ```bash
-  docker compose stop superset spark-thrift airflow-webserver keycloak
-  # ... mediciones ...
-  docker compose start keycloak airflow-webserver spark-thrift superset
-  ```
-
-- **En una máquina con más memoria** no hace falta: basta con darle 5 GB o más a Docker.
-
-**Decisión final (2026-12-03): 5 GB para Docker.** Recortar no alcanzó. Con toda la pila encendida, hasta el job del
-conjunto de control quedaba al límite: una vez el kernel mató su JVM, y otra vez el Thrift Server se reinició al
-abrir el dashboard, con el swap lleno. En Windows se configura en `%UserProfile%\.wslconfig`, y se aplica con
-`wsl --shutdown` y reabriendo Docker Desktop:
-
-```ini
-[wsl2]
-memory=5GB
-swap=2GB
-```
+El driver de los jobs queda en 768 MB (`spark.driver.memory`); Spark escribe a disco lo que no le cabe.
 
 | Con 5 GB + 2 GB de swap, toda la pila encendida | Resultado |
 |---|---|
 | Conjunto de rendimiento (348 573 líneas) | Bien: 136,5 s, pico de la JVM 1,29 GB, 0 procesos matados, 1,8 GB libres al terminar |
 
-Así el experimento de E2-12 ya no necesita apagar las interfaces, aunque hacerlo sigue quitando ruido a las
-mediciones. **Requisito declarado para el evaluador: 5 GB de RAM para Docker.**
+**Por qué 5 GB.** Con lo que Docker usa por defecto en esta máquina (3,7 GB de los 7,7 GB de RAM, más 1 GB de swap),
+la carga real de 1998 citas pasaba (54 s), pero con el conjunto de rendimiento la máquina virtual entera se quedaba
+sin memoria (`global_oom`) y el kernel mataba la JVM del job: no era el límite del contenedor, sino la suma. Con las
+interfaces apagadas sí pasaba (99,6 s). Bajar el driver a 768 MB no alcanzó: hasta el job del conjunto de control
+quedaba al límite (una vez el kernel mató su JVM, y otra el Thrift Server se reinició con el swap lleno).
+
+Apagar las interfaces sigue quitando ruido a las mediciones de E2-12:
+
+```bash
+docker compose stop superset spark-thrift airflow-webserver keycloak
+# ... mediciones ...
+docker compose start keycloak airflow-webserver spark-thrift superset
+```
 
 ## 6. Cómo se verifica
 

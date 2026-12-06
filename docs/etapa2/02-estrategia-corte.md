@@ -67,10 +67,20 @@ por el máximo identificador perdería todas las cancelaciones y desenlaces. Por
 
 ## 3. Corte consistente y transacciones concurrentes
 
-El problema de una ventana sobre marcas de tiempo es la **confirmación tardía**: una transacción escribe una fila con
-`actualizada_en = 10:00:01`, pero confirma a las 10:00:05. Si la extracción toma su corte a las 10:00:03, no ve esa
-fila (aún no está confirmada), y el siguiente lote empieza en 10:00:03, después de su marca. La fila se pierde para
-siempre.
+El problema de una ventana sobre marcas de tiempo es la **confirmación tardía**:
+
+```mermaid
+sequenceDiagram
+    participant R as Reserva
+    participant C as Tabla cita
+    participant E as Extractor
+    R->>C: 10:00:01 escribe la fila (actualizada_en = 10:00:01), sin confirmar
+    E->>C: 10:00:03 corte; lee la ventana
+    Note over E: la fila no está confirmada: no la ve
+    R->>C: 10:00:05 COMMIT
+    E->>C: siguiente lote: actualizada_en >= 10:00:03
+    Note over E: 10:00:01 queda antes del nuevo desde: la fila se pierde para siempre
+```
 
 El enunciado permite pausar brevemente las escrituras. La extracción lo hace así:
 

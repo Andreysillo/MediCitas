@@ -8,10 +8,11 @@ construye y se prueba por separado. Un cambio aquí se acuerda entre ambos.
 
 DAG `medicitas_etl`, en [analitica/dags/medicitas_etl.py](../../analitica/dags/medicitas_etl.py):
 
-```
-recuperar ──┐
-            ├──► elegir_lotes ──► transformar ──► validar ──► publicar
-extraer ────┘
+```mermaid
+flowchart LR
+    recuperar --> elegir_lotes
+    extraer --> elegir_lotes
+    elegir_lotes --> transformar --> validar --> publicar --> invalidar_cache
 ```
 
 | Tarea | Dueño | Qué hace | Comando |
@@ -98,7 +99,7 @@ python -m etl publicar    --lotes "L1,L2,..."
 - **Reintentos.** Airflow reintenta una fase que falla. Cada fase debe poder repetirse desde cero: por ejemplo,
   `transformar` descarta el staging de un intento anterior antes de empezar.
 - **Entorno.** `DATA_ROOT=/data` (el volumen compartido) y la sesión de Spark en UTC (contrato 2). Lo que el ETL
-  necesite además (por ejemplo la dirección del Thrift Server) se agrega aquí cuando exista.
+  necesite además se agrega aquí. La dirección del Thrift Server sale de `spark-defaults.conf` ([09](09-entorno.md), sección 7).
 
 ## 5. Ejecución, concurrencia y fallas
 
@@ -109,8 +110,8 @@ python -m etl publicar    --lotes "L1,L2,..."
   ensuciaría las pruebas, que solo usan ejecuciones manuales (`pruebas-e2e.ps1`).
 - **Sin solapes.** `max_active_runs = 1` y `catchup = False`: nunca dos ejecuciones a la vez, y al activarlo no se
   ponen al día las horas que estuvo apagado (cada ejecución ya aplica todo lo pendiente).
-- **Reintentos.** Dos por tarea, a los 30 s. Cubren, por ejemplo, la pausa que no llegó en 2 s (decisión 3 de la
-  extracción). `elegir_lotes` no reintenta: si los parámetros están mal, repetir no los arregla.
+- **Reintentos.** Dos por tarea, a los 30 s. Cubren, por ejemplo, la pausa que no llegó en 2 s
+  ([02](02-estrategia-corte.md), sección 5). `elegir_lotes` no reintenta: si los parámetros están mal, repetir no los arregla.
 - **Límite de tiempo.** 30 min por tarea: una tarea colgada termina en falla en vez de retener la ejecución.
 - **Una falla se ve.** Si una tarea falla tras sus reintentos, queda en rojo y las siguientes quedan como
   `upstream_failed`: nunca aparentan éxito.
@@ -126,7 +127,7 @@ python -m etl publicar    --lotes "L1,L2,..."
 | `airflow-scheduler` | Programa y **ejecuta** las tareas (`LocalExecutor`). Es donde corren Spark y el extractor |
 | `airflow-webserver` | La interfaz web, solo en `127.0.0.1:${PUERTO_AIRFLOW}` (8090): una herramienta del evaluador, no de usuarios finales |
 | `airflow-init` | Trabajo de una vez: migra la base de Airflow y crea el usuario administrador del `.env` |
-| `db-analitica` | PostgreSQL **aparte** del OLTP, para los metadatos de la analítica: bases `airflow` y, más adelante, `superset` y `metastore`. Sin puerto publicado |
+| `db-analitica` | PostgreSQL **aparte** del OLTP, para los metadatos de la analítica: bases `airflow`, `superset` y `metastore`. Sin puerto publicado |
 | `preparar-analitica` | Trabajo de una vez: crea en `db-analitica` el rol y la base de cada herramienta, con la contraseña del `.env` |
 
 - El código no se copia a la imagen: `analitica/` se monta de solo lectura en `/opt/analitica`, así el DAG, el
