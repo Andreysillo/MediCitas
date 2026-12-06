@@ -50,13 +50,13 @@ def _sub_del_token(autorizacion: str | None) -> str:
 
     No se exige `aud`: el realm es exclusivo de MediCitas (lo versiona este repositorio), así que cualquier
     token que el realm firme proviene de uno de sus propios clients; no hay otra audiencia de la que
-    protegerse. Es una decisión documentada, no un descuido (ver docs/diseno-modelo-logico.md, «Identidad
+    protegerse. Es una decisión documentada, no un descuido (ver docs/diseno-seguridad.md, «Identidad
     delegada»); si el realm llegara a compartirse con otra aplicación, aquí es donde se agregaría la
     validación de `aud` o `azp`.
     """
     if not autorizacion or not autorizacion.lower().startswith("bearer "):
         raise HTTPException(401, "Falta el token de acceso")
-    token = autorizacion[len("bearer "):].strip()
+    token = autorizacion[len("bearer ") :].strip()
     try:
         llave = _cliente_jwks().get_signing_key_from_jwt(token)
         datos = jwt.decode(
@@ -91,7 +91,9 @@ def sesion_actual(
     modo = os.getenv("AUTH_MODO")
 
     if modo == "keycloak":
-        fila = con.execute(_CONSULTA.format("keycloak_sub"), (_sub_del_token(authorization),)).fetchone()
+        fila = con.execute(
+            _CONSULTA.format("keycloak_sub"), (_sub_del_token(authorization),)
+        ).fetchone()
     elif modo == "desarrollo":
         try:
             usuario_id = UUID(x_usuario_id or "")

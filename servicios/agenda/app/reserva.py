@@ -14,8 +14,16 @@ from fastapi import HTTPException
 NO_EXISTEN = "El paciente, el profesional o el servicio no existen en esta clínica"
 
 
-def validar_y_calcular_fin(con, clinica_id: UUID, paciente_id: UUID, profesional_id: UUID, servicio_id: UUID, inicio: datetime,
-                           *, duracion: timedelta | None = None) -> datetime:
+def validar_y_calcular_fin(
+    con,
+    clinica_id: UUID,
+    paciente_id: UUID,
+    profesional_id: UUID,
+    servicio_id: UUID,
+    inicio: datetime,
+    *,
+    duracion: timedelta | None = None
+) -> datetime:
     """Valida la solicitud DENTRO de la transacción de la reserva y devuelve el `fin` de la cita (I4).
 
     Orden (importa):
@@ -39,10 +47,12 @@ def validar_y_calcular_fin(con, clinica_id: UUID, paciente_id: UUID, profesional
          confirmaron mientras esta esperaba el bloqueo (ver el pool en medicitas_comun/app.py).
     """
     profesional = con.execute(
-        "SELECT activo FROM profesional WHERE id = %s AND clinica_id = %s FOR NO KEY UPDATE", (profesional_id, clinica_id)
+        "SELECT activo FROM profesional WHERE id = %s AND clinica_id = %s FOR NO KEY UPDATE",
+        (profesional_id, clinica_id),
     ).fetchone()
     paciente = con.execute(
-        "SELECT 1 FROM paciente WHERE id = %s AND clinica_id = %s FOR NO KEY UPDATE", (paciente_id, clinica_id)
+        "SELECT 1 FROM paciente WHERE id = %s AND clinica_id = %s FOR NO KEY UPDATE",
+        (paciente_id, clinica_id),
     ).fetchone()
     datos = con.execute(
         """SELECT s.duracion_minutos, s.activo AS servicio_activo, ps.activo AS habilitado

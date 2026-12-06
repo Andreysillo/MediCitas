@@ -31,7 +31,10 @@ router = APIRouter(prefix="/pacientes", tags=["RF14 · Pacientes"])
 
 LIMITE_LISTA = 50
 
-_ERRORES = {401: {"description": "Sin token válido"}, 403: {"description": "El rol no tiene acceso a pacientes"}}
+_ERRORES = {
+    401: {"description": "Sin token válido"},
+    403: {"description": "El rol no tiene acceso a pacientes"},
+}
 
 
 def quien_lee(sesion: Sesion = Depends(sesion_de_clinica)) -> Sesion:
@@ -69,7 +72,9 @@ _COLUMNAS = "id, identificacion, nombre, fecha_nacimiento, telefono, correo"
 
 @router.get("", response_model=ListaPacientes, responses=_ERRORES)
 def listar_pacientes(
-    q: str = Query("", max_length=80, description="Texto que se busca en el nombre o la identificación"),
+    q: str = Query(
+        "", max_length=80, description="Texto que se busca en el nombre o la identificación"
+    ),
     sesion: Sesion = Depends(quien_lee),
     con=CONEXION,
 ):
@@ -86,11 +91,16 @@ def listar_pacientes(
     return {"total": total, "pacientes": filas}
 
 
-@router.get("/{paciente_id}", response_model=Paciente, responses={**_ERRORES, 404: {"description": "No existe en esta clínica"}})
+@router.get(
+    "/{paciente_id}",
+    response_model=Paciente,
+    responses={**_ERRORES, 404: {"description": "No existe en esta clínica"}},
+)
 def ver_paciente(paciente_id: UUID, sesion: Sesion = Depends(quien_lee), con=CONEXION):
     """Ficha completa, con teléfono y correo. Cada lectura queda en la bitácora (RF18)."""
     fila = con.execute(
-        f"SELECT {_COLUMNAS} FROM paciente WHERE id = %s AND clinica_id = %s", (paciente_id, sesion.clinica_id)
+        f"SELECT {_COLUMNAS} FROM paciente WHERE id = %s AND clinica_id = %s",
+        (paciente_id, sesion.clinica_id),
     ).fetchone()
     if fila is None:
         raise HTTPException(404, "Paciente no encontrado")
@@ -98,15 +108,25 @@ def ver_paciente(paciente_id: UUID, sesion: Sesion = Depends(quien_lee), con=CON
     return fila
 
 
-@router.get("/{paciente_id}/historial", response_model=list[CitaHistorial], tags=["RF16 · Historial"],
-            responses={**_ERRORES, 404: {"description": "No existe en esta clínica"}})
+@router.get(
+    "/{paciente_id}/historial",
+    response_model=list[CitaHistorial],
+    tags=["RF16 · Historial"],
+    responses={**_ERRORES, 404: {"description": "No existe en esta clínica"}},
+)
 def historial(paciente_id: UUID, sesion: Sesion = Depends(quien_lee), con=CONEXION):
     """RF16: todas las citas del paciente en su clínica, con su estado, de la más reciente a la más antigua.
 
     Lo ven administrador, recepción (solo lectura) y profesional. No incluye la nota clínica ni datos de contacto,
     así que no se audita (RF18 solo pide notas y contacto).
     """
-    if con.execute("SELECT 1 FROM paciente WHERE id = %s AND clinica_id = %s", (paciente_id, sesion.clinica_id)).fetchone() is None:
+    if (
+        con.execute(
+            "SELECT 1 FROM paciente WHERE id = %s AND clinica_id = %s",
+            (paciente_id, sesion.clinica_id),
+        ).fetchone()
+        is None
+    ):
         raise HTTPException(404, "Paciente no encontrado")
     # Todos los JOIN llevan la clínica: nunca cruzan de tenant (I5).
     return con.execute(
@@ -123,9 +143,14 @@ def historial(paciente_id: UUID, sesion: Sesion = Depends(quien_lee), con=CONEXI
 
 
 @router.post(
-    "", response_model=Paciente, status_code=201,
-    responses={**_ERRORES, 409: {"description": "Ya existe un paciente con esa identificación en la clínica"},
-               422: {"description": "Datos inválidos"}},
+    "",
+    response_model=Paciente,
+    status_code=201,
+    responses={
+        **_ERRORES,
+        409: {"description": "Ya existe un paciente con esa identificación en la clínica"},
+        422: {"description": "Datos inválidos"},
+    },
 )
 def registrar_paciente(datos: DatosPaciente, sesion: Sesion = Depends(quien_escribe), con=CONEXION):
     """Registra un paciente en la clínica de la sesión. La escritura queda en la bitácora (RF18)."""
@@ -133,24 +158,46 @@ def registrar_paciente(datos: DatosPaciente, sesion: Sesion = Depends(quien_escr
     fila = con.execute(
         f"""INSERT INTO paciente (clinica_id, identificacion, nombre, fecha_nacimiento, telefono, correo)
             VALUES (%s, %s, %s, %s, %s, %s) RETURNING {_COLUMNAS}""",
-        (sesion.clinica_id, datos.identificacion, datos.nombre, datos.fecha_nacimiento, datos.telefono, datos.correo),
+        (
+            sesion.clinica_id,
+            datos.identificacion,
+            datos.nombre,
+            datos.fecha_nacimiento,
+            datos.telefono,
+            datos.correo,
+        ),
     ).fetchone()
     _auditar(con, sesion, fila["id"], "ESCRITURA")
     return fila
 
 
 @router.put(
-    "/{paciente_id}", response_model=Paciente,
-    responses={**_ERRORES, 404: {"description": "No existe en esta clínica"},
-               409: {"description": "Esa identificación ya la tiene otro paciente"}, 422: {"description": "Datos inválidos"}},
+    "/{paciente_id}",
+    response_model=Paciente,
+    responses={
+        **_ERRORES,
+        404: {"description": "No existe en esta clínica"},
+        409: {"description": "Esa identificación ya la tiene otro paciente"},
+        422: {"description": "Datos inválidos"},
+    },
 )
-def actualizar_paciente(paciente_id: UUID, datos: DatosPaciente, sesion: Sesion = Depends(quien_escribe), con=CONEXION):
+def actualizar_paciente(
+    paciente_id: UUID, datos: DatosPaciente, sesion: Sesion = Depends(quien_escribe), con=CONEXION
+):
     """Reemplaza los datos del paciente (todos los campos). La escritura queda en la bitácora (RF18)."""
     _ya_existe(con, sesion, datos.identificacion, paciente_id)
     fila = con.execute(
         f"""UPDATE paciente SET identificacion = %s, nombre = %s, fecha_nacimiento = %s, telefono = %s, correo = %s
             WHERE id = %s AND clinica_id = %s RETURNING {_COLUMNAS}""",
-        (datos.identificacion, datos.nombre, datos.fecha_nacimiento, datos.telefono, datos.correo, paciente_id, sesion.clinica_id),
+        (
+            datos.identificacion,
+            datos.nombre,
+            datos.fecha_nacimiento,
+            datos.telefono,
+            datos.correo,
+            paciente_id,
+            sesion.clinica_id,
+        ),
     ).fetchone()
     if fila is None:
         raise HTTPException(404, "Paciente no encontrado")

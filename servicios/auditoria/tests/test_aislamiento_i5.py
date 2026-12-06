@@ -13,9 +13,13 @@ from app.main import app
 
 RUTAS = {
     # Filtrar por un usuario o un paciente de otra clínica (por id o por texto) no debe revelar sus registros.
-    "GET /bitacora": lambda w, ref: dict(url="/bitacora", params=dict(usuario_id=ref.admin, paciente=ref.identificacion)),
+    "GET /bitacora": lambda w, ref: dict(
+        url="/bitacora", params=dict(usuario_id=ref.admin, paciente=ref.identificacion)
+    ),
     "GET /reportes/citas-por-estado": lambda w, ref: dict(
-        url="/reportes/citas-por-estado", params=dict(desde=ref.fecha - timedelta(days=30), hasta=ref.fecha)),
+        url="/reportes/citas-por-estado",
+        params=dict(desde=ref.fecha - timedelta(days=30), hasta=ref.fecha),
+    ),
 }
 
 

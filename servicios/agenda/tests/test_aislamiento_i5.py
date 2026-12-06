@@ -14,26 +14,56 @@ from app.main import app
 
 RUTAS = {
     "GET /profesionales": lambda w, ref: dict(url="/profesionales"),
-    "GET /profesionales/{profesional_id}/horarios": lambda w, ref: dict(url=f"/profesionales/{w.prof}/horarios"),
+    "GET /profesionales/{profesional_id}/horarios": lambda w, ref: dict(
+        url=f"/profesionales/{w.prof}/horarios"
+    ),
     "POST /profesionales/{profesional_id}/horarios": lambda w, ref: dict(
-        url=f"/profesionales/{w.prof}/horarios", json=dict(dia_semana=1, hora_inicio="13:00", hora_fin="14:00")),
+        url=f"/profesionales/{w.prof}/horarios",
+        json=dict(dia_semana=1, hora_inicio="13:00", hora_fin="14:00"),
+    ),
     "DELETE /horarios/{horario_id}": lambda w, ref: dict(url=f"/horarios/{w.horario}"),
-    "GET /profesionales/{profesional_id}/bloqueos": lambda w, ref: dict(url=f"/profesionales/{w.prof}/bloqueos"),
+    "GET /profesionales/{profesional_id}/bloqueos": lambda w, ref: dict(
+        url=f"/profesionales/{w.prof}/bloqueos"
+    ),
     "POST /profesionales/{profesional_id}/bloqueos": lambda w, ref: dict(
         url=f"/profesionales/{w.prof}/bloqueos",
-        json=dict(inicio=ref.inicio_libre + timedelta(hours=2), fin=ref.inicio_libre + timedelta(hours=2, minutes=30), motivo="Congreso")),
+        json=dict(
+            inicio=ref.inicio_libre + timedelta(hours=2),
+            fin=ref.inicio_libre + timedelta(hours=2, minutes=30),
+            motivo="Congreso",
+        ),
+    ),
     "DELETE /bloqueos/{bloqueo_id}": lambda w, ref: dict(url=f"/bloqueos/{w.bloqueo}"),
     "GET /profesionales/{profesional_id}/disponibilidad": lambda w, ref: dict(
-        url=f"/profesionales/{w.prof}/disponibilidad", params=dict(servicio_id=ref.servicio, fecha=ref.fecha, ignorar_cita=ref.cita)),
+        url=f"/profesionales/{w.prof}/disponibilidad",
+        params=dict(servicio_id=ref.servicio, fecha=ref.fecha, ignorar_cita=ref.cita),
+    ),
     "GET /servicios/{servicio_id}/disponibilidad": lambda w, ref: dict(
-        url=f"/servicios/{w.servicio}/disponibilidad", params=dict(desde=ref.fecha, ignorar_cita=ref.cita)),
-    "GET /agenda": lambda w, ref: dict(url="/agenda", params=dict(fecha=ref.fecha, profesional_id=ref.prof)),
-    "POST /citas": lambda w, ref: dict(url="/citas", json=dict(
-        paciente_id=ref.paciente, profesional_id=ref.prof, servicio_id=ref.servicio, inicio=ref.inicio_libre)),
+        url=f"/servicios/{w.servicio}/disponibilidad",
+        params=dict(desde=ref.fecha, ignorar_cita=ref.cita),
+    ),
+    "GET /agenda": lambda w, ref: dict(
+        url="/agenda", params=dict(fecha=ref.fecha, profesional_id=ref.prof)
+    ),
+    "POST /citas": lambda w, ref: dict(
+        url="/citas",
+        json=dict(
+            paciente_id=ref.paciente,
+            profesional_id=ref.prof,
+            servicio_id=ref.servicio,
+            inicio=ref.inicio_libre,
+        ),
+    ),
     "POST /citas/{cita_id}/reprogramar": lambda w, ref: dict(
-        url=f"/citas/{w.cita}/reprogramar", json=dict(profesional_id=ref.prof, inicio=ref.inicio_libre)),
-    "POST /citas/{cita_id}/cancelar": lambda w, ref: dict(url=f"/citas/{w.cita}/cancelar", json=dict(motivo="No puede venir")),
-    "POST /citas/{cita_id}/desenlace": lambda w, ref: dict(url=f"/citas/{w.cita_pasada}/desenlace", json=dict(desenlace="ATENDIDA")),
+        url=f"/citas/{w.cita}/reprogramar",
+        json=dict(profesional_id=ref.prof, inicio=ref.inicio_libre),
+    ),
+    "POST /citas/{cita_id}/cancelar": lambda w, ref: dict(
+        url=f"/citas/{w.cita}/cancelar", json=dict(motivo="No puede venir")
+    ),
+    "POST /citas/{cita_id}/desenlace": lambda w, ref: dict(
+        url=f"/citas/{w.cita_pasada}/desenlace", json=dict(desenlace="ATENDIDA")
+    ),
 }
 
 

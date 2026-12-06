@@ -28,14 +28,21 @@ ROLES = ("plataforma", "admin", "recepcion", "profesional")
 
 def comprobar_matriz(rutas: dict, matriz: dict) -> None:
     """Cada ruta tiene su fila, y cada fila nombra roles que existen con valores que existen."""
-    assert set(matriz) == set(rutas), f"sin fila en la matriz: {sorted(set(rutas) - set(matriz))}; sobran: {sorted(set(matriz) - set(rutas))}"
+    assert set(matriz) == set(
+        rutas
+    ), f"sin fila en la matriz: {sorted(set(rutas) - set(matriz))}; sobran: {sorted(set(matriz) - set(rutas))}"
     for ruta, fila in matriz.items():
         assert set(fila) <= set(ROLES) and set(fila.values()) <= {SI, PROPIOS}, f"{ruta}: {fila}"
 
 
 def _como_colega(w):
     """La misma clínica, pero con la agenda del colega en el lugar de la del profesional que llama."""
-    return SimpleNamespace(**{**vars(w), **{k[: -len("_colega")]: v for k, v in vars(w).items() if k.endswith("_colega")}})
+    return SimpleNamespace(
+        **{
+            **vars(w),
+            **{k[: -len("_colega")]: v for k, v in vars(w).items() if k.endswith("_colega")},
+        }
+    )
 
 
 def _usuarios(con, w):
@@ -43,13 +50,20 @@ def _usuarios(con, w):
     plataforma = _usuario(con, roles, None, "ADM_PLATAFORMA", "Plataforma")
     baja = _usuario(con, roles, w.clinica, "ADM_CLINICA", "Dado de baja")
     con.execute("UPDATE usuario SET activo = false WHERE id = %s", (baja,))
-    return {"plataforma": plataforma, "admin": w.admin, "recepcion": w.recepcion, "profesional": w.usuario_prof}, baja
+    return {
+        "plataforma": plataforma,
+        "admin": w.admin,
+        "recepcion": w.recepcion,
+        "profesional": w.usuario_prof,
+    }, baja
 
 
 def _llamar(cliente, con, metodo, sol, cabeceras):
     sol = _plano(sol)
-    with con.transaction(force_rollback=True):    # cada intento ve el mundo intacto
-        return cliente.request(metodo, sol["url"], params=sol.get("params"), json=sol.get("json"), headers=cabeceras)
+    with con.transaction(force_rollback=True):  # cada intento ve el mundo intacto
+        return cliente.request(
+            metodo, sol["url"], params=sol.get("params"), json=sol.get("json"), headers=cabeceras
+        )
 
 
 def comprobar_permisos(cliente, con, ruta: str, solicitud, fila: dict) -> None:
@@ -69,7 +83,9 @@ def comprobar_permisos(cliente, con, ruta: str, solicitud, fila: dict) -> None:
     for rol in ROLES:
         r = llamar(sol, {"X-Usuario-Id": str(usuarios[rol])})
         if rol in fila:
-            assert 200 <= r.status_code < 300, f"{rol} debería poder: {r.status_code} {r.text[:200]}"
+            assert (
+                200 <= r.status_code < 300
+            ), f"{rol} debería poder: {r.status_code} {r.text[:200]}"
         else:
             assert r.status_code == 403, f"{rol} no debería poder: {r.status_code} {r.text[:200]}"
 
@@ -79,9 +95,13 @@ def comprobar_permisos(cliente, con, ruta: str, solicitud, fila: dict) -> None:
         for rol, permiso in fila.items():
             r = llamar(ajena, {"X-Usuario-Id": str(usuarios[rol])})
             if permiso == PROPIOS:
-                assert r.status_code == 404, f"{rol} alcanzó lo del colega: {r.status_code} {r.text[:200]}"
+                assert (
+                    r.status_code == 404
+                ), f"{rol} alcanzó lo del colega: {r.status_code} {r.text[:200]}"
             else:
-                assert 200 <= r.status_code < 300, f"{rol} debería alcanzar lo del colega: {r.status_code} {r.text[:200]}"
+                assert (
+                    200 <= r.status_code < 300
+                ), f"{rol} debería alcanzar lo del colega: {r.status_code} {r.text[:200]}"
 
 
 # ---------- El token (AUTH_MODO=keycloak) ----------
@@ -107,19 +127,31 @@ def probar_token(cliente, con, monkeypatch, url: str, permitido: str, negado: st
 
     w = construir_clinica(con, "propia")
     usuarios, baja = _usuarios(con, w)
-    llave, otra_llave = (rsa.generate_private_key(public_exponent=65537, key_size=2048) for _ in range(2))
+    llave, otra_llave = (
+        rsa.generate_private_key(public_exponent=65537, key_size=2048) for _ in range(2)
+    )
     monkeypatch.setenv("AUTH_MODO", "keycloak")
     monkeypatch.setenv("KEYCLOAK_ISSUER", EMISOR)
     monkeypatch.setattr(modulo_sesion, "_cliente_jwks", lambda: _JWKSFalso(llave.public_key()))
 
     def token(usuario=usuarios[permitido], firma=llave, **cambios):
         # En keycloak_sub la clínica de prueba guarda el mismo uuid del usuario (aislamiento._usuario).
-        datos = {"sub": str(usuario), "iss": EMISOR, "typ": "Bearer", "exp": datetime.now(timezone.utc) + timedelta(minutes=5), **cambios}
-        return jwt.encode({k: v for k, v in datos.items() if v is not None}, firma, algorithm="RS256")
+        datos = {
+            "sub": str(usuario),
+            "iss": EMISOR,
+            "typ": "Bearer",
+            "exp": datetime.now(timezone.utc) + timedelta(minutes=5),
+            **cambios,
+        }
+        return jwt.encode(
+            {k: v for k, v in datos.items() if v is not None}, firma, algorithm="RS256"
+        )
 
     def codigo(autorizacion):
         with con.transaction(force_rollback=True):
-            return cliente.get(url, headers={"Authorization": autorizacion} if autorizacion else {}).status_code
+            return cliente.get(
+                url, headers={"Authorization": autorizacion} if autorizacion else {}
+            ).status_code
 
     casos = {
         "token válido con el rol requerido": (f"Bearer {token()}", 200),
@@ -134,11 +166,23 @@ def probar_token(cliente, con, monkeypatch, url: str, permitido: str, negado: st
         "un id_token y no uno de acceso": (f"Bearer {token(typ='ID')}", 401),
         "sin sub": (f"Bearer {token(sub=None)}", 401),
         "sub que no es de ningún usuario": (f"Bearer {token(sub=str(uuid.uuid4()))}", 401),
-        "sin firma (alg none)": ("Bearer " + jwt.encode({"sub": str(usuarios[permitido]), "iss": EMISOR, "typ": "Bearer"}, None, algorithm="none"), 401),
+        "sin firma (alg none)": (
+            "Bearer "
+            + jwt.encode(
+                {"sub": str(usuarios[permitido]), "iss": EMISOR, "typ": "Bearer"},
+                None,
+                algorithm="none",
+            ),
+            401,
+        ),
     }
     obtenidos = {caso: codigo(aut) for caso, (aut, _) in casos.items()}
     # Y si no se pueden consultar las llaves, no es culpa del cliente: 503, no 401.
     monkeypatch.setattr(modulo_sesion, "_cliente_jwks", lambda: _JWKSFalso(None, caido=True))
     obtenidos["llaves del proveedor inalcanzables"] = codigo(f"Bearer {token()}")
-    esperados = {caso: esperado for caso, (_, esperado) in casos.items()} | {"llaves del proveedor inalcanzables": 503}
-    assert obtenidos == esperados, {c: (obtenidos[c], esperados[c]) for c in esperados if obtenidos[c] != esperados[c]}
+    esperados = {caso: esperado for caso, (_, esperado) in casos.items()} | {
+        "llaves del proveedor inalcanzables": 503
+    }
+    assert obtenidos == esperados, {
+        c: (obtenidos[c], esperados[c]) for c in esperados if obtenidos[c] != esperados[c]
+    }

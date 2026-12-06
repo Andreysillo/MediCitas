@@ -103,7 +103,9 @@ class Error(BaseModel):
     """Forma de toda respuesta de error de la API."""
 
     detalle: str
-    restriccion: str | None = Field(default=None, description="La restricción del motor que rechazó la operación, si la hubo")
+    restriccion: str | None = Field(
+        default=None, description="La restricción del motor que rechazó la operación, si la hubo"
+    )
 
 
 class _Espacio(BaseModel):

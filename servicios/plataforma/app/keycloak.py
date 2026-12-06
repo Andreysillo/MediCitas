@@ -48,7 +48,12 @@ class KeycloakAdmin:
         # que Keycloak trae de fábrica. Este token NO sirve para MediCitas: solo abre la API de administración.
         token = http.post(
             f"{self.base}/realms/master/protocol/openid-connect/token",
-            data={"grant_type": "password", "client_id": "admin-cli", "username": self.usuario, "password": self.contrasena},
+            data={
+                "grant_type": "password",
+                "client_id": "admin-cli",
+                "username": self.usuario,
+                "password": self.contrasena,
+            },
         )
         token.raise_for_status()  # contraseña de administrador mala o Keycloak con error: lanza httpx.HTTPError
         return {"Authorization": f"Bearer {token.json()['access_token']}"}
@@ -67,17 +72,26 @@ class KeycloakAdmin:
                 # Keycloak guarda nombre y apellido por separado: se parte el nombre completo en la primera palabra
                 # y el resto. Si solo hay una palabra, el apellido es "-" porque el campo no puede ir vacío.
                 partes = nombre.split(maxsplit=1)
-                r = http.post(f"{admin}/users", headers=cab, json={
-                    "username": usuario,
-                    "firstName": partes[0],
-                    "lastName": partes[1] if len(partes) > 1 else "-",
-                    "enabled": True,
-                    "emailVerified": True,
-                    # temporary=True: Keycloak obliga a cambiar la contraseña en el primer inicio de sesión.
-                    "credentials": [{"type": "password", "value": contrasena, "temporary": True}],
-                })
+                r = http.post(
+                    f"{admin}/users",
+                    headers=cab,
+                    json={
+                        "username": usuario,
+                        "firstName": partes[0],
+                        "lastName": partes[1] if len(partes) > 1 else "-",
+                        "enabled": True,
+                        "emailVerified": True,
+                        # temporary=True: Keycloak obliga a cambiar la contraseña en el primer inicio de sesión.
+                        "credentials": [
+                            {"type": "password", "value": contrasena, "temporary": True}
+                        ],
+                    },
+                )
                 if r.status_code == 409:
-                    raise HTTPException(409, "Ya existe un usuario con ese nombre de usuario en el proveedor de identidad")
+                    raise HTTPException(
+                        409,
+                        "Ya existe un usuario con ese nombre de usuario en el proveedor de identidad",
+                    )
                 r.raise_for_status()
                 # Keycloak no devuelve el usuario creado: manda su dirección en la cabecera Location
                 # (.../users/<id>). El último tramo es el id, y ese id es el `sub` que irá en sus tokens.
@@ -90,7 +104,9 @@ class KeycloakAdmin:
                 try:
                     rep = http.get(f"{admin}/roles/{rol}", headers=cab)
                     rep.raise_for_status()
-                    http.post(f"{admin}/users/{sub}/role-mappings/realm", headers=cab, json=[rep.json()]).raise_for_status()
+                    http.post(
+                        f"{admin}/users/{sub}/role-mappings/realm", headers=cab, json=[rep.json()]
+                    ).raise_for_status()
                 except Exception:
                     # Sin el rol la cuenta queda a medias: se retira para no dejar un usuario huérfano en Keycloak
                     # (un ROLLBACK de la base no puede deshacer lo que ya ocurrió en el proveedor externo).
@@ -103,7 +119,9 @@ class KeycloakAdmin:
         except (httpx.HTTPError, KeyError):
             # Cualquier otra falla (red caída, timeout, 401/500 de Keycloak, falta la cabecera Location) no es culpa
             # de la solicitud: 503 para que quien llama pueda reintentar. alta.py hace ROLLBACK de la base.
-            raise HTTPException(503, "No se pudo crear el usuario en el proveedor de identidad, intenta de nuevo")
+            raise HTTPException(
+                503, "No se pudo crear el usuario en el proveedor de identidad, intenta de nuevo"
+            )
 
     def eliminar_usuario(self, sub: str) -> None:
         """Compensación: retira un usuario que no llegó a tener fila en la base. No lanza: es mejor esfuerzo."""
@@ -111,7 +129,10 @@ class KeycloakAdmin:
         # peor sería ocultar el error original con otro. Una cuenta huérfana no puede entrar (sin fila → 401).
         try:
             with httpx.Client(timeout=5) as http:
-                http.delete(f"{self.base}/admin/realms/{REALM}/users/{sub}", headers=self._cabecera_admin(http))
+                http.delete(
+                    f"{self.base}/admin/realms/{REALM}/users/{sub}",
+                    headers=self._cabecera_admin(http),
+                )
         except Exception:
             pass
 

@@ -24,11 +24,19 @@ def listar_bloqueos(profesional_id: UUID, sesion: Sesion = Depends(puede_gestion
     ).fetchall()
     # Una sola consulta de citas para todos los bloqueos, en vez de una por bloqueo.
     citas = conflictos.reservadas_futuras(con, sesion.clinica_id, profesional_id)
-    return [{**b, "conflictos": conflictos.en_bloqueo(citas, b["inicio"], b["fin"])} for b in bloqueos]
+    return [
+        {**b, "conflictos": conflictos.en_bloqueo(citas, b["inicio"], b["fin"])} for b in bloqueos
+    ]
 
 
 @router.post("/profesionales/{profesional_id}/bloqueos", response_model=Bloqueo, status_code=201)
-def crear_bloqueo(profesional_id: UUID, nuevo: NuevoBloqueo, request: Request, sesion: Sesion = Depends(puede_gestionar), con=CONEXION):
+def crear_bloqueo(
+    profesional_id: UUID,
+    nuevo: NuevoBloqueo,
+    request: Request,
+    sesion: Sesion = Depends(puede_gestionar),
+    con=CONEXION,
+):
     """Registra el bloqueo. Retira la disponibilidad hacia adelante, pero NO cancela citas: las reservadas
     que caen dentro vuelven en `conflictos` para que recepción las reprograme."""
     if nuevo.fin <= datetime.now(timezone.utc):
@@ -43,13 +51,19 @@ def crear_bloqueo(profesional_id: UUID, nuevo: NuevoBloqueo, request: Request, s
         (sesion.clinica_id, profesional_id, nuevo.inicio, nuevo.fin, nuevo.motivo),
     ).fetchone()
     citas = conflictos.reservadas_futuras(con, sesion.clinica_id, profesional_id)
-    return {**bloqueo, "conflictos": conflictos.en_bloqueo(citas, bloqueo["inicio"], bloqueo["fin"])}
+    return {
+        **bloqueo,
+        "conflictos": conflictos.en_bloqueo(citas, bloqueo["inicio"], bloqueo["fin"]),
+    }
 
 
 @router.delete("/bloqueos/{bloqueo_id}", status_code=204)
-def eliminar_bloqueo(bloqueo_id: UUID, request: Request, sesion: Sesion = Depends(puede_gestionar), con=CONEXION):
+def eliminar_bloqueo(
+    bloqueo_id: UUID, request: Request, sesion: Sesion = Depends(puede_gestionar), con=CONEXION
+):
     fila = con.execute(
-        "SELECT profesional_id FROM bloqueo_agenda WHERE id = %s AND clinica_id = %s", (bloqueo_id, sesion.clinica_id)
+        "SELECT profesional_id FROM bloqueo_agenda WHERE id = %s AND clinica_id = %s",
+        (bloqueo_id, sesion.clinica_id),
     ).fetchone()
     if fila is None:
         raise HTTPException(404, "Bloqueo no encontrado")

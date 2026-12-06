@@ -10,5 +10,5 @@ from . import bitacora, reportes
 
 app = crear_app("auditoria")
 
-app.include_router(bitacora.router)   # RF19  GET /bitacora
-app.include_router(reportes.router)   # RF21  GET /reportes/citas-por-estado
+app.include_router(bitacora.router)  # RF19  GET /bitacora
+app.include_router(reportes.router)  # RF21  GET /reportes/citas-por-estado

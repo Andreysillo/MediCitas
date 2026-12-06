@@ -46,8 +46,22 @@ def api(con_redis: bool):
     if con_redis:
         entorno["REDIS_URL"] = REDIS_URL
     proceso = subprocess.Popen(
-        [sys.executable, "-m", "uvicorn", "app.main:app", "--host", "127.0.0.1", "--port", str(puerto),
-         "--log-level", "warning", "--no-access-log"], env=entorno, stdout=subprocess.DEVNULL)
+        [
+            sys.executable,
+            "-m",
+            "uvicorn",
+            "app.main:app",
+            "--host",
+            "127.0.0.1",
+            "--port",
+            str(puerto),
+            "--log-level",
+            "warning",
+            "--no-access-log",
+        ],
+        env=entorno,
+        stdout=subprocess.DEVNULL,
+    )
     url = f"http://127.0.0.1:{puerto}"
     try:
         for _ in range(100):
@@ -71,8 +85,7 @@ def resumen(ms: list[float]) -> str:
 
 def main() -> None:
     bd = psycopg.connect(os.environ["DATABASE_URL"], row_factory=dict_row, autocommit=True)
-    laura = bd.execute(
-        """SELECT p.id AS profesional, ps.servicio_id AS servicio,
+    laura = bd.execute("""SELECT p.id AS profesional, ps.servicio_id AS servicio,
                   (SELECT u.id FROM usuario u JOIN rol r ON r.id = u.rol_id
                     WHERE u.clinica_id = p.clinica_id AND r.codigo = 'RECEPCION' LIMIT 1) AS recepcion
              FROM profesional p JOIN usuario u ON u.id = p.usuario_id
@@ -85,14 +98,23 @@ def main() -> None:
     params = {"servicio_id": str(laura["servicio"]), "fecha": lunes.isoformat()}
     cabecera = {"X-Usuario-Id": str(laura["recepcion"])}
     version = f"disp:version:{laura['profesional']}"
-    volumen = bd.execute("SELECT (SELECT count(*) FROM cita) AS citas, (SELECT count(*) FROM bloqueo_agenda) AS bloqueos").fetchone()
-    indices = [r["indexrelname"] for r in bd.execute(
-        "SELECT indexrelname FROM pg_stat_user_indexes WHERE indexrelname IN ('bloqueo_por_profesional_y_rango', 'cita_reservadas_por_profesional')")]
-    print(f"Volumen: {volumen['citas']} citas, {volumen['bloqueos']} bloqueos · índices de T15: {len(indices)} de 2")
+    volumen = bd.execute(
+        "SELECT (SELECT count(*) FROM cita) AS citas, (SELECT count(*) FROM bloqueo_agenda) AS bloqueos"
+    ).fetchone()
+    indices = [
+        r["indexrelname"]
+        for r in bd.execute(
+            "SELECT indexrelname FROM pg_stat_user_indexes WHERE indexrelname IN ('bloqueo_por_profesional_y_rango', 'cita_reservadas_por_profesional')"
+        )
+    ]
+    print(
+        f"Volumen: {volumen['citas']} citas, {volumen['bloqueos']} bloqueos · índices de T15: {len(indices)} de 2"
+    )
     en_redis = redis.Redis.from_url(REDIS_URL)
-    en_redis.delete(*en_redis.keys("disp:*") or ["disp:nada"])     # arranca con la caché vacía
+    en_redis.delete(*en_redis.keys("disp:*") or ["disp:nada"])  # arranca con la caché vacía
 
     with api(False) as url_sin, api(True) as url_con:
+
         def consultar(url: str, cliente: httpx.Client) -> float:
             t = time.perf_counter()
             r = cliente.get(url + ruta, params=params, headers=cabecera)
@@ -105,7 +127,7 @@ def main() -> None:
 
             def cliente():
                 with httpx.Client(timeout=60) as c:
-                    consultar(url, c)                      # abre la conexión antes de empezar a contar
+                    consultar(url, c)  # abre la conexión antes de empezar a contar
                     barrera.wait()
                     tiempos.extend(consultar(url, c) for _ in range(POR_CLIENTE))
 
@@ -119,24 +141,28 @@ def main() -> None:
             return CLIENTES * POR_CLIENTE / (time.perf_counter() - inicio), tiempos
 
         with httpx.Client(timeout=60) as http:
-            for url in (url_sin, url_con):                 # calentamiento: conexiones del pool, planes, imports
+            for url in (url_sin, url_con):  # calentamiento: conexiones del pool, planes, imports
                 for _ in range(30):
                     consultar(url, http)
 
             print(f"\n== Secuencial, {SECUENCIALES} solicitudes de RF7 (un cliente)")
             piso = []
-            for _ in range(SECUENCIALES):                  # referencia: una ruta que no toca la base ni la sesión
+            for _ in range(SECUENCIALES):  # referencia: una ruta que no toca la base ni la sesión
                 t0 = time.perf_counter()
                 http.get(url_sin + "/salud")
                 piso.append((time.perf_counter() - t0) * 1000)
-            print(f"   referencia /salud  {resumen(piso)}   (el piso: uvicorn y FastAPI, sin base de datos)")
+            print(
+                f"   referencia /salud  {resumen(piso)}   (el piso: uvicorn y FastAPI, sin base de datos)"
+            )
             sin = [consultar(url_sin, http) for _ in range(SECUENCIALES)]
             print(f"   sin caché          {resumen(sin)}")
             con = [consultar(url_con, http) for _ in range(SECUENCIALES)]
             print(f"   caché, copia       {resumen(con)}")
             sin_copia = []
             for _ in range(SECUENCIALES):
-                en_redis.incr(version)                     # lo que haría una reserva: las copias anteriores dejan de servir
+                en_redis.incr(
+                    version
+                )  # lo que haría una reserva: las copias anteriores dejan de servir
                 sin_copia.append(consultar(url_con, http))
             print(f"   caché, sin copia   {resumen(sin_copia)}")
 
@@ -147,10 +173,14 @@ def main() -> None:
         print(f"   caché, copia       {rps_con:6.0f} solicitudes/s · {resumen(t_con)}")
 
     print("\n== Resultado")
-    print(f"   copia contra sin caché: {statistics.median(sin) / statistics.median(con):.2f}× en latencia (secuencial), "
-          f"{rps_con / rps_sin:.2f}× en solicitudes por segundo (paralelo)")
-    print(f"   sin copia contra sin caché: {statistics.median(sin_copia) - statistics.median(sin):+.2f} ms en la mediana "
-          "(lo que cuesta intentar la caché y fallar)")
+    print(
+        f"   copia contra sin caché: {statistics.median(sin) / statistics.median(con):.2f}× en latencia (secuencial), "
+        f"{rps_con / rps_sin:.2f}× en solicitudes por segundo (paralelo)"
+    )
+    print(
+        f"   sin copia contra sin caché: {statistics.median(sin_copia) - statistics.median(sin):+.2f} ms en la mediana "
+        "(lo que cuesta intentar la caché y fallar)"
+    )
 
 
 if __name__ == "__main__":

@@ -43,7 +43,9 @@ def _redis() -> redis.Redis | None:
     url = os.getenv("REDIS_URL")
     if not url:
         return None
-    return redis.Redis.from_url(url, socket_timeout=0.2, socket_connect_timeout=0.2, decode_responses=True)
+    return redis.Redis.from_url(
+        url, socket_timeout=0.2, socket_connect_timeout=0.2, decode_responses=True
+    )
 
 
 def _con_limite(operacion):
@@ -53,7 +55,7 @@ def _con_limite(operacion):
     try:
         return futuro.result(timeout=LIMITE_SEGUNDOS)
     except TimeoutError:
-        futuro.cancel()   # si seguía en la fila, ya no ocupa un hilo
+        futuro.cancel()  # si seguía en la fila, ya no ocupa un hilo
         raise
 
 
@@ -61,14 +63,23 @@ def _clave_version(profesional_id: UUID) -> str:
     return f"disp:version:{profesional_id}"
 
 
-def espacios(clinica_id: UUID, profesional_id: UUID, servicio_id: UUID, duracion_minutos: int, fecha: date, calcular) -> list[datetime]:
+def espacios(
+    clinica_id: UUID,
+    profesional_id: UUID,
+    servicio_id: UUID,
+    duracion_minutos: int,
+    fecha: date,
+    calcular,
+) -> list[datetime]:
     """Los inicios libres de esa consulta: de la caché si hay copia, y si no, de `calcular()`, que además se guarda."""
     r = _redis()
     if r is None:
         return calcular()
 
     def leer():
-        version = r.get(_clave_version(profesional_id)) or "0"   # ANTES de calcular: de esto depende la carrera de arriba
+        version = (
+            r.get(_clave_version(profesional_id)) or "0"
+        )  # ANTES de calcular: de esto depende la carrera de arriba
         # La clave lleva todo lo que cambia la respuesta y nada más. La duración permite que `plataforma` edite un servicio
         # sin tocar Redis: con otra duración la clave es otra. Va sin usuario ni rol: todos ven la misma agenda.
         clave = f"disp:{clinica_id}:{profesional_id}:v{version}:{servicio_id}:{duracion_minutos}:{fecha}"
@@ -77,7 +88,10 @@ def espacios(clinica_id: UUID, profesional_id: UUID, servicio_id: UUID, duracion
     try:
         clave, guardado = _con_limite(leer)
     except (redis.RedisError, TimeoutError) as e:
-        log.warning("caché no disponible, se calcula en la base", extra={"datos": {"error": type(e).__name__}})
+        log.warning(
+            "caché no disponible, se calcula en la base",
+            extra={"datos": {"error": type(e).__name__}},
+        )
         return calcular()
 
     if guardado is not None:
@@ -97,7 +111,8 @@ def espacios(clinica_id: UUID, profesional_id: UUID, servicio_id: UUID, duracion
 def invalidar_tras_commit(request: Request, *profesionales: UUID) -> None:
     """Toda ruta que cambie citas vigentes, horarios o bloqueos debe llamar esto. Se ejecuta después del COMMIT: antes,
     una consulta podría volver a llenar la caché sin ver el cambio. Y antes de la respuesta: quien reservó ya no ve su
-    espacio libre. Si falla, `conexion` lo registra y la solicitud sigue siendo un éxito, porque los datos ya se guardaron."""
+    espacio libre. Si falla, `conexion` lo registra y la solicitud sigue siendo un éxito, porque los datos ya se guardaron.
+    """
 
     def subir_versiones():
         r = _redis()

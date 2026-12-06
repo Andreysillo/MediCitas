@@ -15,4 +15,4 @@ app.include_router(horarios.router)
 app.include_router(bloqueos.router)
 app.include_router(disponibilidad.router)
 app.include_router(citas.router)
-app.include_router(dia.router)       # RF20  GET /agenda
+app.include_router(dia.router)  # RF20  GET /agenda

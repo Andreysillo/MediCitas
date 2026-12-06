@@ -22,5 +22,8 @@ class ConexionFalsa:
 
     def escrituras(self, tabla: str | None = None) -> list[tuple[str, object]]:
         """Las consultas que no son SELECT (opcionalmente, solo las que mencionan `tabla`)."""
-        return [(s, p) for s, p in self.consultas
-                if not s.upper().startswith("SELECT") and (tabla is None or tabla in s)]
+        return [
+            (s, p)
+            for s, p in self.consultas
+            if not s.upper().startswith("SELECT") and (tabla is None or tabla in s)
+        ]

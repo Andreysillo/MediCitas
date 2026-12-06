@@ -23,8 +23,17 @@ class CitaDelDia(BaseModel):
     servicio: str
 
 
-@router.get("/agenda", response_model=list[CitaDelDia], responses={404: {"description": "El profesional no existe en tu clínica"}})
-def agenda_del_dia(fecha: date, profesional_id: UUID | None = None, sesion: Sesion = Depends(sesion_de_clinica), con=CONEXION):
+@router.get(
+    "/agenda",
+    response_model=list[CitaDelDia],
+    responses={404: {"description": "El profesional no existe en tu clínica"}},
+)
+def agenda_del_dia(
+    fecha: date,
+    profesional_id: UUID | None = None,
+    sesion: Sesion = Depends(sesion_de_clinica),
+    con=CONEXION,
+):
     """Citas cuyo inicio cae en `fecha` (día local de la clínica), por hora. Sin `profesional_id` trae toda la clínica.
 
     Un profesional solo ve la suya: si pide otro responde 404. Las REPROGRAMADAS no salen, porque la cita nueva que las
@@ -32,13 +41,21 @@ def agenda_del_dia(fecha: date, profesional_id: UUID | None = None, sesion: Sesi
     """
     params = {"clinica": sesion.clinica_id, "fecha": fecha, "profesional": profesional_id}
     if sesion.rol == "PROFESIONAL":
-        propio = con.execute("SELECT id FROM profesional WHERE clinica_id = %s AND usuario_id = %s",
-                             (sesion.clinica_id, sesion.usuario_id)).fetchone()
+        propio = con.execute(
+            "SELECT id FROM profesional WHERE clinica_id = %s AND usuario_id = %s",
+            (sesion.clinica_id, sesion.usuario_id),
+        ).fetchone()
         if propio is None or (profesional_id and profesional_id != propio["id"]):
             raise HTTPException(404, "Profesional no encontrado")
         params["profesional"] = propio["id"]
-    elif profesional_id and con.execute("SELECT 1 FROM profesional WHERE id = %s AND clinica_id = %s",
-                                        (profesional_id, sesion.clinica_id)).fetchone() is None:
+    elif (
+        profesional_id
+        and con.execute(
+            "SELECT 1 FROM profesional WHERE id = %s AND clinica_id = %s",
+            (profesional_id, sesion.clinica_id),
+        ).fetchone()
+        is None
+    ):
         raise HTTPException(404, "Profesional no encontrado")
 
     return con.execute(

@@ -21,9 +21,17 @@ class CitasPorEstado(BaseModel):
     por_estado: dict[str, int]
 
 
-@router.get("/reportes/citas-por-estado", response_model=CitasPorEstado, responses={
-    403: {"description": "Solo el administrador de clínica"}, 422: {"description": "Rango inválido"}})
-def citas_por_estado(desde: date, hasta: date, sesion: Sesion = Depends(admin_de_clinica), con=CONEXION):
+@router.get(
+    "/reportes/citas-por-estado",
+    response_model=CitasPorEstado,
+    responses={
+        403: {"description": "Solo el administrador de clínica"},
+        422: {"description": "Rango inválido"},
+    },
+)
+def citas_por_estado(
+    desde: date, hasta: date, sesion: Sesion = Depends(admin_de_clinica), con=CONEXION
+):
     """Cuenta las citas cuyo inicio cae entre `desde` y `hasta`, ambos días locales de la clínica incluidos.
     Todos los estados salen en el resultado, también los que tienen cero."""
     if desde > hasta:
@@ -41,4 +49,9 @@ def citas_por_estado(desde: date, hasta: date, sesion: Sesion = Depends(admin_de
         (sesion.clinica_id, desde, hasta),
     ).fetchall()
     por_estado = dict.fromkeys(ESTADOS, 0) | {f["estado"]: f["n"] for f in filas}
-    return {"desde": desde, "hasta": hasta, "total": sum(por_estado.values()), "por_estado": por_estado}
+    return {
+        "desde": desde,
+        "hasta": hasta,
+        "total": sum(por_estado.values()),
+        "por_estado": por_estado,
+    }

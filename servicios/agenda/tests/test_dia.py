@@ -11,7 +11,11 @@ DIA = "2026-03-10"
 
 
 def agenda(cliente, quien, **params):
-    return cliente.get("/agenda", params={"fecha": DIA, **{k: str(v) for k, v in params.items()}}, headers=como(quien))
+    return cliente.get(
+        "/agenda",
+        params={"fecha": DIA, **{k: str(v) for k, v in params.items()}},
+        headers=como(quien),
+    )
 
 
 def hora(h, m=0):
@@ -28,7 +32,12 @@ def test_clinica_completa_ordenada_por_hora(cliente, mundo):
     manana = mundo.cita(hora(8), profesional=mundo.prof2)
     r = agenda(cliente, mundo.recepcion).json()
     assert [c["id"] for c in r] == [str(manana), str(tarde)]
-    assert (r[0]["profesional"], r[0]["paciente"], r[0]["servicio"], r[0]["estado"]) == ("Dr. Dos", "Paciente Uno", "Consulta", "RESERVADA")
+    assert (r[0]["profesional"], r[0]["paciente"], r[0]["servicio"], r[0]["estado"]) == (
+        "Dr. Dos",
+        "Paciente Uno",
+        "Consulta",
+        "RESERVADA",
+    )
 
 
 def test_filtra_por_profesional(cliente, mundo):
@@ -56,7 +65,9 @@ def test_el_profesional_solo_ve_la_suya(cliente, mundo):
     propia = mundo.cita(hora(8))
     mundo.cita(hora(9), profesional=mundo.prof2)
     assert [c["id"] for c in agenda(cliente, mundo.usuario_prof).json()] == [str(propia)]
-    assert [c["id"] for c in agenda(cliente, mundo.usuario_prof, profesional_id=mundo.prof).json()] == [str(propia)]
+    assert [
+        c["id"] for c in agenda(cliente, mundo.usuario_prof, profesional_id=mundo.prof).json()
+    ] == [str(propia)]
     assert agenda(cliente, mundo.usuario_prof, profesional_id=mundo.prof2).status_code == 404
 
 
@@ -69,4 +80,7 @@ def test_otra_clinica_no_ve_nada_y_su_profesional_da_404(cliente, mundo):
 
 @pytest.mark.parametrize("fecha", ["no-es-fecha", "2026-02-31"])
 def test_fecha_invalida_422(cliente, mundo, fecha):
-    assert cliente.get("/agenda", params={"fecha": fecha}, headers=como(mundo.admin)).status_code == 422
+    assert (
+        cliente.get("/agenda", params={"fecha": fecha}, headers=como(mundo.admin)).status_code
+        == 422
+    )

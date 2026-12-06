@@ -28,16 +28,29 @@ Nombre = Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, m
 
 class NuevaClinica(BaseModel):
     """RF1. `extra="forbid"`: mandar `id` o `clinica_id` es un 422, no un dato que se ignora en silencio.
-    Reúne los datos de la clínica (nombre, identificador, zona horaria) y los del primer administrador (`admin_*`)."""
+    Reúne los datos de la clínica (nombre, identificador, zona horaria) y los del primer administrador (`admin_*`).
+    """
 
     model_config = ConfigDict(extra="forbid")
 
     nombre: Nombre
     # Misma regla que el CHECK de clinica.identificador: minúsculas, números y guiones.
-    identificador: str = Field(min_length=3, max_length=40, pattern=r"^[a-z0-9]+(-[a-z0-9]+)*$", examples=["clinica-central"])
-    zona_horaria: str = Field(min_length=3, max_length=64, description="Zona IANA", examples=["America/Costa_Rica"])
+    identificador: str = Field(
+        min_length=3,
+        max_length=40,
+        pattern=r"^[a-z0-9]+(-[a-z0-9]+)*$",
+        examples=["clinica-central"],
+    )
+    zona_horaria: str = Field(
+        min_length=3, max_length=64, description="Zona IANA", examples=["America/Costa_Rica"]
+    )
     admin_nombre: Nombre
-    admin_usuario: str = Field(min_length=3, max_length=40, pattern=r"^[a-z0-9]+([._-][a-z0-9]+)*$", examples=["central-admin"])
+    admin_usuario: str = Field(
+        min_length=3,
+        max_length=40,
+        pattern=r"^[a-z0-9]+([._-][a-z0-9]+)*$",
+        examples=["central-admin"],
+    )
     # Contraseña TEMPORAL: Keycloak obliga a cambiarla en el primer inicio de sesión. SecretStr evita que salga en logs.
     admin_contrasena: SecretStr = Field(min_length=8, max_length=128)
 
@@ -79,8 +92,17 @@ class NuevoUsuario(BaseModel):
 
     nombre: Nombre
     rol: RolDeClinica
-    usuario: str = Field(min_length=3, max_length=40, pattern=r"^[a-z0-9]+([._-][a-z0-9]+)*$", description="Nombre de usuario en el proveedor de identidad")
-    contrasena: SecretStr = Field(min_length=8, max_length=128, description="Temporal: se cambia en el primer inicio de sesión")
+    usuario: str = Field(
+        min_length=3,
+        max_length=40,
+        pattern=r"^[a-z0-9]+([._-][a-z0-9]+)*$",
+        description="Nombre de usuario en el proveedor de identidad",
+    )
+    contrasena: SecretStr = Field(
+        min_length=8,
+        max_length=128,
+        description="Temporal: se cambia en el primer inicio de sesión",
+    )
 
 
 class CambioRol(BaseModel):
@@ -106,9 +128,13 @@ class UsuarioVista(BaseModel):
 
 # ---------- Catálogo de servicios (RF3) ----------
 
-NombreCatalogo = Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=60)]
+NombreCatalogo = Annotated[
+    str, StringConstraints(strip_whitespace=True, min_length=3, max_length=60)
+]
 # Mismos límites que el frontend: una consulta de menos de 5 minutos o de más de 8 horas es casi seguro un error de captura.
-Duracion = Annotated[int, Field(ge=5, le=480, description="Minutos que la cita ocupa en la agenda (I4)")]
+Duracion = Annotated[
+    int, Field(ge=5, le=480, description="Minutos que la cita ocupa en la agenda (I4)")
+]
 
 
 class NuevaEspecialidad(BaseModel):
@@ -161,11 +187,16 @@ class DatosProfesional(BaseModel):
 
     especialidad_id: UUID
     numero_colegiado: str = Field(min_length=3, max_length=20)
-    servicios_ids: list[UUID] = Field(max_length=200, description="Exactamente los servicios que atiende; los demás quedan deshabilitados")
+    servicios_ids: list[UUID] = Field(
+        max_length=200,
+        description="Exactamente los servicios que atiende; los demás quedan deshabilitados",
+    )
 
 
 class NuevoProfesional(DatosProfesional):
-    usuario_id: UUID = Field(description="Un usuario activo de la clínica con rol PROFESIONAL que aún no esté registrado")
+    usuario_id: UUID = Field(
+        description="Un usuario activo de la clínica con rol PROFESIONAL que aún no esté registrado"
+    )
 
 
 class Profesional(BaseModel):
@@ -192,7 +223,11 @@ class DatosPaciente(BaseModel):
 
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
 
-    identificacion: str = Field(min_length=3, max_length=30, description="Cédula u otro documento. Única dentro de la clínica")
+    identificacion: str = Field(
+        min_length=3,
+        max_length=30,
+        description="Cédula u otro documento. Única dentro de la clínica",
+    )
     nombre: Nombre
     fecha_nacimiento: date
     telefono: str | None = Field(default=None, max_length=30)
@@ -235,7 +270,9 @@ class PacienteLista(BaseModel):
 
 
 class ListaPacientes(BaseModel):
-    total: int = Field(description="Coincidencias en la clínica, aunque `pacientes` traiga solo las primeras")
+    total: int = Field(
+        description="Coincidencias en la clínica, aunque `pacientes` traiga solo las primeras"
+    )
     pacientes: list[PacienteLista]
 
 
@@ -279,4 +316,6 @@ class Nota(BaseModel):
 
 class CambioDeActivo(BaseModel):
     usuario: UsuarioVista
-    citas_pendientes: int = Field(description="Citas reservadas a futuro del profesional dado de baja; recepción las reprograma")
+    citas_pendientes: int = Field(
+        description="Citas reservadas a futuro del profesional dado de baja; recepción las reprograma"
+    )

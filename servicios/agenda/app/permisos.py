@@ -13,7 +13,9 @@ def puede_gestionar(sesion: Sesion = Depends(sesion_de_clinica)) -> Sesion:
     return sesion
 
 
-def profesional_accesible(con, sesion: Sesion, profesional_id: UUID, *, bloquear: bool = False) -> dict:
+def profesional_accesible(
+    con, sesion: Sesion, profesional_id: UUID, *, bloquear: bool = False
+) -> dict:
     """Devuelve al profesional si quien consulta puede gestionarlo; si no, 404.
 
     La clínica sale de la sesión, nunca de la solicitud (I5). Un profesional de otra clínica, o uno que no es

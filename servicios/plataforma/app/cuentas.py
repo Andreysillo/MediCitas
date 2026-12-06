@@ -17,7 +17,16 @@ from uuid import UUID
 from .keycloak import KeycloakAdmin
 
 
-def crear_cuenta(con, kc: KeycloakAdmin, *, clinica_id: UUID, rol: str, nombre: str, usuario: str, contrasena: str) -> dict:
+def crear_cuenta(
+    con,
+    kc: KeycloakAdmin,
+    *,
+    clinica_id: UUID,
+    rol: str,
+    nombre: str,
+    usuario: str,
+    contrasena: str
+) -> dict:
     """Devuelve {id, nombre, activo} del usuario creado. `clinica_id` sale de la sesión o de la clínica recién creada,
     nunca del cuerpo de la solicitud (I5)."""
     fila = con.execute(

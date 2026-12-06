@@ -33,7 +33,9 @@ _ERRORES = {
 
 def solo_profesional(sesion: Sesion = Depends(sesion_de_clinica)) -> Sesion:
     if sesion.rol != "PROFESIONAL":
-        raise HTTPException(403, "Solo el profesional que atendiÃ³ la cita accede a su nota clÃ­nica")
+        raise HTTPException(
+            403, "Solo el profesional que atendiÃ³ la cita accede a su nota clÃ­nica"
+        )
     return sesion
 
 
@@ -60,22 +62,39 @@ def _auditar(con, sesion: Sesion, paciente_id: UUID, accion: str) -> None:
 _COLUMNAS = "id, cita_id, contenido, creada_en, actualizada_en"
 
 
-@router.get("/{cita_id}/nota", response_model=Nota,
-            responses={**_ERRORES, 404: {"description": "La cita no es de este profesional o aÃºn no tiene nota"}})
+@router.get(
+    "/{cita_id}/nota",
+    response_model=Nota,
+    responses={
+        **_ERRORES,
+        404: {"description": "La cita no es de este profesional o aÃºn no tiene nota"},
+    },
+)
 def ver_nota(cita_id: UUID, sesion: Sesion = Depends(solo_profesional), con=CONEXION):
     """Lee la nota de una cita propia. Cada lectura queda en la bitÃ¡cora (RF18)."""
     cita = _cita_propia(con, sesion, cita_id)
-    nota = con.execute(f"SELECT {_COLUMNAS} FROM nota_clinica WHERE cita_id = %s AND clinica_id = %s",
-                       (cita_id, sesion.clinica_id)).fetchone()
+    nota = con.execute(
+        f"SELECT {_COLUMNAS} FROM nota_clinica WHERE cita_id = %s AND clinica_id = %s",
+        (cita_id, sesion.clinica_id),
+    ).fetchone()
     if nota is None:
         raise HTTPException(404, "Esta cita todavÃ­a no tiene nota")
     _auditar(con, sesion, cita["paciente_id"], "LECTURA")
     return nota
 
 
-@router.put("/{cita_id}/nota", response_model=Nota,
-            responses={**_ERRORES, 409: {"description": "La cita no estÃ¡ atendida"}, 422: {"description": "Nota vacÃ­a o demasiado larga"}})
-def guardar_nota(cita_id: UUID, datos: DatosNota, sesion: Sesion = Depends(solo_profesional), con=CONEXION):
+@router.put(
+    "/{cita_id}/nota",
+    response_model=Nota,
+    responses={
+        **_ERRORES,
+        409: {"description": "La cita no estÃ¡ atendida"},
+        422: {"description": "Nota vacÃ­a o demasiado larga"},
+    },
+)
+def guardar_nota(
+    cita_id: UUID, datos: DatosNota, sesion: Sesion = Depends(solo_profesional), con=CONEXION
+):
     """Crea la nota de la cita o reemplaza su contenido. Solo sobre citas ATENDIDAS. Queda en la bitÃ¡cora (RF18)."""
     cita = _cita_propia(con, sesion, cita_id)
     if cita["estado"] != "ATENDIDA":

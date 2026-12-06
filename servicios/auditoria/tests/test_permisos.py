@@ -9,7 +9,7 @@ from permisos import SI, comprobar_matriz, comprobar_permisos, probar_token
 from test_aislamiento_i5 import RUTAS
 
 MATRIZ = {
-    "GET /bitacora": dict(admin=SI),                              # Bitácora de auditoría (RF19)
+    "GET /bitacora": dict(admin=SI),  # Bitácora de auditoría (RF19)
     "GET /reportes/citas-por-estado": dict(admin=SI),
 }
 

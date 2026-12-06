@@ -40,7 +40,9 @@ class FalsaConexion:
 
     def __init__(self, *respuestas):
         self.respuestas = respuestas
-        self.sentencias: list[tuple[str, object, dict]] = []     # (sql sin saltos de línea, parámetros, opciones)
+        self.sentencias: list[tuple[str, object, dict]] = (
+            []
+        )  # (sql sin saltos de línea, parámetros, opciones)
         self.rollbacks = 0
 
     def execute(self, sql, params=None, **opciones):
@@ -72,7 +74,8 @@ class FalsaConexion:
 
 class FalsoRedis:
     """Un Redis en un diccionario. `eventos` es una lista compartida donde cada operación anota lo que hizo, para comprobar el
-    orden. `fallos` y `demoras` hacen que una operación ("get", "set", "incr") lance una excepción o tarde."""
+    orden. `fallos` y `demoras` hacen que una operación ("get", "set", "incr") lance una excepción o tarde.
+    """
 
     def __init__(self, datos=None, eventos=None):
         self.datos = dict(datos or {})
@@ -121,8 +124,17 @@ def sesion_de(rol="RECEPCION") -> Sesion:
 
 def fila_de_cita(estado="RESERVADA", futura=False, minutos=30, **extra) -> dict:
     """La fila que devuelve `buscar_cita`."""
-    return {"id": uuid4(), "paciente_id": uuid4(), "profesional_id": uuid4(), "servicio_id": uuid4(),
-            "inicio": INICIO, "fin": INICIO + timedelta(minutes=minutos), "estado": estado, "futura": futura, **extra}
+    return {
+        "id": uuid4(),
+        "paciente_id": uuid4(),
+        "profesional_id": uuid4(),
+        "servicio_id": uuid4(),
+        "inicio": INICIO,
+        "fin": INICIO + timedelta(minutes=minutos),
+        "estado": estado,
+        "futura": futura,
+        **extra,
+    }
 
 
 OK_PROFESIONAL = [{"activo": True}]
@@ -131,9 +143,16 @@ OK_SERVICIO = [{"duracion_minutos": 30, "servicio_activo": True, "habilitado": T
 OK_ESPACIO = [{"futuro": True, "en_horario": True, "bloqueado": False}]
 
 
-def conexion_de_reserva(*extra, profesional=OK_PROFESIONAL, paciente=OK_PACIENTE, servicio=OK_SERVICIO, espacio=OK_ESPACIO):
+def conexion_de_reserva(
+    *extra,
+    profesional=OK_PROFESIONAL,
+    paciente=OK_PACIENTE,
+    servicio=OK_SERVICIO,
+    espacio=OK_ESPACIO,
+):
     """Una conexión que responde a las cuatro consultas de `validar_y_calcular_fin`, por defecto todas en regla. Cada
-    argumento reemplaza la respuesta de una de ellas (una lista vacía es "no existe"); `extra` agrega las demás respuestas."""
+    argumento reemplaza la respuesta de una de ellas (una lista vacía es "no existe"); `extra` agrega las demás respuestas.
+    """
     return FalsaConexion(
         ("FROM profesional WHERE id", profesional),
         ("FROM paciente WHERE id", paciente),

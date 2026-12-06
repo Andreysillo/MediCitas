@@ -8,12 +8,14 @@ import pytest
 from permisos import PROPIOS, SI, comprobar_matriz, comprobar_permisos, probar_token
 from test_aislamiento_i5 import RUTAS
 
-GESTION = dict(admin=SI, profesional=PROPIOS)                     # Horarios y bloqueos (RF5, RF6)
-CONSULTA = dict(admin=SI, recepcion=SI, profesional=SI)           # Consultar disponibilidad (RF7, RF8) y desenlace (RF12)
-AGENDAR = dict(admin=SI, recepcion=SI)                            # Reservar, reprogramar y cancelar (RF9 a RF11)
+GESTION = dict(admin=SI, profesional=PROPIOS)  # Horarios y bloqueos (RF5, RF6)
+CONSULTA = dict(
+    admin=SI, recepcion=SI, profesional=SI
+)  # Consultar disponibilidad (RF7, RF8) y desenlace (RF12)
+AGENDAR = dict(admin=SI, recepcion=SI)  # Reservar, reprogramar y cancelar (RF9 a RF11)
 
 MATRIZ = {
-    "GET /profesionales": CONSULTA,                                # los que puede ver: el profesional, solo a sí mismo; recepción necesita elegir uno para reservar
+    "GET /profesionales": CONSULTA,  # los que puede ver: el profesional, solo a sí mismo; recepción necesita elegir uno para reservar
     "GET /profesionales/{profesional_id}/horarios": GESTION,
     "POST /profesionales/{profesional_id}/horarios": GESTION,
     "DELETE /horarios/{horario_id}": GESTION,
@@ -40,4 +42,6 @@ def test_cada_rol_recibe_lo_que_dice_la_matriz_RF17(cliente, con, ruta):
 
 
 def test_sin_token_valido_401_y_sin_el_rol_403_RF17(cliente, con, monkeypatch):
-    probar_token(cliente, con, monkeypatch, "/profesionales", permitido="admin", negado="plataforma")
+    probar_token(
+        cliente, con, monkeypatch, "/profesionales", permitido="admin", negado="plataforma"
+    )

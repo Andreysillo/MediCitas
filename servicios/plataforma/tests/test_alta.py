@@ -35,7 +35,9 @@ def test_crea_la_clinica_y_su_administrador(cliente, con, mundo, kc):
         (salida["admin"]["id"],),
     ).fetchone()
     assert str(fila["clinica_id"]) == salida["clinica"]["id"] and fila["codigo"] == "ADM_CLINICA"
-    assert [fila["keycloak_sub"]] == [c["sub"] for c in kc.creados]  # el sub es el que emitió Keycloak
+    assert [fila["keycloak_sub"]] == [
+        c["sub"] for c in kc.creados
+    ]  # el sub es el que emitió Keycloak
     assert kc.creados[0]["rol"] == "ADM_CLINICA"
 
 
@@ -45,7 +47,12 @@ def test_otros_roles_reciben_403_y_no_se_crea_nada(cliente, con, mundo, kc, rol)
     r = cliente.post("/clinicas", json=datos, headers=como(getattr(mundo, rol)))
     assert r.status_code == 403
     assert kc.creados == []
-    assert con.execute("SELECT 1 FROM clinica WHERE identificador = %s", (datos["identificador"],)).fetchone() is None
+    assert (
+        con.execute(
+            "SELECT 1 FROM clinica WHERE identificador = %s", (datos["identificador"],)
+        ).fetchone()
+        is None
+    )
 
 
 def test_sin_sesion_recibe_401(cliente, kc):
@@ -57,7 +64,9 @@ def test_identificador_repetido_es_409_y_no_toca_keycloak(cliente, mundo, kc):
     datos = cuerpo()
     assert cliente.post("/clinicas", json=datos, headers=como(mundo.plataforma)).status_code == 201
     kc.creados.clear()
-    r = cliente.post("/clinicas", json={**datos, "admin_usuario": "otro-admin"}, headers=como(mundo.plataforma))
+    r = cliente.post(
+        "/clinicas", json={**datos, "admin_usuario": "otro-admin"}, headers=como(mundo.plataforma)
+    )
     assert r.status_code == 409
     assert kc.creados == []
 
@@ -67,24 +76,37 @@ def test_si_keycloak_cae_no_queda_clinica_a_medias(cliente, con, mundo, kc):
     datos = cuerpo()
     r = cliente.post("/clinicas", json=datos, headers=como(mundo.plataforma))
     assert r.status_code == 503
-    assert con.execute("SELECT 1 FROM clinica WHERE identificador = %s", (datos["identificador"],)).fetchone() is None
+    assert (
+        con.execute(
+            "SELECT 1 FROM clinica WHERE identificador = %s", (datos["identificador"],)
+        ).fetchone()
+        is None
+    )
 
 
 def test_usuario_repetido_en_keycloak_es_409_sin_clinica(cliente, con, mundo, kc):
     kc.falla = "repetido"
     datos = cuerpo()
     assert cliente.post("/clinicas", json=datos, headers=como(mundo.plataforma)).status_code == 409
-    assert con.execute("SELECT 1 FROM clinica WHERE identificador = %s", (datos["identificador"],)).fetchone() is None
+    assert (
+        con.execute(
+            "SELECT 1 FROM clinica WHERE identificador = %s", (datos["identificador"],)
+        ).fetchone()
+        is None
+    )
 
 
-@pytest.mark.parametrize("cambio", [
-    {"identificador": "Con Espacios"},
-    {"identificador": "ab"},
-    {"zona_horaria": "Marte/Olympus"},
-    {"nombre": "  "},
-    {"admin_contrasena": "corta"},
-    {"clinica_id": str(uuid.uuid4())},  # campo que no existe: se rechaza, no se ignora
-])
+@pytest.mark.parametrize(
+    "cambio",
+    [
+        {"identificador": "Con Espacios"},
+        {"identificador": "ab"},
+        {"zona_horaria": "Marte/Olympus"},
+        {"nombre": "  "},
+        {"admin_contrasena": "corta"},
+        {"clinica_id": str(uuid.uuid4())},  # campo que no existe: se rechaza, no se ignora
+    ],
+)
 def test_datos_invalidos_son_422(cliente, con, mundo, kc, cambio):
     r = cliente.post("/clinicas", json=cuerpo(**cambio), headers=como(mundo.plataforma))
     assert r.status_code == 422

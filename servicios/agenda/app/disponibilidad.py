@@ -57,8 +57,14 @@ def disponibilidad_de_profesional(
 
     def calcular() -> list[datetime]:
         filas = espacios_libres(
-            con, clinica_id=sesion.clinica_id, servicio_id=servicio_id, zona_horaria=servicio["zona_horaria"],
-            duracion_minutos=servicio["duracion_minutos"], desde=fecha, dias=1, profesional_id=profesional_id,
+            con,
+            clinica_id=sesion.clinica_id,
+            servicio_id=servicio_id,
+            zona_horaria=servicio["zona_horaria"],
+            duracion_minutos=servicio["duracion_minutos"],
+            desde=fecha,
+            dias=1,
+            profesional_id=profesional_id,
             ignorar_cita=ignorar_cita,
         )
         return [f["inicio"] for f in filas]
@@ -68,7 +74,14 @@ def disponibilidad_de_profesional(
     if ignorar_cita:
         espacios = calcular()
     else:
-        espacios = cache.espacios(sesion.clinica_id, profesional_id, servicio_id, servicio["duracion_minutos"], fecha, calcular)
+        espacios = cache.espacios(
+            sesion.clinica_id,
+            profesional_id,
+            servicio_id,
+            servicio["duracion_minutos"],
+            fecha,
+            calcular,
+        )
     return {
         "profesional_id": profesional_id,
         "servicio_id": servicio_id,
@@ -78,7 +91,9 @@ def disponibilidad_de_profesional(
     }
 
 
-@router.get("/servicios/{servicio_id}/disponibilidad", response_model=list[DisponibilidadDeProfesional])
+@router.get(
+    "/servicios/{servicio_id}/disponibilidad", response_model=list[DisponibilidadDeProfesional]
+)
 def disponibilidad_de_servicio(
     servicio_id: UUID,
     desde: date,
@@ -94,8 +109,14 @@ def disponibilidad_de_servicio(
     """
     servicio = _servicio_y_zona(con, sesion, servicio_id)
     filas = espacios_libres(
-        con, clinica_id=sesion.clinica_id, servicio_id=servicio_id, zona_horaria=servicio["zona_horaria"],
-        duracion_minutos=servicio["duracion_minutos"], desde=desde, dias=dias, ignorar_cita=ignorar_cita,
+        con,
+        clinica_id=sesion.clinica_id,
+        servicio_id=servicio_id,
+        zona_horaria=servicio["zona_horaria"],
+        duracion_minutos=servicio["duracion_minutos"],
+        desde=desde,
+        dias=dias,
+        ignorar_cita=ignorar_cita,
     )
     if not filas:
         return []
@@ -116,6 +137,9 @@ def disponibilidad_de_servicio(
 
     fechas = [desde + timedelta(days=i) for i in range(dias)]
     return [
-        {"profesional": p, "dias": [{"fecha": d, "espacios": por_profesional[p["id"]].get(d, [])} for d in fechas]}
+        {
+            "profesional": p,
+            "dias": [{"fecha": d, "espacios": por_profesional[p["id"]].get(d, [])} for d in fechas],
+        }
         for p in profesionales
     ]

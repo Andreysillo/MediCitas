@@ -25,6 +25,7 @@ EMISOR = "http://keycloak.prueba/realms/medicitas"
 
 # ---------- Dobles ----------
 
+
 class JWKSFalso:
     """Hace de las llaves públicas del realm; `caido` simula que no se pueden consultar."""
 
@@ -66,8 +67,16 @@ def keycloak(monkeypatch, llaves):
 
 def token(llaves, firma=0, **cambios):
     """Un token de acceso válido; `cambios` lo estropea (un valor None quita ese campo)."""
-    datos = {"sub": str(uuid.uuid4()), "iss": EMISOR, "typ": "Bearer", "exp": datetime.now(timezone.utc) + timedelta(minutes=5), **cambios}
-    return jwt.encode({k: v for k, v in datos.items() if v is not None}, llaves[firma], algorithm="RS256")
+    datos = {
+        "sub": str(uuid.uuid4()),
+        "iss": EMISOR,
+        "typ": "Bearer",
+        "exp": datetime.now(timezone.utc) + timedelta(minutes=5),
+        **cambios,
+    }
+    return jwt.encode(
+        {k: v for k, v in datos.items() if v is not None}, llaves[firma], algorithm="RS256"
+    )
 
 
 def codigo_de(funcion, *args, **kwargs) -> int:
@@ -77,6 +86,7 @@ def codigo_de(funcion, *args, **kwargs) -> int:
 
 
 # ---------- Validar el token: qué se acepta y qué no (RF17) ----------
+
 
 def test_un_token_en_regla_entrega_su_sub(keycloak, llaves):
     sub = str(uuid.uuid4())
@@ -103,12 +113,15 @@ def casos_401(llaves):
         "sin typ": f"Bearer {token(llaves, typ=None)}",
         "sin sub": f"Bearer {token(llaves, sub=None)}",
         "sub vacío": f"Bearer {token(llaves, sub='')}",
-        "sin firma (alg none)": "Bearer " + jwt.encode({"sub": "x", "iss": EMISOR, "typ": "Bearer"}, None, algorithm="none"),
+        "sin firma (alg none)": "Bearer "
+        + jwt.encode({"sub": "x", "iss": EMISOR, "typ": "Bearer"}, None, algorithm="none"),
     }
 
 
 def test_todo_token_que_no_se_puede_confiar_responde_401(keycloak, llaves):
-    obtenidos = {caso: codigo_de(modulo._sub_del_token, aut) for caso, aut in casos_401(llaves).items()}
+    obtenidos = {
+        caso: codigo_de(modulo._sub_del_token, aut) for caso, aut in casos_401(llaves).items()
+    }
     assert set(obtenidos.values()) == {401}, {c: v for c, v in obtenidos.items() if v != 401}
 
 
@@ -137,9 +150,11 @@ def fila(activo=True, clinica=CLINICA, rol="RECEPCION"):
 
 def test_en_modo_keycloak_se_busca_al_usuario_por_el_sub_del_token(keycloak, llaves):
     con, sub = ConexionFalsa(fila()), str(uuid.uuid4())
-    sesion = sesion_actual(authorization=f"Bearer {token(llaves, sub=sub)}", x_usuario_id=None, con=con)
+    sesion = sesion_actual(
+        authorization=f"Bearer {token(llaves, sub=sub)}", x_usuario_id=None, con=con
+    )
     assert sesion == Sesion(USUARIO, CLINICA, "RECEPCION")
-    (sql, params), = con.consultas
+    ((sql, params),) = con.consultas
     assert "keycloak_sub = %s" in sql and params == (sub,)
 
 
@@ -159,8 +174,10 @@ def test_en_modo_keycloak_sin_token_no_se_consulta_la_base(keycloak):
 def test_en_modo_desarrollo_se_busca_por_id(monkeypatch):
     monkeypatch.setenv("AUTH_MODO", "desarrollo")
     con = ConexionFalsa(fila())
-    assert sesion_actual(authorization=None, x_usuario_id=str(USUARIO), con=con).usuario_id == USUARIO
-    (sql, params), = con.consultas
+    assert (
+        sesion_actual(authorization=None, x_usuario_id=str(USUARIO), con=con).usuario_id == USUARIO
+    )
+    ((sql, params),) = con.consultas
     assert "u.id = %s" in sql and params == (USUARIO,)
 
 
@@ -180,26 +197,45 @@ def test_con_un_modo_desconocido_o_sin_configurar_se_rechaza_todo(monkeypatch, m
     else:
         monkeypatch.setenv("AUTH_MODO", modo)
     con = ConexionFalsa(fila())
-    assert codigo_de(sesion_actual, authorization="Bearer x", x_usuario_id=str(USUARIO), con=con) == 401
+    assert (
+        codigo_de(sesion_actual, authorization="Bearer x", x_usuario_id=str(USUARIO), con=con)
+        == 401
+    )
     assert con.consultas == []
 
 
 def test_un_usuario_que_no_existe_es_401(monkeypatch):
     monkeypatch.setenv("AUTH_MODO", "desarrollo")
-    assert codigo_de(sesion_actual, authorization=None, x_usuario_id=str(uuid.uuid4()), con=ConexionFalsa(None)) == 401
+    assert (
+        codigo_de(
+            sesion_actual,
+            authorization=None,
+            x_usuario_id=str(uuid.uuid4()),
+            con=ConexionFalsa(None),
+        )
+        == 401
+    )
 
 
 def test_un_usuario_dado_de_baja_es_403_aunque_su_token_siga_vigente(keycloak, llaves):
     """Se consulta en cada solicitud: la baja lógica corta el acceso sin esperar a que el token expire."""
     con = ConexionFalsa(fila(activo=False))
-    assert codigo_de(sesion_actual, authorization=f"Bearer {token(llaves)}", x_usuario_id=None, con=con) == 403
+    assert (
+        codigo_de(
+            sesion_actual, authorization=f"Bearer {token(llaves)}", x_usuario_id=None, con=con
+        )
+        == 403
+    )
 
 
 # ---------- La clínica sale de la sesión (I5) ----------
 
+
 def test_la_clinica_de_la_sesion_es_la_de_la_base_y_no_otra(monkeypatch):
     monkeypatch.setenv("AUTH_MODO", "desarrollo")
-    sesion = sesion_actual(authorization=None, x_usuario_id=str(USUARIO), con=ConexionFalsa(fila(clinica=CLINICA)))
+    sesion = sesion_actual(
+        authorization=None, x_usuario_id=str(USUARIO), con=ConexionFalsa(fila(clinica=CLINICA))
+    )
     assert sesion.clinica_id == CLINICA
 
 
@@ -226,7 +262,12 @@ def _parametros_de_entrada(app):
         for metodo, op in operaciones.items():
             for p in op.get("parameters", []):
                 yield f"{metodo.upper()} {camino}", p["name"]
-            cuerpo = op.get("requestBody", {}).get("content", {}).get("application/json", {}).get("schema", {})
+            cuerpo = (
+                op.get("requestBody", {})
+                .get("content", {})
+                .get("application/json", {})
+                .get("schema", {})
+            )
             ref = cuerpo.get("$ref", "").rsplit("/", 1)[-1]
             for campo in esquema["components"]["schemas"].get(ref, {}).get("properties", {}):
                 yield f"{metodo.upper()} {camino}", campo
@@ -237,5 +278,9 @@ def test_ninguna_ruta_deja_que_el_cliente_elija_la_clinica_I5():
     from app.main import app
 
     prohibidos = {"clinica_id", "clinica", "tenant", "tenant_id", "x-clinica-id"}
-    ofensas = [f"{ruta}: {nombre}" for ruta, nombre in _parametros_de_entrada(app) if nombre.lower() in prohibidos]
+    ofensas = [
+        f"{ruta}: {nombre}"
+        for ruta, nombre in _parametros_de_entrada(app)
+        if nombre.lower() in prohibidos
+    ]
     assert ofensas == []

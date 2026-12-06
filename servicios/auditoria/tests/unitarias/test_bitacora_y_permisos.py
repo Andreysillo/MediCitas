@@ -22,7 +22,9 @@ ADMIN = Sesion(USUARIO, CLINICA, "ADM_CLINICA")
 
 
 def bitacora(con, *, usuario_id=None, paciente="", desde=None, hasta=None, sesion=ADMIN):
-    return consultar_bitacora(usuario_id=usuario_id, paciente=paciente, desde=desde, hasta=hasta, sesion=sesion, con=con)
+    return consultar_bitacora(
+        usuario_id=usuario_id, paciente=paciente, desde=desde, hasta=hasta, sesion=sesion, con=con
+    )
 
 
 def con_resultados(total=0, filas=()):
@@ -31,7 +33,10 @@ def con_resultados(total=0, filas=()):
 
 # ---------- Permiso (RF19: solo el administrador de la clínica) ----------
 
-@pytest.mark.parametrize("rol", ["RECEPCION", "PROFESIONAL", "ADM_PLATAFORMA", "", "adm_clinica", "OTRO"])
+
+@pytest.mark.parametrize(
+    "rol", ["RECEPCION", "PROFESIONAL", "ADM_PLATAFORMA", "", "adm_clinica", "OTRO"]
+)
 def test_cualquier_rol_que_no_sea_administrador_de_clinica_recibe_403(rol):
     with pytest.raises(HTTPException) as e:
         admin_de_clinica(Sesion(USUARIO, CLINICA, rol))
@@ -44,11 +49,14 @@ def test_el_administrador_de_clinica_pasa_y_conserva_su_sesion():
 
 # ---------- Bitácora: filtros y armado de la consulta ----------
 
+
 def test_la_clinica_de_la_consulta_es_la_de_la_sesion_y_la_ruta_no_recibe_otra_I5():
     con = con_resultados()
     bitacora(con)
     assert all(params["clinica"] == CLINICA for _, params in con.consultas)
-    assert not {"clinica", "clinica_id", "tenant"} & set(inspect.signature(consultar_bitacora).parameters)
+    assert not {"clinica", "clinica_id", "tenant"} & set(
+        inspect.signature(consultar_bitacora).parameters
+    )
 
 
 def test_se_hacen_dos_consultas_el_total_y_la_pagina_y_ambas_filtran_igual():
@@ -60,14 +68,17 @@ def test_se_hacen_dos_consultas_el_total_y_la_pagina_y_ambas_filtran_igual():
     assert f"LIMIT {LIMITE}" in pagina[0] and "ORDER BY r.ocurrido_en DESC" in pagina[0]
 
 
-@pytest.mark.parametrize("escrito, patron", [
-    ("", "%%"),
-    ("  Ana  ", "%Ana%"),
-    ("50%", "%50\\%%"),
-    ("a_b", "%a\\_b%"),
-    ("a\\b", "%a\\\\b%"),
-    ("%_\\", "%\\%\\_\\\\%"),
-])
+@pytest.mark.parametrize(
+    "escrito, patron",
+    [
+        ("", "%%"),
+        ("  Ana  ", "%Ana%"),
+        ("50%", "%50\\%%"),
+        ("a_b", "%a\\_b%"),
+        ("a\\b", "%a\\\\b%"),
+        ("%_\\", "%\\%\\_\\\\%"),
+    ],
+)
 def test_los_comodines_del_texto_se_buscan_literalmente(escrito, patron):
     con = con_resultados()
     bitacora(con, paciente=escrito)
@@ -79,7 +90,9 @@ def test_lo_que_escribe_el_usuario_viaja_como_parametro_nunca_dentro_del_sql():
     con = con_resultados()
     bitacora(con, paciente=malo)
     assert all("DROP" not in sql and malo not in sql for sql, _ in con.consultas)
-    assert "DROP TABLE" in con.consultas[0][1]["patron"]      # el texto viaja como dato (con el «_» escapado), no como SQL
+    assert (
+        "DROP TABLE" in con.consultas[0][1]["patron"]
+    )  # el texto viaja como dato (con el «_» escapado), no como SQL
 
 
 def test_los_filtros_se_pasan_tal_cual_a_la_consulta():
@@ -106,7 +119,10 @@ def test_un_rango_invertido_es_422_y_ni_siquiera_toca_la_base():
 
 
 def test_desde_y_hasta_el_mismo_dia_es_un_rango_valido():
-    assert bitacora(con_resultados(), desde=date(2030, 1, 1), hasta=date(2030, 1, 1)) == {"total": 0, "registros": []}
+    assert bitacora(con_resultados(), desde=date(2030, 1, 1), hasta=date(2030, 1, 1)) == {
+        "total": 0,
+        "registros": [],
+    }
 
 
 def test_con_solo_un_extremo_no_hay_rango_que_invertir():
@@ -132,6 +148,7 @@ def test_todos_los_joins_de_la_bitacora_llevan_la_clinica_I5():
 
 # ---------- Reportes (RF21) ----------
 
+
 def reporte(con, desde, hasta, sesion=ADMIN):
     return citas_por_estado(desde=desde, hasta=hasta, sesion=sesion, con=con)
 
@@ -145,7 +162,11 @@ def test_el_reporte_incluye_todos_los_estados_aunque_valgan_cero():
 def test_el_reporte_suma_el_total_y_respeta_el_conteo_de_cada_estado():
     filas = [{"estado": "ATENDIDA", "n": 5}, {"estado": "CANCELADA", "n": 2}]
     r = reporte(ConexionFalsa([filas]), date(2030, 1, 1), date(2030, 1, 7))
-    assert r["por_estado"]["ATENDIDA"] == 5 and r["por_estado"]["CANCELADA"] == 2 and r["por_estado"]["RESERVADA"] == 0
+    assert (
+        r["por_estado"]["ATENDIDA"] == 5
+        and r["por_estado"]["CANCELADA"] == 2
+        and r["por_estado"]["RESERVADA"] == 0
+    )
     assert r["total"] == 7
     assert (r["desde"], r["hasta"]) == (date(2030, 1, 1), date(2030, 1, 7))
 
@@ -153,7 +174,7 @@ def test_el_reporte_suma_el_total_y_respeta_el_conteo_de_cada_estado():
 def test_el_reporte_cuenta_solo_la_clinica_de_la_sesion_con_una_sola_consulta():
     con = ConexionFalsa([[]])
     reporte(con, date(2030, 1, 1), date(2030, 1, 7))
-    (sql, params), = con.consultas
+    ((sql, params),) = con.consultas
     assert params == (CLINICA, date(2030, 1, 1), date(2030, 1, 7)) and "GROUP BY c.estado" in sql
 
 
@@ -167,7 +188,11 @@ def test_un_rango_invertido_en_el_reporte_es_422(desde, hasta):
 
 def test_el_rango_maximo_son_366_dias_incluidos_y_uno_mas_es_422():
     inicio = date(2030, 1, 1)
-    reporte(ConexionFalsa([[]]), inicio, date.fromordinal(inicio.toordinal() + MAX_DIAS - 1))        # 366 días: pasa
+    reporte(
+        ConexionFalsa([[]]), inicio, date.fromordinal(inicio.toordinal() + MAX_DIAS - 1)
+    )  # 366 días: pasa
     with pytest.raises(HTTPException) as e:
-        reporte(ConexionFalsa([[]]), inicio, date.fromordinal(inicio.toordinal() + MAX_DIAS))        # 367: no
+        reporte(
+            ConexionFalsa([[]]), inicio, date.fromordinal(inicio.toordinal() + MAX_DIAS)
+        )  # 367: no
     assert e.value.status_code == 422

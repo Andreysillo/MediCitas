@@ -22,9 +22,17 @@ def test_el_nivel_de_aislamiento_activo_es_read_committed():
     """La reserva depende de READ COMMITTED (ver medicitas_comun/app.py): si alguien cambia el pool, esta prueba avisa."""
     with TestClient(app):
         with app.state.pool.connection() as con:
-            assert con.execute("SHOW transaction_isolation").fetchone()["transaction_isolation"] == "read committed"
+            assert (
+                con.execute("SHOW transaction_isolation").fetchone()["transaction_isolation"]
+                == "read committed"
+            )
             assert con.execute("SHOW lock_timeout").fetchone()["lock_timeout"] == "5s"
-            assert con.execute("SHOW idle_in_transaction_session_timeout").fetchone()["idle_in_transaction_session_timeout"] == "30s"
+            assert (
+                con.execute("SHOW idle_in_transaction_session_timeout").fetchone()[
+                    "idle_in_transaction_session_timeout"
+                ]
+                == "30s"
+            )
 
 
 class ConexionFalsa:
@@ -44,7 +52,7 @@ def test_reintento_tras_un_deadlock():
         return "listo"
 
     assert reintentar_si_deadlock(con, operacion) == "listo"
-    assert len(llamadas) == 3 and con.rollbacks == 2           # se deshizo cada intento fallido
+    assert len(llamadas) == 3 and con.rollbacks == 2  # se deshizo cada intento fallido
 
 
 def test_si_el_deadlock_persiste_el_error_sube():
@@ -72,7 +80,8 @@ def test_otros_errores_no_se_reintentan():
 
 def test_deadlock_real_dos_transacciones_que_se_piden_los_bloqueos_al_reves(mundo_real):
     """Dos transacciones toman dos filas en orden opuesto: Postgres detecta el ciclo y aborta una (40P01).
-    Con el reintento, las dos terminan. Es el único modo de probar el manejo de deadlock sin esperar a que ocurra solo."""
+    Con el reintento, las dos terminan. Es el único modo de probar el manejo de deadlock sin esperar a que ocurra solo.
+    """
     a, b = mundo_real.prof, mundo_real.prof2
     intentos = []
 
@@ -84,7 +93,7 @@ def test_deadlock_real_dos_transacciones_que_se_piden_los_bloqueos_al_reves(mund
             nonlocal n
             n += 1
             con.execute("SELECT 1 FROM profesional WHERE id = %s FOR UPDATE", (primero,))
-            time.sleep(0.4)                                    # da tiempo a que la otra tome su primera fila
+            time.sleep(0.4)  # da tiempo a que la otra tome su primera fila
             con.execute("SELECT 1 FROM profesional WHERE id = %s FOR UPDATE", (segundo,))
             con.commit()
 
@@ -94,24 +103,30 @@ def test_deadlock_real_dos_transacciones_que_se_piden_los_bloqueos_al_reves(mund
             intentos.append(n)
             con.close()
 
-    hilos = [threading.Thread(target=transaccion, args=(a, b)), threading.Thread(target=transaccion, args=(b, a))]
+    hilos = [
+        threading.Thread(target=transaccion, args=(a, b)),
+        threading.Thread(target=transaccion, args=(b, a)),
+    ]
     for h in hilos:
         h.start()
     for h in hilos:
         h.join(30)
     assert not any(h.is_alive() for h in hilos)
-    assert sorted(intentos)[0] == 1 and sorted(intentos)[1] >= 2     # una pasó a la primera; la víctima tuvo que repetir
+    assert (
+        sorted(intentos)[0] == 1 and sorted(intentos)[1] >= 2
+    )  # una pasó a la primera; la víctima tuvo que repetir
 
 
 def test_el_commit_ocurre_antes_de_enviar_la_respuesta():
     """Si la respuesta saliera antes del COMMIT, quien consulta justo después de un 201 no vería su propia reserva (I7, I8)
-    y un commit fallido llegaría como éxito. Se simula un COMMIT lento: el cliente no debe recibir nada hasta que termine."""
+    y un commit fallido llegaría como éxito. Se simula un COMMIT lento: el cliente no debe recibir nada hasta que termine.
+    """
     terminado = []
     mini = FastAPI()
 
     def conexion_con_commit_lento():
         yield None
-        time.sleep(0.5)                       # el COMMIT
+        time.sleep(0.5)  # el COMMIT
         terminado.append(True)
 
     mini.dependency_overrides[conexion] = conexion_con_commit_lento
@@ -122,7 +137,9 @@ def test_el_commit_ocurre_antes_de_enviar_la_respuesta():
 
     with servidor_real(mini) as url:
         assert httpx.get(f"{url}/ruta").status_code == 200
-        assert terminado == [True], "la respuesta llegó antes de que terminara el código posterior al yield (¿falta scope=\"function\"?)"
+        assert terminado == [
+            True
+        ], "la respuesta llegó antes de que terminara el código posterior al yield (¿falta scope=\"function\"?)"
 
 
 def test_las_tareas_corren_tras_el_commit_y_solo_si_hubo_commit():
@@ -131,7 +148,9 @@ def test_las_tareas_corren_tras_el_commit_y_solo_si_hubo_commit():
 
     @asynccontextmanager
     async def con_pool(aplicacion):
-        with ConnectionPool(os.environ["DATABASE_URL"], min_size=1, max_size=2) as aplicacion.state.pool:
+        with ConnectionPool(
+            os.environ["DATABASE_URL"], min_size=1, max_size=2
+        ) as aplicacion.state.pool:
             yield
 
     mini.router.lifespan_context = con_pool
@@ -144,9 +163,14 @@ def test_las_tareas_corren_tras_el_commit_y_solo_si_hubo_commit():
     @mini.post("/bien")
     def bien(request: Request, con=CONEXION):
         clinica = con.execute("SELECT id FROM clinica LIMIT 1").fetchone()[0]
-        con.execute("INSERT INTO especialidad (clinica_id, nombre) VALUES (%s, 'tarea-tras-commit')", (clinica,))
+        con.execute(
+            "INSERT INTO especialidad (clinica_id, nombre) VALUES (%s, 'tarea-tras-commit')",
+            (clinica,),
+        )
         despues_del_commit(request, contar)
-        despues_del_commit(request, lambda: 1 / 0)      # una tarea rota no convierte el éxito en un error
+        despues_del_commit(
+            request, lambda: 1 / 0
+        )  # una tarea rota no convierte el éxito en un error
 
     @mini.post("/mal")
     def mal(request: Request, con=CONEXION):

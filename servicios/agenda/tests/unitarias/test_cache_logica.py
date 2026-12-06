@@ -18,17 +18,42 @@ from app import cache
 
 CLINICA, PROFESIONAL, SERVICIO = uuid4(), uuid4(), uuid4()
 FECHA = date(2030, 1, 7)
-FUTURO = [datetime(2030, 1, 7, 9, tzinfo=timezone.utc), datetime(2030, 1, 7, 9, 15, tzinfo=timezone.utc)]
+FUTURO = [
+    datetime(2030, 1, 7, 9, tzinfo=timezone.utc),
+    datetime(2030, 1, 7, 9, 15, tzinfo=timezone.utc),
+]
 VERSION = f"disp:version:{PROFESIONAL}"
 
 
-def clave(version="0", *, clinica=CLINICA, profesional=PROFESIONAL, servicio=SERVICIO, duracion=30, fecha=FECHA):
+def clave(
+    version="0",
+    *,
+    clinica=CLINICA,
+    profesional=PROFESIONAL,
+    servicio=SERVICIO,
+    duracion=30,
+    fecha=FECHA,
+):
     return f"disp:{clinica}:{profesional}:v{version}:{servicio}:{duracion}:{fecha}"
 
 
 def consultar(calcular, **cambios):
-    args = {"clinica": CLINICA, "profesional": PROFESIONAL, "servicio": SERVICIO, "duracion": 30, "fecha": FECHA, **cambios}
-    return cache.espacios(args["clinica"], args["profesional"], args["servicio"], args["duracion"], args["fecha"], calcular)
+    args = {
+        "clinica": CLINICA,
+        "profesional": PROFESIONAL,
+        "servicio": SERVICIO,
+        "duracion": 30,
+        "fecha": FECHA,
+        **cambios,
+    }
+    return cache.espacios(
+        args["clinica"],
+        args["profesional"],
+        args["servicio"],
+        args["duracion"],
+        args["fecha"],
+        calcular,
+    )
 
 
 @pytest.fixture
@@ -39,6 +64,7 @@ def redis(monkeypatch):
 
 
 # ---------- Sin copia ----------
+
 
 def test_sin_redis_se_calcula_siempre_y_no_se_guarda_nada(monkeypatch):
     monkeypatch.setattr(cache, "_redis", lambda: None)
@@ -54,7 +80,9 @@ def test_lee_la_version_antes_de_calcular_y_guarda_la_copia_con_esa_version(redi
     calculos = []
     consultar(lambda: calculos.append(redis.eventos[:]) or FUTURO)
     assert redis.eventos == [("get", VERSION), ("get", clave("7")), ("set", clave("7"))]
-    assert calculos == [[("get", VERSION), ("get", clave("7"))]]          # al calcular, la versión ya estaba leída
+    assert calculos == [
+        [("get", VERSION), ("get", clave("7"))]
+    ]  # al calcular, la versión ya estaba leída
 
 
 def test_sin_versión_guardada_arranca_en_cero(redis):
@@ -70,6 +98,7 @@ def test_la_copia_vence_sola_y_se_guarda_como_texto(redis):
 
 # ---------- Con copia ----------
 
+
 def test_con_copia_no_se_calcula(redis):
     consultar(lambda: FUTURO)
     assert consultar(lambda: pytest.fail("debía salir de la copia")) == FUTURO
@@ -83,9 +112,16 @@ def test_de_la_copia_se_quitan_las_horas_que_ya_pasaron(monkeypatch):
     assert consultar(lambda: pytest.fail("debía salir de la copia")) == [FUTURO[0]]
 
 
-@pytest.mark.parametrize("cambio", [
-    {"servicio": uuid4()}, {"duracion": 45}, {"fecha": date(2030, 1, 8)}, {"profesional": uuid4()}, {"clinica": uuid4()},
-])
+@pytest.mark.parametrize(
+    "cambio",
+    [
+        {"servicio": uuid4()},
+        {"duracion": 45},
+        {"fecha": date(2030, 1, 8)},
+        {"profesional": uuid4()},
+        {"clinica": uuid4()},
+    ],
+)
 def test_cualquier_dato_de_la_clave_que_cambie_es_otra_copia(redis, cambio):
     consultar(lambda: FUTURO)
     calculos = []
@@ -95,20 +131,23 @@ def test_cualquier_dato_de_la_clave_que_cambie_es_otra_copia(redis, cambio):
 
 # ---------- La carrera de I8 ----------
 
+
 def test_una_copia_tardia_queda_con_la_version_vieja_y_nadie_la_lee(redis):
     """La consulta ya leyó la base cuando alguien reserva e invalida; recién entonces guarda su resultado, ya viejo."""
+
     def calcular_mientras_alguien_reserva():
         redis.incr(VERSION)
         return FUTURO
 
     consultar(calcular_mientras_alguien_reserva)
-    assert clave("0") in redis.datos                     # guardada con el número viejo…
+    assert clave("0") in redis.datos  # guardada con el número viejo…
     nuevo = []
-    consultar(lambda: nuevo.append(1) or [])             # …y quien consulta ahora busca el 1: no la encuentra
+    consultar(lambda: nuevo.append(1) or [])  # …y quien consulta ahora busca el 1: no la encuentra
     assert nuevo == [1]
 
 
 # ---------- Redis falla ----------
+
 
 @pytest.mark.parametrize("operacion", ["get", "set"])
 def test_si_redis_falla_la_respuesta_sale_igual(redis, operacion):
@@ -125,6 +164,7 @@ def test_si_redis_tarda_la_solicitud_no_espera_mas_que_el_limite(redis, monkeypa
 
 
 # ---------- Invalidar ----------
+
 
 def test_invalidar_no_hace_nada_hasta_el_commit(redis):
     request = pedido()

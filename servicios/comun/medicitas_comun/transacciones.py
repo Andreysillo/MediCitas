@@ -30,8 +30,10 @@ def reintentar_si_deadlock(con, operacion, *, intentos: int = 3):
             return operacion()
         except _REINTENTABLES as e:
             con.rollback()
-            log.warning("transacción abortada por el motor, se reintenta",
-                        extra={"datos": {"error": type(e).__name__, "intento": intento, "de": intentos}})
+            log.warning(
+                "transacción abortada por el motor, se reintenta",
+                extra={"datos": {"error": type(e).__name__, "intento": intento, "de": intentos}},
+            )
             if intento == intentos:
                 raise
             time.sleep(random.uniform(0.01, 0.05) * intento)

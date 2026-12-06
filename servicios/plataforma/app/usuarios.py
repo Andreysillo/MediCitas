@@ -52,12 +52,15 @@ _VISTA = """SELECT u.id, u.nombre, r.codigo AS rol, u.activo,
 
 
 def _vista(con, sesion: Sesion, usuario_id: UUID) -> dict:
-    return con.execute(_VISTA + " AND u.id = %s", (sesion.usuario_id, sesion.clinica_id, usuario_id)).fetchone()
+    return con.execute(
+        _VISTA + " AND u.id = %s", (sesion.usuario_id, sesion.clinica_id, usuario_id)
+    ).fetchone()
 
 
 def _bloquear_clinica(con, sesion: Sesion) -> None:
     """Serializa los cambios de usuarios de una misma clínica. Sin esto, dos administradores que se dan de baja
-    mutuamente a la vez pasarían ambos la revisión «queda otro administrador» y la clínica quedaría sin ninguno."""
+    mutuamente a la vez pasarían ambos la revisión «queda otro administrador» y la clínica quedaría sin ninguno.
+    """
     con.execute("SELECT 1 FROM clinica WHERE id = %s FOR NO KEY UPDATE", (sesion.clinica_id,))
 
 
@@ -86,13 +89,21 @@ def _debe_quedar_otro_admin(con, sesion: Sesion, usuario_id: UUID) -> None:
 @router.get("", response_model=list[UsuarioVista], responses=_ERRORES)
 def listar_usuarios(sesion: Sesion = Depends(admin_de_clinica), con=CONEXION):
     """Usuarios de la clínica de quien consulta: primero los activos, luego por nombre."""
-    return con.execute(_VISTA + " ORDER BY u.activo DESC, u.nombre", (sesion.usuario_id, sesion.clinica_id)).fetchall()
+    return con.execute(
+        _VISTA + " ORDER BY u.activo DESC, u.nombre", (sesion.usuario_id, sesion.clinica_id)
+    ).fetchall()
 
 
 @router.post(
-    "", response_model=UsuarioVista, status_code=201,
-    responses={**_ERRORES, 409: {"description": "El nombre de usuario ya existe"}, 422: {"description": "Datos inválidos"},
-               503: {"description": "El proveedor de identidad no responde"}},
+    "",
+    response_model=UsuarioVista,
+    status_code=201,
+    responses={
+        **_ERRORES,
+        409: {"description": "El nombre de usuario ya existe"},
+        422: {"description": "Datos inválidos"},
+        503: {"description": "El proveedor de identidad no responde"},
+    },
 )
 def crear_usuario(
     nuevo: NuevoUsuario,
@@ -102,17 +113,30 @@ def crear_usuario(
 ):
     """Da de alta un usuario en la clínica de quien llama, con su cuenta en Keycloak y una contraseña temporal."""
     creado = crear_cuenta(
-        con, kc, clinica_id=sesion.clinica_id, rol=nuevo.rol, nombre=nuevo.nombre,
-        usuario=nuevo.usuario, contrasena=nuevo.contrasena.get_secret_value(),
+        con,
+        kc,
+        clinica_id=sesion.clinica_id,
+        rol=nuevo.rol,
+        nombre=nuevo.nombre,
+        usuario=nuevo.usuario,
+        contrasena=nuevo.contrasena.get_secret_value(),
     )
     return _vista(con, sesion, creado["id"])
 
 
 @router.patch(
-    "/{usuario_id}/rol", response_model=UsuarioVista,
-    responses={**_ERRORES, 409: {"description": "Cambiaría tu propio rol, dejaría la clínica sin administrador o es un profesional registrado"}},
+    "/{usuario_id}/rol",
+    response_model=UsuarioVista,
+    responses={
+        **_ERRORES,
+        409: {
+            "description": "Cambiaría tu propio rol, dejaría la clínica sin administrador o es un profesional registrado"
+        },
+    },
 )
-def cambiar_rol(usuario_id: UUID, cambio: CambioRol, sesion: Sesion = Depends(admin_de_clinica), con=CONEXION):
+def cambiar_rol(
+    usuario_id: UUID, cambio: CambioRol, sesion: Sesion = Depends(admin_de_clinica), con=CONEXION
+):
     """Asigna otro rol al usuario."""
     _bloquear_clinica(con, sesion)
     destino = _buscar(con, sesion, usuario_id)
@@ -121,9 +145,13 @@ def cambiar_rol(usuario_id: UUID, cambio: CambioRol, sesion: Sesion = Depends(ad
     if destino["rol"] == "ADM_CLINICA" and cambio.rol != "ADM_CLINICA":
         _debe_quedar_otro_admin(con, sesion, usuario_id)
     # Su registro de profesional (agenda, servicios, citas) depende de que siga siendo PROFESIONAL.
-    if cambio.rol != "PROFESIONAL" and con.execute(
-        "SELECT 1 FROM profesional WHERE usuario_id = %s AND clinica_id = %s", (usuario_id, sesion.clinica_id)
-    ).fetchone():
+    if (
+        cambio.rol != "PROFESIONAL"
+        and con.execute(
+            "SELECT 1 FROM profesional WHERE usuario_id = %s AND clinica_id = %s",
+            (usuario_id, sesion.clinica_id),
+        ).fetchone()
+    ):
         raise HTTPException(409, "Es un profesional registrado: no puede cambiar de rol")
     con.execute(
         "UPDATE usuario SET rol_id = (SELECT id FROM rol WHERE codigo = %s) WHERE id = %s AND clinica_id = %s",
@@ -133,13 +161,20 @@ def cambiar_rol(usuario_id: UUID, cambio: CambioRol, sesion: Sesion = Depends(ad
 
 
 @router.patch(
-    "/{usuario_id}/activo", response_model=CambioDeActivo,
-    responses={**_ERRORES, 409: {"description": "Te darías de baja o dejaría la clínica sin administrador"}},
+    "/{usuario_id}/activo",
+    response_model=CambioDeActivo,
+    responses={
+        **_ERRORES,
+        409: {"description": "Te darías de baja o dejaría la clínica sin administrador"},
+    },
 )
-def cambiar_activo(usuario_id: UUID, cambio: CambioActivo, sesion: Sesion = Depends(admin_de_clinica), con=CONEXION):
+def cambiar_activo(
+    usuario_id: UUID, cambio: CambioActivo, sesion: Sesion = Depends(admin_de_clinica), con=CONEXION
+):
     """Baja lógica (`activo: false`) o reactivación. Nada se borra: las citas y la bitácora siguen apuntando al usuario.
     Si es profesional, también sale (o vuelve) de la disponibilidad; sus citas reservadas NO se cancelan, se informa
-    cuántas quedan para que recepción las reprograme. Un usuario dado de baja recibe 403 en su siguiente solicitud."""
+    cuántas quedan para que recepción las reprograme. Un usuario dado de baja recibe 403 en su siguiente solicitud.
+    """
     _bloquear_clinica(con, sesion)
     destino = _buscar(con, sesion, usuario_id)
     if not cambio.activo:
@@ -147,8 +182,14 @@ def cambiar_activo(usuario_id: UUID, cambio: CambioActivo, sesion: Sesion = Depe
             raise HTTPException(409, "No puedes darte de baja a ti mismo")
         if destino["rol"] == "ADM_CLINICA" and destino["activo"]:
             _debe_quedar_otro_admin(con, sesion, usuario_id)
-    con.execute("UPDATE usuario SET activo = %s WHERE id = %s AND clinica_id = %s", (cambio.activo, usuario_id, sesion.clinica_id))
-    con.execute("UPDATE profesional SET activo = %s WHERE usuario_id = %s AND clinica_id = %s", (cambio.activo, usuario_id, sesion.clinica_id))
+    con.execute(
+        "UPDATE usuario SET activo = %s WHERE id = %s AND clinica_id = %s",
+        (cambio.activo, usuario_id, sesion.clinica_id),
+    )
+    con.execute(
+        "UPDATE profesional SET activo = %s WHERE usuario_id = %s AND clinica_id = %s",
+        (cambio.activo, usuario_id, sesion.clinica_id),
+    )
 
     pendientes = 0
     if not cambio.activo:

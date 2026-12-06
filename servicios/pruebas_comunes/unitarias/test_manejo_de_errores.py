@@ -26,6 +26,7 @@ class Datos(BaseModel):
 def _explota(excepcion):
     def ruta():
         raise excepcion
+
     return ruta
 
 
@@ -64,15 +65,24 @@ def cliente():
     return TestClient(app, raise_server_exceptions=False)
 
 
-@pytest.mark.parametrize("camino, estado", [
-    ("/no-existe-en-la-base", 404),
-    ("/solape", 409), ("/repetido", 409),
-    ("/referencia", 422), ("/regla", 422),
-    ("/dato-fuera-de-rango", 422), ("/fecha-fuera-de-rango", 422),
-    ("/deadlock", 503), ("/bloqueo-largo", 503), ("/serializacion", 503),
-    ("/base-caida", 503), ("/pool-agotado", 503),
-    ("/error-inesperado", 500),
-])
+@pytest.mark.parametrize(
+    "camino, estado",
+    [
+        ("/no-existe-en-la-base", 404),
+        ("/solape", 409),
+        ("/repetido", 409),
+        ("/referencia", 422),
+        ("/regla", 422),
+        ("/dato-fuera-de-rango", 422),
+        ("/fecha-fuera-de-rango", 422),
+        ("/deadlock", 503),
+        ("/bloqueo-largo", 503),
+        ("/serializacion", 503),
+        ("/base-caida", 503),
+        ("/pool-agotado", 503),
+        ("/error-inesperado", 500),
+    ],
+)
 def test_cada_falla_responde_el_codigo_que_le_corresponde(cliente, camino, estado):
     assert cliente.get(camino).status_code == estado
 
@@ -83,7 +93,9 @@ def test_toda_respuesta_de_error_trae_el_campo_detalle(cliente):
         assert "detalle" in r.json(), f"{camino}: {r.text}"
 
 
-def test_un_error_inesperado_no_filtra_el_mensaje_ni_la_traza_pero_si_un_id_para_rastrearlo(cliente):
+def test_un_error_inesperado_no_filtra_el_mensaje_ni_la_traza_pero_si_un_id_para_rastrearlo(
+    cliente,
+):
     r = cliente.get("/error-inesperado", headers={"x-request-id": "abc123"})
     assert r.json() == {"detalle": "Error interno", "solicitud": "abc123"}
     assert "hunter2" not in r.text and "Traceback" not in r.text
@@ -92,7 +104,9 @@ def test_un_error_inesperado_no_filtra_el_mensaje_ni_la_traza_pero_si_un_id_para
 def test_el_servicio_sigue_atendiendo_despues_de_cada_falla(cliente):
     for camino in FALLAS:
         cliente.get(camino)
-        assert cliente.get("/salud").status_code == 200, f"el servicio dejó de responder tras {camino}"
+        assert (
+            cliente.get("/salud").status_code == 200
+        ), f"el servicio dejó de responder tras {camino}"
         assert cliente.get("/uno/7").json() == {"numero": 7}
 
 
@@ -102,22 +116,32 @@ def test_los_errores_transitorios_piden_reintentar(cliente):
 
 # ---------- Entrada mal formada ----------
 
+
 @pytest.mark.parametrize("numero", ["abc", "1.5", "%20", "--1", "1e3"])
 def test_un_parametro_de_ruta_que_no_es_del_tipo_es_422_y_no_500(cliente, numero):
     assert cliente.get(f"/uno/{numero}").status_code in (404, 422)
 
 
-@pytest.mark.parametrize("contenido", [b'{"nombre": ', b"no es json", b"", b"[]", b"null", b"\xff\xfe", b'"texto"'])
+@pytest.mark.parametrize(
+    "contenido", [b'{"nombre": ', b"no es json", b"", b"[]", b"null", b"\xff\xfe", b'"texto"']
+)
 def test_un_cuerpo_roto_o_de_otra_forma_es_422(cliente, contenido):
     r = cliente.post("/datos", content=contenido, headers={"content-type": "application/json"})
     assert r.status_code == 422, r.text
     assert "detalle" in r.json()
 
 
-@pytest.mark.parametrize("cuerpo", [
-    {}, {"nombre": "Ana"}, {"nombre": 1, "edad": "x"}, {"nombre": "Ana", "edad": 30, "clinica_id": "otra"},
-    {"nombre": None, "edad": None}, {"nombre": "Ana", "edad": [1]},
-])
+@pytest.mark.parametrize(
+    "cuerpo",
+    [
+        {},
+        {"nombre": "Ana"},
+        {"nombre": 1, "edad": "x"},
+        {"nombre": "Ana", "edad": 30, "clinica_id": "otra"},
+        {"nombre": None, "edad": None},
+        {"nombre": "Ana", "edad": [1]},
+    ],
+)
 def test_campos_que_faltan_sobran_o_son_de_otro_tipo_son_422(cliente, cuerpo):
     assert cliente.post("/datos", json=cuerpo).status_code == 422
 

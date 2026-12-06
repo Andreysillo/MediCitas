@@ -79,7 +79,9 @@ def conexion(request: Request):
             tarea()
         except Exception as e:
             # Los datos ya quedaron confirmados: responder un error haría que el cliente repita algo que sí ocurrió.
-            log.warning("falló una tarea posterior al commit", extra={"datos": {"error": type(e).__name__}})
+            log.warning(
+                "falló una tarea posterior al commit", extra={"datos": {"error": type(e).__name__}}
+            )
 
 
 def despues_del_commit(request: Request, tarea) -> None:
@@ -142,15 +144,19 @@ def crear_app(nombre: str) -> FastAPI:
         inicio = time.perf_counter()
         respuesta = await siguiente(request)
         respuesta.headers["x-request-id"] = _solicitud.get()
-        if not request.url.path.endswith(("/salud", "/listo")):  # los healthchecks llenarían el log (la ruta lleva el prefijo --root-path)
+        if not request.url.path.endswith(
+            ("/salud", "/listo")
+        ):  # los healthchecks llenarían el log (la ruta lleva el prefijo --root-path)
             log.info(
                 "solicitud",
-                extra={"datos": {
-                    "metodo": request.method,
-                    "ruta": request.url.path,
-                    "estado": respuesta.status_code,
-                    "ms": round((time.perf_counter() - inicio) * 1000, 1),
-                }},
+                extra={
+                    "datos": {
+                        "metodo": request.method,
+                        "ruta": request.url.path,
+                        "estado": respuesta.status_code,
+                        "ms": round((time.perf_counter() - inicio) * 1000, 1),
+                    }
+                },
             )
         return respuesta
 
@@ -170,10 +176,14 @@ def crear_app(nombre: str) -> FastAPI:
         return {"estado": "ok"}
 
     for tipo, (estado, mensaje) in _ERRORES_BD.items():
+
         def traducir(request: Request, e: psycopg.Error, estado=estado, mensaje=mensaje):
             restriccion = e.diag.constraint_name
             log.info("rechazo del motor", extra={"datos": {"restriccion": restriccion}})
-            return JSONResponse({"detalle": MENSAJES.get(restriccion, mensaje), "restriccion": restriccion}, status_code=estado)
+            return JSONResponse(
+                {"detalle": MENSAJES.get(restriccion, mensaje), "restriccion": restriccion},
+                status_code=estado,
+            )
 
         app.add_exception_handler(tipo, traducir)
 
@@ -182,8 +192,13 @@ def crear_app(nombre: str) -> FastAPI:
         return JSONResponse({"detalle": e.detail}, status_code=e.status_code)
 
     def datos_invalidos(request: Request, e: RequestValidationError):
-        campos = [{"campo": ".".join(str(x) for x in err["loc"][1:]), "problema": err["msg"]} for err in e.errors()]
-        return JSONResponse({"detalle": "Los datos enviados no son válidos", "campos": campos}, status_code=422)
+        campos = [
+            {"campo": ".".join(str(x) for x in err["loc"][1:]), "problema": err["msg"]}
+            for err in e.errors()
+        ]
+        return JSONResponse(
+            {"detalle": "Los datos enviados no son válidos", "campos": campos}, status_code=422
+        )
 
     app.add_exception_handler(StarletteHTTPException, error_http)
     app.add_exception_handler(RequestValidationError, datos_invalidos)
@@ -191,7 +206,9 @@ def crear_app(nombre: str) -> FastAPI:
     # Valores que pasan la validación pero no caben en el motor ni en un `datetime`: una fecha en el año 9999 a la que se
     # le suma la duración, o un texto con un carácter NUL. Es culpa de la solicitud, no del servidor.
     def valor_fuera_de_rango(request: Request, e: Exception):
-        return JSONResponse({"detalle": "Los datos enviados están fuera del rango permitido"}, status_code=422)
+        return JSONResponse(
+            {"detalle": "Los datos enviados están fuera del rango permitido"}, status_code=422
+        )
 
     app.add_exception_handler(psycopg.DataError, valor_fuera_de_rango)
     app.add_exception_handler(OverflowError, valor_fuera_de_rango)
@@ -200,7 +217,11 @@ def crear_app(nombre: str) -> FastAPI:
     # es válida y no se aplicó nada; el cliente puede repetirla.
     def reintentable(request: Request, e: psycopg.Error):
         log.warning("conflicto transitorio del motor", extra={"datos": {"error": type(e).__name__}})
-        return JSONResponse({"detalle": "El sistema está ocupado, intenta de nuevo"}, status_code=503, headers={"Retry-After": "1"})
+        return JSONResponse(
+            {"detalle": "El sistema está ocupado, intenta de nuevo"},
+            status_code=503,
+            headers={"Retry-After": "1"},
+        )
 
     for tipo in (errors.DeadlockDetected, errors.SerializationFailure, errors.LockNotAvailable):
         app.add_exception_handler(tipo, reintentable)
@@ -208,7 +229,9 @@ def crear_app(nombre: str) -> FastAPI:
     # La base caída o el pool agotado: 503 para que el cliente reintente, en vez de un 500 genérico.
     def sin_base(request: Request, e: Exception):
         log.warning("base de datos no disponible", extra={"datos": {"error": type(e).__name__}})
-        return JSONResponse({"detalle": "Servicio no disponible, intenta de nuevo"}, status_code=503)
+        return JSONResponse(
+            {"detalle": "Servicio no disponible, intenta de nuevo"}, status_code=503
+        )
 
     app.add_exception_handler(PoolTimeout, sin_base)
     app.add_exception_handler(psycopg.OperationalError, sin_base)
@@ -216,7 +239,9 @@ def crear_app(nombre: str) -> FastAPI:
     # Cualquier otro error: se registra con su traza, pero al cliente solo le llega el id para rastrearlo.
     def error_interno(request: Request, e: Exception):
         log.error("error no controlado", exc_info=e)
-        return JSONResponse({"detalle": "Error interno", "solicitud": _solicitud.get()}, status_code=500)
+        return JSONResponse(
+            {"detalle": "Error interno", "solicitud": _solicitud.get()}, status_code=500
+        )
 
     app.add_exception_handler(Exception, error_interno)
 

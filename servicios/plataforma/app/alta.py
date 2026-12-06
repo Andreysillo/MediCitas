@@ -55,23 +55,36 @@ def solo_plataforma(sesion: Sesion = Depends(sesion_actual)) -> Sesion:
         401: {"description": "Sin token válido"},
         403: {"description": "El rol no es administrador de plataforma"},
         409: {"description": "El identificador de la clínica o el usuario ya existen"},
-        422: {"description": "Datos inválidos (identificador, zona horaria desconocida, contraseña corta...)"},
+        422: {
+            "description": "Datos inválidos (identificador, zona horaria desconocida, contraseña corta...)"
+        },
         503: {"description": "El proveedor de identidad no responde"},
     },
 )
 def crear_clinica(
     nueva: NuevaClinica,  # el cuerpo JSON; FastAPI lo valida con NuevaClinica y responde 422 si no cumple
-    sesion: Sesion = Depends(solo_plataforma),  # solo se usa para exigir el rol; el valor en sí no se necesita
+    sesion: Sesion = Depends(
+        solo_plataforma
+    ),  # solo se usa para exigir el rol; el valor en sí no se necesita
     con=CONEXION,  # una conexión con transacción: COMMIT si la ruta termina bien, ROLLBACK si lanza un error
-    kc: KeycloakAdmin = Depends(keycloak_admin),  # cliente de Keycloak; las pruebas lo cambian por un doble
+    kc: KeycloakAdmin = Depends(
+        keycloak_admin
+    ),  # cliente de Keycloak; las pruebas lo cambian por un doble
 ):
     """Crea la clínica y su primer administrador (rol ADM_CLINICA) con una contraseña temporal."""
 
     # --- Paso 0: validar la zona horaria ---------------------------------------------------------------------------
     # El patrón del esquema no puede saber qué zonas existen. Se lo preguntamos al motor, que es quien la usará
     # para interpretar los horarios (ver 002_identidad.sql). `%s` es un parámetro: nunca se concatena texto en el SQL.
-    if con.execute("SELECT 1 FROM pg_timezone_names WHERE name = %s", (nueva.zona_horaria,)).fetchone() is None:
-        raise HTTPException(422, "La zona horaria no es una zona IANA válida (por ejemplo, America/Costa_Rica)")
+    if (
+        con.execute(
+            "SELECT 1 FROM pg_timezone_names WHERE name = %s", (nueva.zona_horaria,)
+        ).fetchone()
+        is None
+    ):
+        raise HTTPException(
+            422, "La zona horaria no es una zona IANA válida (por ejemplo, America/Costa_Rica)"
+        )
 
     # --- Paso 1: la clínica -----------------------------------------------------------------------------------------
     # Si el identificador ya existe, el UNIQUE de la tabla lanza una excepción y el manejador común
@@ -90,7 +103,8 @@ def crear_clinica(
     # imprime por accidente) y reemplaza el sub por el real. La clínica sale del paso 1, nunca de la solicitud (I5).
     # Si Keycloak falla lanza HTTPException (409 o 503) y la transacción completa se deshace: ni clínica ni usuario.
     admin = crear_cuenta(
-        con, kc,
+        con,
+        kc,
         clinica_id=clinica["id"],
         rol="ADM_CLINICA",
         nombre=nueva.admin_nombre,
@@ -108,9 +122,7 @@ def listar_clinicas(sesion: Sesion = Depends(solo_plataforma), con=CONEXION):
     """Clínicas con su número de usuarios activos. No expone ningún dato clínico."""
     # LEFT JOIN: una clínica sin usuarios igual aparece (con 0). `count(...) FILTER (WHERE u.activo)` cuenta solo
     # los usuarios activos, para que una baja lógica (RF2) no infle el número.
-    return con.execute(
-        """SELECT c.id, c.nombre, c.identificador, c.zona_horaria, c.creada_en,
+    return con.execute("""SELECT c.id, c.nombre, c.identificador, c.zona_horaria, c.creada_en,
                   count(u.id) FILTER (WHERE u.activo) AS usuarios
            FROM clinica c LEFT JOIN usuario u ON u.clinica_id = c.id
-           GROUP BY c.id ORDER BY c.nombre"""
-    ).fetchall()
+           GROUP BY c.id ORDER BY c.nombre""").fetchall()

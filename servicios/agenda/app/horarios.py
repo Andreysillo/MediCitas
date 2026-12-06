@@ -19,7 +19,8 @@ _COLUMNAS = "id, profesional_id, dia_semana, to_char(hora_inicio, 'HH24:MI') AS 
 def profesionales_gestionables(sesion: Sesion = Depends(sesion_de_clinica), con=CONEXION):
     """Los profesionales que quien consulta puede ver en la agenda: todos los de su clínica (administrador y recepción, que
     reserva y necesita elegir uno) o solo él mismo (el profesional). Cualquier rol con clínica puede pedirla; gestionar el
-    horario de alguno sigue siendo del administrador y del propio profesional (`puede_gestionar`)."""
+    horario de alguno sigue siendo del administrador y del propio profesional (`puede_gestionar`).
+    """
     return con.execute(
         """SELECT p.id, u.nombre, e.nombre AS especialidad
              FROM profesional p
@@ -41,7 +42,13 @@ def listar_horarios(profesional_id: UUID, sesion: Sesion = Depends(puede_gestion
 
 
 @router.post("/profesionales/{profesional_id}/horarios", response_model=Horario, status_code=201)
-def crear_horario(profesional_id: UUID, nuevo: NuevoHorario, request: Request, sesion: Sesion = Depends(puede_gestionar), con=CONEXION):
+def crear_horario(
+    profesional_id: UUID,
+    nuevo: NuevoHorario,
+    request: Request,
+    sesion: Sesion = Depends(puede_gestionar),
+    con=CONEXION,
+):
     """Agrega un bloque. Un mismo día puede tener varios, pero no solapados.
 
     No se revisa el solape aquí: lo rechaza la restricción `horario_sin_solape` del motor (409). Revisarlo antes
@@ -57,11 +64,14 @@ def crear_horario(profesional_id: UUID, nuevo: NuevoHorario, request: Request, s
 
 
 @router.delete("/horarios/{horario_id}", response_model=HorarioEliminado)
-def eliminar_horario(horario_id: UUID, request: Request, sesion: Sesion = Depends(puede_gestionar), con=CONEXION):
+def eliminar_horario(
+    horario_id: UUID, request: Request, sesion: Sesion = Depends(puede_gestionar), con=CONEXION
+):
     """Quita un bloque. Rige hacia adelante: no cancela citas, pero devuelve las reservas que quedaron fuera
     de toda atención (I3) para que recepción las reprograme."""
     fila = con.execute(
-        "SELECT profesional_id FROM horario_atencion WHERE id = %s AND clinica_id = %s", (horario_id, sesion.clinica_id)
+        "SELECT profesional_id FROM horario_atencion WHERE id = %s AND clinica_id = %s",
+        (horario_id, sesion.clinica_id),
     ).fetchone()
     if fila is None:
         raise HTTPException(404, "Horario no encontrado")
@@ -69,4 +79,6 @@ def eliminar_horario(horario_id: UUID, request: Request, sesion: Sesion = Depend
     profesional_accesible(con, sesion, fila["profesional_id"], bloquear=True)
     con.execute("DELETE FROM horario_atencion WHERE id = %s", (horario_id,))
     cache.invalidar_tras_commit(request, fila["profesional_id"])
-    return {"conflictos": conflictos.fuera_de_horario(con, sesion.clinica_id, fila["profesional_id"])}
+    return {
+        "conflictos": conflictos.fuera_de_horario(con, sesion.clinica_id, fila["profesional_id"])
+    }

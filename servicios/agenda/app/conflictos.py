@@ -37,6 +37,7 @@ def fuera_de_horario(con, clinica_id: UUID, profesional_id: UUID) -> list[dict]:
     también usa: así las dos nunca discrepan.
     """
     return con.execute(
-        _CITAS_RESERVADAS_FUTURAS + " AND NOT cabe_en_horario(c.profesional_id, c.inicio, c.fin) ORDER BY c.inicio",
+        _CITAS_RESERVADAS_FUTURAS
+        + " AND NOT cabe_en_horario(c.profesional_id, c.inicio, c.fin) ORDER BY c.inicio",
         {"clinica": clinica_id, "profesional": profesional_id},
     ).fetchall()

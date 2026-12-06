@@ -72,22 +72,37 @@ def test_solo_el_profesional_escribe_notas_ni_siquiera_el_administrador():
 
 # ---------- RF18: qué queda en la bitácora y qué no ----------
 
+
 def auditorias(con):
     return con.escrituras("registro_auditoria")
 
 
 def registro(con):
     """La única inserción en la bitácora: (clinica, usuario, paciente, accion)."""
-    (sql, params), = auditorias(con)
+    ((sql, params),) = auditorias(con)
     assert sql.startswith("INSERT INTO registro_auditoria")
     return params
 
 
-PACIENTE_FILA = {"id": PACIENTE, "identificacion": "123", "nombre": "Ana", "fecha_nacimiento": date(1990, 1, 1), "telefono": None, "correo": None}
+PACIENTE_FILA = {
+    "id": PACIENTE,
+    "identificacion": "123",
+    "nombre": "Ana",
+    "fecha_nacimiento": date(1990, 1, 1),
+    "telefono": None,
+    "correo": None,
+}
 
 
 def datos_paciente(**cambios):
-    return DatosPaciente(**{"identificacion": "123456", "nombre": "Ana Solís", "fecha_nacimiento": date(1990, 1, 1), **cambios})
+    return DatosPaciente(
+        **{
+            "identificacion": "123456",
+            "nombre": "Ana Solís",
+            "fecha_nacimiento": date(1990, 1, 1),
+            **cambios,
+        }
+    )
 
 
 def test_leer_la_ficha_de_un_paciente_queda_en_la_bitacora_con_quien_cual_y_que():
@@ -105,13 +120,13 @@ def test_buscar_un_paciente_que_no_existe_es_404_y_no_deja_registro():
 
 def test_registrar_un_paciente_queda_como_escritura_sobre_el_paciente_nuevo():
     nuevo = {**PACIENTE_FILA, "id": uuid.uuid4()}
-    con = ConexionFalsa([None, nuevo])                    # no existía la identificación; el INSERT devuelve la fila
+    con = ConexionFalsa([None, nuevo])  # no existía la identificación; el INSERT devuelve la fila
     pacientes.registrar_paciente(datos_paciente(), sesion("RECEPCION"), con)
     assert registro(con) == (CLINICA, USUARIO, nuevo["id"], "ESCRITURA")
 
 
 def test_registrar_un_paciente_repetido_es_409_y_no_deja_registro_ni_inserta():
-    con = ConexionFalsa([{"?column?": 1}])                # la identificación ya existe en la clínica
+    con = ConexionFalsa([{"?column?": 1}])  # la identificación ya existe en la clínica
     assert codigo_de(pacientes.registrar_paciente, datos_paciente(), sesion(), con) == 409
     assert con.escrituras() == []
 
@@ -123,8 +138,12 @@ def test_actualizar_un_paciente_queda_como_escritura():
 
 
 def test_actualizar_un_paciente_de_otra_clinica_es_404_y_no_deja_registro():
-    con = ConexionFalsa([None, None])                     # no hay duplicado y el UPDATE no encontró fila en ESTA clínica
-    assert codigo_de(pacientes.actualizar_paciente, PACIENTE, datos_paciente(), sesion(), con) == 404
+    con = ConexionFalsa(
+        [None, None]
+    )  # no hay duplicado y el UPDATE no encontró fila en ESTA clínica
+    assert (
+        codigo_de(pacientes.actualizar_paciente, PACIENTE, datos_paciente(), sesion(), con) == 404
+    )
     assert auditorias(con) == []
 
 
@@ -135,7 +154,13 @@ def test_listar_pacientes_y_ver_el_historial_no_se_auditan_porque_no_traen_conta
     assert con.escrituras() == []
 
 
-NOTA = {"id": uuid.uuid4(), "cita_id": CITA, "contenido": "Dolor", "creada_en": None, "actualizada_en": None}
+NOTA = {
+    "id": uuid.uuid4(),
+    "cita_id": CITA,
+    "contenido": "Dolor",
+    "creada_en": None,
+    "actualizada_en": None,
+}
 CITA_PROPIA = {"id": CITA, "paciente_id": PACIENTE, "estado": "ATENDIDA"}
 
 
@@ -161,17 +186,24 @@ def test_leer_una_nota_que_no_existe_es_404_y_no_deja_registro():
 @pytest.mark.parametrize("estado", ["RESERVADA", "AUSENTE", "CANCELADA", "REPROGRAMADA"])
 def test_solo_se_escribe_una_nota_sobre_una_cita_atendida_RF15(estado):
     con = ConexionFalsa([{**CITA_PROPIA, "estado": estado}])
-    assert codigo_de(notas.guardar_nota, CITA, DatosNota(contenido="x"), sesion("PROFESIONAL"), con) == 409
+    assert (
+        codigo_de(notas.guardar_nota, CITA, DatosNota(contenido="x"), sesion("PROFESIONAL"), con)
+        == 409
+    )
     assert con.escrituras() == []
 
 
 def test_una_cita_de_otro_profesional_u_otra_clinica_es_404_y_no_se_escribe_ni_audita():
     con = ConexionFalsa([None])
-    assert codigo_de(notas.guardar_nota, CITA, DatosNota(contenido="x"), sesion("PROFESIONAL"), con) == 404
+    assert (
+        codigo_de(notas.guardar_nota, CITA, DatosNota(contenido="x"), sesion("PROFESIONAL"), con)
+        == 404
+    )
     assert con.escrituras() == []
 
 
 # ---------- I5: la clínica (y en las notas, el profesional) salen de la sesión ----------
+
 
 def test_la_cita_de_la_nota_se_busca_con_la_clinica_y_el_usuario_de_la_sesion():
     con = ConexionFalsa([CITA_PROPIA, NOTA])
@@ -208,9 +240,11 @@ def test_el_historial_de_otra_clinica_es_404():
 
 # ---------- Validación de lo que entra (esquemas) ----------
 
+
 @pytest.mark.parametrize("campo", ["clinica_id", "id", "creada_por"])
 def test_paciente_y_nota_rechazan_campos_que_decide_el_servidor(campo):
     from pydantic import ValidationError
+
     with pytest.raises(ValidationError):
         datos_paciente(**{campo: str(uuid.uuid4())})
     with pytest.raises(ValidationError):
@@ -220,5 +254,6 @@ def test_paciente_y_nota_rechazan_campos_que_decide_el_servidor(campo):
 @pytest.mark.parametrize("contenido", ["", "   "])
 def test_una_nota_vacia_o_de_espacios_se_rechaza(contenido):
     from pydantic import ValidationError
+
     with pytest.raises(ValidationError):
         DatosNota(contenido=contenido)

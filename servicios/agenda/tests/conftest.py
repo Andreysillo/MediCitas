@@ -34,11 +34,14 @@ CR = timezone(timedelta(hours=-6))
 @contextmanager
 def servidor_real(aplicacion):
     """Levanta `aplicacion` en un uvicorn de verdad (puerto libre, otro hilo) y devuelve su URL. A diferencia del
-    TestClient, la respuesta viaja por una conexión real y el cliente no espera a que termine el código posterior."""
+    TestClient, la respuesta viaja por una conexión real y el cliente no espera a que termine el código posterior.
+    """
     with socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))
         puerto = sock.getsockname()[1]
-    srv = uvicorn.Server(uvicorn.Config(aplicacion, host="127.0.0.1", port=puerto, log_level="warning"))
+    srv = uvicorn.Server(
+        uvicorn.Config(aplicacion, host="127.0.0.1", port=puerto, log_level="warning")
+    )
     hilo = threading.Thread(target=srv.run, daemon=True)
     hilo.start()
     while not srv.started:
@@ -95,7 +98,9 @@ def cliente(con, monkeypatch):
         with con.transaction():
             _como_rol_del_servicio(con)
             yield con
-        con.execute("RESET ROLE")   # solo se llega aquí si la solicitud salió bien; si falló, el rollback ya lo deshizo
+        con.execute(
+            "RESET ROLE"
+        )  # solo se llega aquí si la solicitud salió bien; si falló, el rollback ya lo deshizo
 
     app.dependency_overrides[conexion] = conexion_de_prueba
     with TestClient(app) as c:
@@ -115,13 +120,19 @@ def construir_mundo(con):
     roles = {f["codigo"]: f["id"] for f in con.execute("SELECT id, codigo FROM rol")}
 
     def clinica(nombre):
-        return _insertar(con, "INSERT INTO clinica (nombre, identificador, zona_horaria) VALUES (%s, %s, 'America/Costa_Rica')",
-                         nombre, f"{nombre}-{sufijo}")
+        return _insertar(
+            con,
+            "INSERT INTO clinica (nombre, identificador, zona_horaria) VALUES (%s, %s, 'America/Costa_Rica')",
+            nombre,
+            f"{nombre}-{sufijo}",
+        )
 
     def usuario(clin, rol, nombre, activo=True):
         uid = uuid.uuid4()
-        con.execute("INSERT INTO usuario (id, clinica_id, rol_id, keycloak_sub, nombre, activo) VALUES (%s,%s,%s,%s,%s,%s)",
-                    (uid, clin, roles[rol], str(uid), nombre, activo))
+        con.execute(
+            "INSERT INTO usuario (id, clinica_id, rol_id, keycloak_sub, nombre, activo) VALUES (%s,%s,%s,%s,%s,%s)",
+            (uid, clin, roles[rol], str(uid), nombre, activo),
+        )
         return uid
 
     w.clinica_a, w.clinica_b = clinica("a"), clinica("b")
@@ -131,39 +142,66 @@ def construir_mundo(con):
     w.plataforma = usuario(None, "ADM_PLATAFORMA", "Plataforma")
     w.inactivo = usuario(w.clinica_a, "RECEPCION", "Dado de baja", activo=False)
 
-    especialidad = _insertar(con, "INSERT INTO especialidad (clinica_id, nombre) VALUES (%s, 'General')", w.clinica_a)
+    especialidad = _insertar(
+        con, "INSERT INTO especialidad (clinica_id, nombre) VALUES (%s, 'General')", w.clinica_a
+    )
     w.servicio = _insertar(
-        con, "INSERT INTO servicio (clinica_id, nombre, duracion_minutos, especialidad_id) VALUES (%s, 'Consulta', 30, %s)",
-        w.clinica_a, especialidad)
+        con,
+        "INSERT INTO servicio (clinica_id, nombre, duracion_minutos, especialidad_id) VALUES (%s, 'Consulta', 30, %s)",
+        w.clinica_a,
+        especialidad,
+    )
 
     def profesional(nombre):
         uid = usuario(w.clinica_a, "PROFESIONAL", nombre)
-        pid = _insertar(con, "INSERT INTO profesional (clinica_id, usuario_id, especialidad_id, numero_colegiado) VALUES (%s,%s,%s,'COL-1')",
-                        w.clinica_a, uid, especialidad)
-        con.execute("INSERT INTO profesional_servicio (clinica_id, profesional_id, servicio_id) VALUES (%s,%s,%s)",
-                    (w.clinica_a, pid, w.servicio))
+        pid = _insertar(
+            con,
+            "INSERT INTO profesional (clinica_id, usuario_id, especialidad_id, numero_colegiado) VALUES (%s,%s,%s,'COL-1')",
+            w.clinica_a,
+            uid,
+            especialidad,
+        )
+        con.execute(
+            "INSERT INTO profesional_servicio (clinica_id, profesional_id, servicio_id) VALUES (%s,%s,%s)",
+            (w.clinica_a, pid, w.servicio),
+        )
         return uid, pid
 
     w.usuario_prof, w.prof = profesional("Dra. Uno")
     w.usuario_prof2, w.prof2 = profesional("Dr. Dos")
     w.paciente = _insertar(
-        con, "INSERT INTO paciente (clinica_id, identificacion, nombre, fecha_nacimiento) VALUES (%s, '1-1111-1111', 'Paciente Uno', '1990-01-01')",
-        w.clinica_a)
+        con,
+        "INSERT INTO paciente (clinica_id, identificacion, nombre, fecha_nacimiento) VALUES (%s, '1-1111-1111', 'Paciente Uno', '1990-01-01')",
+        w.clinica_a,
+    )
 
     def cita(inicio: datetime, minutos: int = 30, estado: str = "RESERVADA", profesional=None):
-        cancelada = ("%s, now(), 'prueba'" if estado == "CANCELADA" else "NULL, NULL, NULL")
+        cancelada = "%s, now(), 'prueba'" if estado == "CANCELADA" else "NULL, NULL, NULL"
         return _insertar(
             con,
             f"""INSERT INTO cita (clinica_id, paciente_id, profesional_id, servicio_id, inicio, fin, estado, creada_por,
                                   cancelada_por, cancelada_en, motivo_cancelacion)
                 VALUES (%s,%s,%s,%s,%s,%s,%s,%s,{cancelada})""",
-            w.clinica_a, w.paciente, profesional or w.prof, w.servicio, inicio, inicio + timedelta(minutes=minutos), estado, w.admin,
-            *([w.admin] if estado == "CANCELADA" else []))
+            w.clinica_a,
+            w.paciente,
+            profesional or w.prof,
+            w.servicio,
+            inicio,
+            inicio + timedelta(minutes=minutos),
+            estado,
+            w.admin,
+            *([w.admin] if estado == "CANCELADA" else []),
+        )
 
     def nuevo_paciente():
         n = uuid.uuid4().hex[:10]
-        return _insertar(con, "INSERT INTO paciente (clinica_id, identificacion, nombre, fecha_nacimiento) VALUES (%s, %s, %s, '1990-01-01')",
-                         w.clinica_a, n, f"Paciente {n}")
+        return _insertar(
+            con,
+            "INSERT INTO paciente (clinica_id, identificacion, nombre, fecha_nacimiento) VALUES (%s, %s, %s, '1990-01-01')",
+            w.clinica_a,
+            n,
+            f"Paciente {n}",
+        )
 
     w.cita = cita
     w.nuevo_paciente = nuevo_paciente
@@ -171,8 +209,10 @@ def construir_mundo(con):
 
 
 def poner_horario(con, mundo, profesional, dia_iso, inicio, fin):
-    con.execute("INSERT INTO horario_atencion (clinica_id, profesional_id, dia_semana, hora_inicio, hora_fin) VALUES (%s,%s,%s,%s,%s)",
-                (mundo.clinica_a, profesional, dia_iso, inicio, fin))
+    con.execute(
+        "INSERT INTO horario_atencion (clinica_id, profesional_id, dia_semana, hora_inicio, hora_fin) VALUES (%s,%s,%s,%s,%s)",
+        (mundo.clinica_a, profesional, dia_iso, inicio, fin),
+    )
 
 
 @pytest.fixture
@@ -185,7 +225,8 @@ def mundo(con):
 def mundo_real():
     """El mismo mundo pero CONFIRMADO (COMMIT) en la base, para las pruebas de concurrencia: varias conexiones
     tienen que verse entre sí, y eso es imposible dentro de una transacción sin confirmar.
-    Al terminar se borra todo lo que creó, hija antes que madre. Solo toca filas de sus dos clínicas nuevas."""
+    Al terminar se borra todo lo que creó, hija antes que madre. Solo toca filas de sus dos clínicas nuevas.
+    """
     c = psycopg.connect(os.environ["DATABASE_URL"], row_factory=dict_row, autocommit=True)
     w = None
     try:
@@ -196,9 +237,20 @@ def mundo_real():
         if w is not None:
             clinicas = [w.clinica_a, w.clinica_b]
             with c.transaction():
-                for tabla in ("cita", "bloqueo_agenda", "horario_atencion", "profesional_servicio", "profesional",
-                              "servicio", "especialidad", "paciente", "usuario"):
+                for tabla in (
+                    "cita",
+                    "bloqueo_agenda",
+                    "horario_atencion",
+                    "profesional_servicio",
+                    "profesional",
+                    "servicio",
+                    "especialidad",
+                    "paciente",
+                    "usuario",
+                ):
                     c.execute(f"DELETE FROM {tabla} WHERE clinica_id = ANY(%s)", (clinicas,))
-                c.execute("DELETE FROM usuario WHERE id = %s", (w.plataforma,))      # el único usuario sin clínica
+                c.execute(
+                    "DELETE FROM usuario WHERE id = %s", (w.plataforma,)
+                )  # el único usuario sin clínica
                 c.execute("DELETE FROM clinica WHERE id = ANY(%s)", (clinicas,))
         c.close()

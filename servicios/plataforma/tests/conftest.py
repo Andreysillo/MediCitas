@@ -25,11 +25,17 @@ class KeycloakFalso:
 
     def crear_usuario(self, *, usuario, nombre, contrasena, rol):
         if self.falla == "caido":
-            raise HTTPException(503, "No se pudo crear el usuario en el proveedor de identidad, intenta de nuevo")
+            raise HTTPException(
+                503, "No se pudo crear el usuario en el proveedor de identidad, intenta de nuevo"
+            )
         if self.falla == "repetido":
-            raise HTTPException(409, "Ya existe un usuario con ese nombre de usuario en el proveedor de identidad")
+            raise HTTPException(
+                409, "Ya existe un usuario con ese nombre de usuario en el proveedor de identidad"
+            )
         sub = str(uuid.uuid4())
-        self.creados.append({"sub": sub, "usuario": usuario, "nombre": nombre, "contrasena": contrasena, "rol": rol})
+        self.creados.append(
+            {"sub": sub, "usuario": usuario, "nombre": nombre, "contrasena": contrasena, "rol": rol}
+        )
         return sub
 
     def eliminar_usuario(self, sub):
@@ -51,7 +57,9 @@ def _como_rol_del_servicio(con):
 @pytest.fixture
 def con():
     c = psycopg.connect(os.environ["DATABASE_URL"], row_factory=dict_row)
-    c.execute("SELECT 1")  # abre la transacción exterior; las de la ruta pasan a ser puntos de guardado
+    c.execute(
+        "SELECT 1"
+    )  # abre la transacción exterior; las de la ruta pasan a ser puntos de guardado
     yield c
     c.rollback()
     c.close()
@@ -69,7 +77,9 @@ def cliente(con, kc):
         with con.transaction():
             _como_rol_del_servicio(con)
             yield con
-        con.execute("RESET ROLE")   # solo se llega aquí si la solicitud salió bien; si falló, el rollback ya lo deshizo
+        con.execute(
+            "RESET ROLE"
+        )  # solo se llega aquí si la solicitud salió bien; si falló, el rollback ya lo deshizo
 
     app.dependency_overrides[conexion] = conexion_de_prueba
     app.dependency_overrides[keycloak_admin] = lambda: kc
@@ -100,7 +110,8 @@ def mundo(con):
         (f"otra-{uuid.uuid4().hex[:8]}",),
     ).fetchone()["id"]
     especialidad = con.execute(
-        "INSERT INTO especialidad (clinica_id, nombre) VALUES (%s, 'General') RETURNING id", (clinica,)
+        "INSERT INTO especialidad (clinica_id, nombre) VALUES (%s, 'General') RETURNING id",
+        (clinica,),
     ).fetchone()["id"]
 
     # Qué requisito usa cada pieza:

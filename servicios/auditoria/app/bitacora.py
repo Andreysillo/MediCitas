@@ -35,11 +35,19 @@ class ListaRegistros(BaseModel):
     registros: list[Registro]
 
 
-@router.get("/bitacora", response_model=ListaRegistros, responses={
-    403: {"description": "Solo el administrador de clínica"}, 422: {"description": "Filtros inválidos"}})
+@router.get(
+    "/bitacora",
+    response_model=ListaRegistros,
+    responses={
+        403: {"description": "Solo el administrador de clínica"},
+        422: {"description": "Filtros inválidos"},
+    },
+)
 def consultar_bitacora(
     usuario_id: UUID | None = None,
-    paciente: str = Query("", max_length=80, description="Texto en el nombre o la identificación del paciente"),
+    paciente: str = Query(
+        "", max_length=80, description="Texto en el nombre o la identificación del paciente"
+    ),
     desde: date | None = Query(None, description="Día local de la clínica, incluido"),
     hasta: date | None = Query(None, description="Día local de la clínica, incluido"),
     sesion: Sesion = Depends(admin_de_clinica),
@@ -49,7 +57,9 @@ def consultar_bitacora(
     if desde and hasta and desde > hasta:
         raise HTTPException(422, "La fecha inicial no puede ser posterior a la final")
 
-    patron = "%" + paciente.strip().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
+    patron = (
+        "%" + paciente.strip().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
+    )
     # Los días se interpretan en la zona de la clínica. La clínica sale de la sesión (I5); los JOIN también la llevan.
     donde = """r.clinica_id = %(clinica)s
                AND (%(usuario)s::uuid IS NULL OR r.usuario_id = %(usuario)s)
@@ -61,7 +71,13 @@ def consultar_bitacora(
                    JOIN usuario u   ON u.clinica_id = r.clinica_id AND u.id = r.usuario_id
                    JOIN rol ro      ON ro.id = u.rol_id
                    JOIN paciente pa ON pa.clinica_id = r.clinica_id AND pa.id = r.paciente_id"""
-    params = {"clinica": sesion.clinica_id, "usuario": usuario_id, "patron": patron, "desde": desde, "hasta": hasta}
+    params = {
+        "clinica": sesion.clinica_id,
+        "usuario": usuario_id,
+        "patron": patron,
+        "desde": desde,
+        "hasta": hasta,
+    }
 
     total = con.execute(f"SELECT count(*) AS n {desde_sql} WHERE {donde}", params).fetchone()["n"]
     filas = con.execute(

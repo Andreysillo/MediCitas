@@ -63,16 +63,28 @@ def lee_catalogo(sesion: Sesion = Depends(sesion_de_clinica)) -> Sesion:
 
 @router.get("/especialidades", response_model=list[Especialidad], responses=_ERRORES)
 def listar_especialidades(sesion: Sesion = Depends(admin_de_clinica), con=CONEXION):
-    return con.execute("SELECT id, nombre FROM especialidad WHERE clinica_id = %s ORDER BY nombre", (sesion.clinica_id,)).fetchall()
+    return con.execute(
+        "SELECT id, nombre FROM especialidad WHERE clinica_id = %s ORDER BY nombre",
+        (sesion.clinica_id,),
+    ).fetchall()
 
 
 @router.post(
-    "/especialidades", response_model=Especialidad, status_code=201,
-    responses={**_ERRORES, 409: {"description": "Ya existe una especialidad con ese nombre"}, 422: {"description": "Datos inválidos"}},
+    "/especialidades",
+    response_model=Especialidad,
+    status_code=201,
+    responses={
+        **_ERRORES,
+        409: {"description": "Ya existe una especialidad con ese nombre"},
+        422: {"description": "Datos inválidos"},
+    },
 )
-def crear_especialidad(nueva: NuevaEspecialidad, sesion: Sesion = Depends(admin_de_clinica), con=CONEXION):
+def crear_especialidad(
+    nueva: NuevaEspecialidad, sesion: Sesion = Depends(admin_de_clinica), con=CONEXION
+):
     return con.execute(
-        "INSERT INTO especialidad (clinica_id, nombre) VALUES (%s, %s) RETURNING id, nombre", (sesion.clinica_id, nueva.nombre)
+        "INSERT INTO especialidad (clinica_id, nombre) VALUES (%s, %s) RETURNING id, nombre",
+        (sesion.clinica_id, nueva.nombre),
     ).fetchone()
 
 
@@ -84,16 +96,25 @@ _SERVICIO = """SELECT s.id, s.nombre, s.duracion_minutos, s.especialidad_id, e.n
                WHERE s.clinica_id = %s"""
 
 
-@router.get("/servicios", response_model=list[Servicio], responses={401: _ERRORES[401], 403: {"description": "No eres de una clínica"}})
+@router.get(
+    "/servicios",
+    response_model=list[Servicio],
+    responses={401: _ERRORES[401], 403: {"description": "No eres de una clínica"}},
+)
 def listar_servicios(sesion: Sesion = Depends(lee_catalogo), con=CONEXION):
     """Todos los servicios de la clínica, también los desactivados."""
     return con.execute(_SERVICIO + " ORDER BY e.nombre, s.nombre", (sesion.clinica_id,)).fetchall()
 
 
 @router.post(
-    "/servicios", response_model=Servicio, status_code=201,
-    responses={**_ERRORES, 409: {"description": "Ya existe un servicio con ese nombre"},
-               422: {"description": "Datos inválidos o la especialidad no existe en esta clínica"}},
+    "/servicios",
+    response_model=Servicio,
+    status_code=201,
+    responses={
+        **_ERRORES,
+        409: {"description": "Ya existe un servicio con ese nombre"},
+        422: {"description": "Datos inválidos o la especialidad no existe en esta clínica"},
+    },
 )
 def crear_servicio(nuevo: NuevoServicio, sesion: Sesion = Depends(admin_de_clinica), con=CONEXION):
     servicio = con.execute(
@@ -104,11 +125,21 @@ def crear_servicio(nuevo: NuevoServicio, sesion: Sesion = Depends(admin_de_clini
 
 
 @router.patch(
-    "/servicios/{servicio_id}", response_model=Servicio,
-    responses={**_ERRORES, 404: {"description": "El servicio no existe en esta clínica"},
-               409: {"description": "Ya existe un servicio con ese nombre"}, 422: {"description": "Datos inválidos"}},
+    "/servicios/{servicio_id}",
+    response_model=Servicio,
+    responses={
+        **_ERRORES,
+        404: {"description": "El servicio no existe en esta clínica"},
+        409: {"description": "Ya existe un servicio con ese nombre"},
+        422: {"description": "Datos inválidos"},
+    },
 )
-def actualizar_servicio(servicio_id: UUID, cambio: CambioServicio, sesion: Sesion = Depends(admin_de_clinica), con=CONEXION):
+def actualizar_servicio(
+    servicio_id: UUID,
+    cambio: CambioServicio,
+    sesion: Sesion = Depends(admin_de_clinica),
+    con=CONEXION,
+):
     """Edita nombre, duración y estado. La especialidad no cambia."""
     # El filtro por clínica va en el propio UPDATE: un servicio de otra clínica no se toca y responde 404 (I5).
     fila = con.execute(

@@ -10,5 +10,7 @@ from test_aislamiento_i5 import RUTAS
 
 
 @pytest.mark.parametrize("ruta", RUTAS)
-def test_una_entrada_mal_formada_o_un_recurso_inexistente_nunca_tumban_el_servicio_RO3(cliente, con, ruta):
+def test_una_entrada_mal_formada_o_un_recurso_inexistente_nunca_tumban_el_servicio_RO3(
+    cliente, con, ruta
+):
     Errores(cliente, con, ruta, RUTAS[ruta]).correr()

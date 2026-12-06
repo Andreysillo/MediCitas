@@ -7,12 +7,14 @@ import pytest
 from permisos import PROPIOS, SI, comprobar_matriz, comprobar_permisos, probar_token
 from test_aislamiento_i5 import RUTAS
 
-PLATAFORMA = dict(plataforma=SI)                                  # Alta de clínicas (RF1)
-ADMIN = dict(admin=SI)                                            # Usuarios, servicios y profesionales (RF2 a RF4)
-LEEN = dict(admin=SI, recepcion=SI, profesional=SI)               # Pacientes: el profesional solo lee (RF14); historial (RF16)
+PLATAFORMA = dict(plataforma=SI)  # Alta de clínicas (RF1)
+ADMIN = dict(admin=SI)  # Usuarios, servicios y profesionales (RF2 a RF4)
+LEEN = dict(
+    admin=SI, recepcion=SI, profesional=SI
+)  # Pacientes: el profesional solo lee (RF14); historial (RF16)
 ESCRIBEN = dict(admin=SI, recepcion=SI)
-LEEN_CATALOGO = LEEN                                              # Leer servicios y profesionales: ampliación justificada en catalogo.py
-NOTA = dict(profesional=PROPIOS)                                  # Nota clínica, solo de citas propias (RF15)
+LEEN_CATALOGO = LEEN  # Leer servicios y profesionales: ampliación justificada en catalogo.py
+NOTA = dict(profesional=PROPIOS)  # Nota clínica, solo de citas propias (RF15)
 
 MATRIZ = {
     "POST /clinicas": PLATAFORMA,

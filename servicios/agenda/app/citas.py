@@ -42,7 +42,9 @@ def buscar_cita(con, sesion: Sesion, cita_id: UUID, *, bloquear: bool = False) -
     """
     sql = """SELECT id, paciente_id, profesional_id, servicio_id, inicio, fin, estado, inicio > now() AS futura
                FROM cita WHERE id = %s AND clinica_id = %s"""
-    fila = con.execute(sql + (" FOR NO KEY UPDATE" if bloquear else ""), (cita_id, sesion.clinica_id)).fetchone()
+    fila = con.execute(
+        sql + (" FOR NO KEY UPDATE" if bloquear else ""), (cita_id, sesion.clinica_id)
+    ).fetchone()
     if fila is None:
         raise HTTPException(404, "Cita no encontrada")
     return fila
@@ -62,29 +64,64 @@ def vista(con, cita_id: UUID) -> dict:
     ).fetchone()
 
 
-def insertar(con, sesion: Sesion, paciente_id, profesional_id, servicio_id, inicio, fin, origen: UUID | None = None) -> UUID:
+def insertar(
+    con,
+    sesion: Sesion,
+    paciente_id,
+    profesional_id,
+    servicio_id,
+    inicio,
+    fin,
+    origen: UUID | None = None,
+) -> UUID:
     """El INSERT lleva la clínica de la SESIÓN; las claves foráneas compuestas garantizan que paciente, profesional y
     servicio sean de esa misma clínica (I5). Aquí es donde el motor decide los solapes (I1, I2)."""
     return con.execute(
         """INSERT INTO cita (clinica_id, paciente_id, profesional_id, servicio_id, inicio, fin, creada_por, cita_origen_id)
            VALUES (%s, %s, %s, %s, %s, %s, %s, %s) RETURNING id""",
-        (sesion.clinica_id, paciente_id, profesional_id, servicio_id, inicio, fin, sesion.usuario_id, origen),
+        (
+            sesion.clinica_id,
+            paciente_id,
+            profesional_id,
+            servicio_id,
+            inicio,
+            fin,
+            sesion.usuario_id,
+            origen,
+        ),
     ).fetchone()["id"]
 
 
 _ERRORES = {
     403: {"model": Error, "description": "Tu rol no puede hacer esto"},
     404: {"model": Error, "description": "La cita no existe en tu clínica"},
-    409: {"model": Error, "description": "Transición no permitida, o espacio o paciente ya ocupados"},
+    409: {
+        "model": Error,
+        "description": "Transición no permitida, o espacio o paciente ya ocupados",
+    },
     422: {"model": Error, "description": "Solicitud inválida"},
     503: {"model": Error, "description": "Conflicto transitorio: se puede repetir la solicitud"},
 }
 
 
-@router.post("/citas", response_model=Cita, status_code=201, responses={
-    k: v for k, v in _ERRORES.items() if k != 404
-} | {409: {"model": Error, "description": "Espacio ya tomado, o el paciente ya tiene otra cita a esa hora"}})
-def reservar(solicitud: SolicitudReserva, request: Request, sesion: Sesion = Depends(puede_agendar), con=CONEXION):
+@router.post(
+    "/citas",
+    response_model=Cita,
+    status_code=201,
+    responses={k: v for k, v in _ERRORES.items() if k != 404}
+    | {
+        409: {
+            "model": Error,
+            "description": "Espacio ya tomado, o el paciente ya tiene otra cita a esa hora",
+        }
+    },
+)
+def reservar(
+    solicitud: SolicitudReserva,
+    request: Request,
+    sesion: Sesion = Depends(puede_agendar),
+    con=CONEXION,
+):
     """RF9. Tres desenlaces: concedida (201), espacio ya tomado (409) y solicitud inválida (422).
 
     Una sola transacción, en READ COMMITTED: validar (con los bloqueos de fila) e insertar. Quien decide entre dos reservas
@@ -93,18 +130,42 @@ def reservar(solicitud: SolicitudReserva, request: Request, sesion: Sesion = Dep
     """
 
     def una_vez():
-        fin = validar_y_calcular_fin(con, sesion.clinica_id, solicitud.paciente_id, solicitud.profesional_id,
-                                     solicitud.servicio_id, solicitud.inicio)
-        return vista(con, insertar(con, sesion, solicitud.paciente_id, solicitud.profesional_id, solicitud.servicio_id,
-                                   solicitud.inicio, fin))
+        fin = validar_y_calcular_fin(
+            con,
+            sesion.clinica_id,
+            solicitud.paciente_id,
+            solicitud.profesional_id,
+            solicitud.servicio_id,
+            solicitud.inicio,
+        )
+        return vista(
+            con,
+            insertar(
+                con,
+                sesion,
+                solicitud.paciente_id,
+                solicitud.profesional_id,
+                solicitud.servicio_id,
+                solicitud.inicio,
+                fin,
+            ),
+        )
 
     cache.invalidar_tras_commit(request, solicitud.profesional_id)
     # Si el motor aborta la transacción por deadlock, se repite entera (hasta 3 veces) antes de responder 503.
     return reintentar_si_deadlock(con, una_vez)
 
 
-@router.post("/citas/{cita_id}/reprogramar", response_model=Cita, status_code=201, responses=_ERRORES)
-def reprogramar(cita_id: UUID, destino: Reprogramacion, request: Request, sesion: Sesion = Depends(puede_agendar), con=CONEXION):
+@router.post(
+    "/citas/{cita_id}/reprogramar", response_model=Cita, status_code=201, responses=_ERRORES
+)
+def reprogramar(
+    cita_id: UUID,
+    destino: Reprogramacion,
+    request: Request,
+    sesion: Sesion = Depends(puede_agendar),
+    con=CONEXION,
+):
     """RF10. Mueve la cita a otro espacio. No la edita: la antigua pasa a REPROGRAMADA y se crea otra que apunta a ella.
 
     Los dos cambios van en UNA transacción, así que nadie ve la cita duplicada ni los dos espacios ocupados, y si el nuevo
@@ -118,24 +179,52 @@ def reprogramar(cita_id: UUID, destino: Reprogramacion, request: Request, sesion
         exigir_transicion(cita["estado"], "REPROGRAMADA")
         if destino.profesional_id == cita["profesional_id"] and destino.inicio == cita["inicio"]:
             raise HTTPException(422, "Elige un espacio distinto al actual")
-        fin = validar_y_calcular_fin(con, sesion.clinica_id, cita["paciente_id"], destino.profesional_id, cita["servicio_id"],
-                                     destino.inicio, duracion=cita["fin"] - cita["inicio"])
+        fin = validar_y_calcular_fin(
+            con,
+            sesion.clinica_id,
+            cita["paciente_id"],
+            destino.profesional_id,
+            cita["servicio_id"],
+            destino.inicio,
+            duracion=cita["fin"] - cita["inicio"],
+        )
 
         # Ahora sí, con el bloqueo: otra operación pudo cambiarla mientras tanto.
-        exigir_transicion(buscar_cita(con, sesion, cita_id, bloquear=True)["estado"], "REPROGRAMADA")
+        exigir_transicion(
+            buscar_cita(con, sesion, cita_id, bloquear=True)["estado"], "REPROGRAMADA"
+        )
 
         # En este orden: la exclusión se revisa fila por fila, así que el espacio viejo debe liberarse ANTES de insertar.
         # Si no, moverla 15 minutos chocaría consigo misma.
         con.execute("UPDATE cita SET estado = 'REPROGRAMADA' WHERE id = %s", (cita_id,))
-        cache.invalidar_tras_commit(request, cita["profesional_id"], destino.profesional_id)   # pueden ser dos agendas
-        return vista(con, insertar(con, sesion, cita["paciente_id"], destino.profesional_id, cita["servicio_id"],
-                                   destino.inicio, fin, origen=cita_id))
+        cache.invalidar_tras_commit(
+            request, cita["profesional_id"], destino.profesional_id
+        )  # pueden ser dos agendas
+        return vista(
+            con,
+            insertar(
+                con,
+                sesion,
+                cita["paciente_id"],
+                destino.profesional_id,
+                cita["servicio_id"],
+                destino.inicio,
+                fin,
+                origen=cita_id,
+            ),
+        )
 
     return reintentar_si_deadlock(con, una_vez)
 
 
 @router.post("/citas/{cita_id}/cancelar", response_model=Cita, responses=_ERRORES)
-def cancelar(cita_id: UUID, datos: Cancelacion, request: Request, sesion: Sesion = Depends(puede_agendar), con=CONEXION):
+def cancelar(
+    cita_id: UUID,
+    datos: Cancelacion,
+    request: Request,
+    sesion: Sesion = Depends(puede_agendar),
+    con=CONEXION,
+):
     """RF11. Deja el motivo y quién canceló. El espacio se libera en este mismo COMMIT (I7)."""
     cita = buscar_cita(con, sesion, cita_id, bloquear=True)
     exigir_transicion(cita["estado"], "CANCELADA")
@@ -148,11 +237,14 @@ def cancelar(cita_id: UUID, datos: Cancelacion, request: Request, sesion: Sesion
 
 
 @router.post("/citas/{cita_id}/desenlace", response_model=Cita, responses=_ERRORES)
-def registrar_desenlace(cita_id: UUID, datos: Desenlace, sesion: Sesion = Depends(sesion_de_clinica), con=CONEXION):
+def registrar_desenlace(
+    cita_id: UUID, datos: Desenlace, sesion: Sesion = Depends(sesion_de_clinica), con=CONEXION
+):
     """RF12. Atendida o ausente, solo una vez pasada la hora de inicio. Según la matriz lo registran el administrador de
     clínica, recepción y el profesional: todos los roles con clínica, por eso basta `sesion_de_clinica`.
 
-    No invalida la caché: ATENDIDA y AUSENTE siguen ocupando su espacio, así que la disponibilidad no cambia."""
+    No invalida la caché: ATENDIDA y AUSENTE siguen ocupando su espacio, así que la disponibilidad no cambia.
+    """
     cita = buscar_cita(con, sesion, cita_id, bloquear=True)
     exigir_transicion(cita["estado"], datos.desenlace)
     if cita["futura"]:

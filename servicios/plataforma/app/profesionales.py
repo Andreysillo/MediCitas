@@ -62,14 +62,20 @@ _AGRUPAR = " GROUP BY p.id, u.nombre, e.nombre"
 
 
 def _uno(con, sesion: Sesion, profesional_id: UUID) -> dict:
-    return con.execute(_PROFESIONAL + " AND p.id = %s" + _AGRUPAR, (sesion.clinica_id, profesional_id)).fetchone()
+    return con.execute(
+        _PROFESIONAL + " AND p.id = %s" + _AGRUPAR, (sesion.clinica_id, profesional_id)
+    ).fetchone()
 
 
 def _validar(con, sesion: Sesion, datos: DatosProfesional) -> list[UUID]:
     """Comprueba la especialidad y los servicios; devuelve los ids sin repetir."""
-    if con.execute(
-        "SELECT 1 FROM especialidad WHERE id = %s AND clinica_id = %s", (datos.especialidad_id, sesion.clinica_id)
-    ).fetchone() is None:
+    if (
+        con.execute(
+            "SELECT 1 FROM especialidad WHERE id = %s AND clinica_id = %s",
+            (datos.especialidad_id, sesion.clinica_id),
+        ).fetchone()
+        is None
+    ):
         raise HTTPException(422, "La especialidad no existe en esta clínica")
     ids = list(set(datos.servicios_ids))
     validos = con.execute(
@@ -77,7 +83,9 @@ def _validar(con, sesion: Sesion, datos: DatosProfesional) -> list[UUID]:
         (sesion.clinica_id, datos.especialidad_id, ids),
     ).fetchone()["n"]
     if validos != len(ids):
-        raise HTTPException(422, "Un servicio no existe o no corresponde a la especialidad del profesional")
+        raise HTTPException(
+            422, "Un servicio no existe o no corresponde a la especialidad del profesional"
+        )
     return ids
 
 
@@ -94,10 +102,16 @@ def _aplicar_servicios(con, sesion: Sesion, profesional_id: UUID, ids: list[UUID
     )
 
 
-@router.get("", response_model=list[Profesional], responses={401: _ERRORES[401], 403: {"description": "No eres de una clínica"}})
+@router.get(
+    "",
+    response_model=list[Profesional],
+    responses={401: _ERRORES[401], 403: {"description": "No eres de una clínica"}},
+)
 def listar_profesionales(sesion: Sesion = Depends(lee_catalogo), con=CONEXION):
     """Profesionales de la clínica, con los ids de los servicios que tienen habilitados."""
-    return con.execute(_PROFESIONAL + _AGRUPAR + " ORDER BY u.nombre", (sesion.clinica_id,)).fetchall()
+    return con.execute(
+        _PROFESIONAL + _AGRUPAR + " ORDER BY u.nombre", (sesion.clinica_id,)
+    ).fetchall()
 
 
 @router.get("/usuarios-libres", response_model=list[UsuarioLibre], responses=_ERRORES)
@@ -113,11 +127,20 @@ def usuarios_libres(sesion: Sesion = Depends(admin_de_clinica), con=CONEXION):
 
 
 @router.post(
-    "", response_model=Profesional, status_code=201,
-    responses={**_ERRORES, 409: {"description": "Ese usuario ya está registrado como profesional"},
-               422: {"description": "Datos inválidos, usuario sin rol de profesional o servicio de otra especialidad"}},
+    "",
+    response_model=Profesional,
+    status_code=201,
+    responses={
+        **_ERRORES,
+        409: {"description": "Ese usuario ya está registrado como profesional"},
+        422: {
+            "description": "Datos inválidos, usuario sin rol de profesional o servicio de otra especialidad"
+        },
+    },
 )
-def registrar_profesional(nuevo: NuevoProfesional, sesion: Sesion = Depends(admin_de_clinica), con=CONEXION):
+def registrar_profesional(
+    nuevo: NuevoProfesional, sesion: Sesion = Depends(admin_de_clinica), con=CONEXION
+):
     """Registra a un usuario con rol PROFESIONAL como profesional, con su especialidad y servicios."""
     # FOR SHARE sobre el usuario: RF2 toma FOR UPDATE de esa fila para cambiar su rol o darlo de baja. Así, o el cambio
     # entra antes y aquí se ve el rol nuevo, o entra después y ve que ya es profesional. Sin esto, un usuario podría
@@ -128,32 +151,52 @@ def registrar_profesional(nuevo: NuevoProfesional, sesion: Sesion = Depends(admi
         (nuevo.usuario_id, sesion.clinica_id),
     ).fetchone()
     if usuario is None:
-        raise HTTPException(422, "El usuario no existe en esta clínica, está dado de baja o no tiene rol de profesional")
+        raise HTTPException(
+            422,
+            "El usuario no existe en esta clínica, está dado de baja o no tiene rol de profesional",
+        )
     ids = _validar(con, sesion, nuevo)
     # Mensaje claro en el caso normal; el UNIQUE de profesional.usuario_id cubre dos solicitudes simultáneas (→ 409).
-    if con.execute("SELECT 1 FROM profesional WHERE usuario_id = %s", (nuevo.usuario_id,)).fetchone():
+    if con.execute(
+        "SELECT 1 FROM profesional WHERE usuario_id = %s", (nuevo.usuario_id,)
+    ).fetchone():
         raise HTTPException(409, "Ese usuario ya está registrado como profesional")
 
     profesional = con.execute(
         """INSERT INTO profesional (clinica_id, usuario_id, especialidad_id, numero_colegiado)
            VALUES (%s, %s, %s, %s) RETURNING id""",
-        (sesion.clinica_id, nuevo.usuario_id, nuevo.especialidad_id, nuevo.numero_colegiado.strip()),
+        (
+            sesion.clinica_id,
+            nuevo.usuario_id,
+            nuevo.especialidad_id,
+            nuevo.numero_colegiado.strip(),
+        ),
     ).fetchone()
     _aplicar_servicios(con, sesion, profesional["id"], ids)
     return _uno(con, sesion, profesional["id"])
 
 
 @router.put(
-    "/{profesional_id}", response_model=Profesional,
-    responses={**_ERRORES, 404: {"description": "El profesional no existe en esta clínica"},
-               422: {"description": "Datos inválidos o servicio de otra especialidad"}},
+    "/{profesional_id}",
+    response_model=Profesional,
+    responses={
+        **_ERRORES,
+        404: {"description": "El profesional no existe en esta clínica"},
+        422: {"description": "Datos inválidos o servicio de otra especialidad"},
+    },
 )
-def actualizar_profesional(profesional_id: UUID, datos: DatosProfesional, sesion: Sesion = Depends(admin_de_clinica), con=CONEXION):
+def actualizar_profesional(
+    profesional_id: UUID,
+    datos: DatosProfesional,
+    sesion: Sesion = Depends(admin_de_clinica),
+    con=CONEXION,
+):
     """Cambia especialidad, número de colegiado y servicios. Reemplaza la lista de servicios completa."""
     # Mismo bloqueo de fila que usan la reserva y los bloqueos de agenda (README de servicios): los cambios que
     # afectan lo que el profesional puede atender se serializan con las reservas.
     fila = con.execute(
-        "SELECT id FROM profesional WHERE id = %s AND clinica_id = %s FOR NO KEY UPDATE", (profesional_id, sesion.clinica_id)
+        "SELECT id FROM profesional WHERE id = %s AND clinica_id = %s FOR NO KEY UPDATE",
+        (profesional_id, sesion.clinica_id),
     ).fetchone()
     if fila is None:
         raise HTTPException(404, "Profesional no encontrado")
