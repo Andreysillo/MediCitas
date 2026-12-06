@@ -336,7 +336,7 @@ vacío, que se borra al terminar.
 - [test_reinicio.py](analitica/e2e/test_reinicio.py) cubre CA1. Con los datos cargados guarda una foto de lo que responden
   Spark SQL y Superset. Después el script reinicia el Metastore, el Thrift Server y Superset, y la segunda fase compara la
   foto con sesiones nuevas. Solo corre con la suite completa, sin argumentos para pytest.
-- Todo tarda entre 13 y 20 minutos.
+- Todo tarda unos 25 minutos.
 
 **Limpiar:**
 - `docker compose down` apaga todo y **conserva** los datos.

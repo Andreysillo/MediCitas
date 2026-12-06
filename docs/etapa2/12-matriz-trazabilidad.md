@@ -17,7 +17,7 @@ compara.
 | DAG | `docker compose --profile pruebas run --rm pruebas-dags` | Sin servicios | 2026-12-04: 19 pasan (7 s) |
 | ETL | `docker compose --profile pruebas run --rm pruebas-etl` | Spark local, con los lotes de control | 2026-12-05: 102 pasan (~15 min) |
 | Generador de rendimiento | `docker compose --profile pruebas run --rm pruebas-rendimiento` | Spark local | 2026-12-04: 16 pasan (2 min) |
-| Punta a punta | `.\pruebas-e2e.ps1` o `bash pruebas-e2e.sh` | Pila desechable, que arranca con los volúmenes vacíos | 2026-12-05: 30 pasan y 1 se salta (el desenlace de CA2, antes de que abran las clínicas), y 1 más tras el reinicio de CA1 (~19 min) |
+| Punta a punta | `.\pruebas-e2e.ps1` o `bash pruebas-e2e.sh` | Pila desechable, que arranca con los volúmenes vacíos | 2026-12-05: 31 pasan, y 1 más tras el reinicio de CA1 (~23 min). Corrida a las 16:50 de Costa Rica: el desenlace de CA2 sí corre |
 | Etapa 1 (regresión) | `docker compose --profile pruebas run --rm pruebas-agenda` (y `-plataforma`, `-auditoria`) | Contra la pila principal | 2026-12-04: 368 + 314 + 125 pasan (~2 min) |
 
 `.\pruebas.ps1` (o `bash pruebas.sh`) corre todos los grupos menos el de punta a punta, que necesita su propia pila.
@@ -54,5 +54,4 @@ compara.
 
 ## 4. Lo que falta
 
-| Qué | Requisito | Quién |
-|---|---|---|
+Nada: cada CA y cada E2 tiene al menos una prueba automatizada que pasa (2026-12-05).

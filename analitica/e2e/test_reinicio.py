@@ -33,7 +33,7 @@ def foto(spark_sql, superset) -> dict:
 
     def nombres(ruta: str) -> list[str]:
         """Los títulos de los gráficos, datasets o dashboards que Superset tiene guardados."""
-        r = admin.sesion.get(f"{admin.URL}/api/v1/{ruta}/?q=(page_size:100)", timeout=30)
+        r = admin.pedir("GET", f"{ruta}/?q=(page_size:100)")
         r.raise_for_status()
         campo = {"chart": "slice_name", "dataset": "table_name", "dashboard": "dashboard_title"}[ruta]
         return sorted(fila[campo] for fila in r.json()["result"])
@@ -46,7 +46,7 @@ def foto(spark_sql, superset) -> dict:
         "superset": {ruta: nombres(ruta) for ruta in ("chart", "dataset", "dashboard")},
         "graficos_admin": {t: sorted(map(repr, datos(admin, t))) for t in GRAFICOS},
         "graficos_norte": {t: sorted(map(repr, datos(norte, t))) for t in GRAFICOS},
-        "dashboard_norte": norte.sesion.get(f"{norte.URL}/api/v1/dashboard/indicadores", timeout=30).status_code,
+        "dashboard_norte": norte.pedir("GET", "dashboard/indicadores").status_code,
     }
     return json.loads(json.dumps(resultado))   # como queda al leerla del archivo: listas en vez de tuplas
 

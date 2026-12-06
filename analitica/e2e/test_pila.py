@@ -21,7 +21,7 @@ def test_el_thrift_server_responde_en_utc(spark_sql):
 def test_superset_tiene_los_datasets_y_las_cuentas_de_clinica(superset):
     assert {"citas_indicadores", "ultima_carga"} <= set(superset("admin").datasets)
     norte = superset("norte-admin")
-    assert norte.sesion.get(f"{norte.URL}/api/v1/dashboard/indicadores", timeout=30).status_code == 200
+    assert norte.pedir("GET", "dashboard/indicadores").status_code == 200
 
 
 def test_en_la_pila_de_pruebas_el_dag_no_tiene_programacion(airflow):

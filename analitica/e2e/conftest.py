@@ -154,15 +154,21 @@ class Superset:
         r.raise_for_status()
         self.sesion.headers.update({"X-CSRFToken": r.json()["result"], "Referer": self.URL})
 
+    def pedir(self, metodo: str, ruta: str, **kw) -> requests.Response:
+        """Una llamada a /api/v1/<ruta> con esta cuenta. Todas pasan por aquí: el token de Superset vence a los 15 min y
+        la sesión de admin dura toda la suite, así que ante un 401 se vuelve a entrar y se repite."""
+        r = self.sesion.request(metodo, f"{self.URL}/api/v1/{ruta}", timeout=120, **kw)
+        if r.status_code == 401:
+            self._entrar()
+            r = self.sesion.request(metodo, f"{self.URL}/api/v1/{ruta}", timeout=120, **kw)
+        return r
+
     def consultar(self, dataset: str, columnas: list[str], metricas: list[str], filtros: list[dict] = (),
                   forzar: bool = True) -> list[dict]:
         """Lo mismo que pide un gráfico: pasa por el RLS de la cuenta y, con forzar=False, por la caché."""
         cuerpo = {"datasource": {"id": self.datasets[dataset], "type": "table"}, "force": forzar,
                   "queries": [{"columns": columnas, "metrics": metricas, "filters": list(filtros), "row_limit": 10000}]}
-        r = self.sesion.post(f"{self.URL}/api/v1/chart/data", json=cuerpo, timeout=120)
-        if r.status_code == 401:   # el token de Superset vence a los 15 min y la sesión dura toda la suite
-            self._entrar()
-            r = self.sesion.post(f"{self.URL}/api/v1/chart/data", json=cuerpo, timeout=120)
+        r = self.pedir("POST", "chart/data", json=cuerpo)
         r.raise_for_status()
         return r.json()["result"][0]["data"]
 
