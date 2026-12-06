@@ -260,17 +260,17 @@ MediCitas
 11 Fechas
 La etapa arranca con la publicación de este enunciado. La fecha de entrega se negocia en clase en ese mismo
 momento, por lo que conviene revisar antes los cronogramas de los otros cursos, y una vez acordada queda
-inamovible. Las fechas oficiales son siempre las que se publican en el canal de anuncios de Discord. La entrega se
-realiza por el buzón de TecDigital a más tardar a las 10:00 p.m. del día acordado, y cada día de atraso descuenta
+inamovible. Las fechas oficiales son siempre las que se publican en el canal del curso. La entrega se
+realiza en la plataforma del curso a más tardar a las 10:00 p.m. del día acordado, y cada día de atraso descuenta
 cinco puntos sobre base cien.
 Antes de la entrega hay un avance obligatorio sin nota, en una sesión virtual que se anuncia con antelación. Se
 revisa en vivo el modelo relacional, la estrategia de multi-tenancy elegida con su comparación escrita en borrador,
 que el servicio levante con Docker Compose y que el repositorio tenga commits de todos los integrantes. La
 retroalimentación de ese avance no se califica, aunque desatenderla suele costar puntos en la entrega.
 La defensa se realiza en la sesión virtual posterior a la entrega, según la agenda de horarios que se publica en
-Discord.
+el canal del curso.
 12 Entregables
-La entrega en TecDigital consiste en un único paquete que contiene:
+La entrega en la plataforma del curso consiste en un único paquete que contiene:
 1. El enlace al repositorio de GitHub, con historial de commits de todos los integrantes. La autoría individual se
 determina por los commits y, en los archivos comunes, se considera compartida. Un integrante sin commits
 se evalúa de forma individual según la autoría que pueda demostrarse.
