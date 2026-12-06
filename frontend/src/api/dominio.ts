@@ -1,5 +1,5 @@
 // Tipos del dominio. Los campos usan los mismos nombres que las columnas del
-// modelo lógico (docs/diseno-modelo-logico.md) para que al conectar la API real
+// modelo lógico (docs/diseno-datos.md) para que al conectar la API real
 // no haya que traducir nada.
 
 export type Uuid = string;
@@ -47,7 +47,12 @@ export type Servicio = {
 };
 
 /** Servicios que un profesional atiende. Se desactiva, no se borra: las citas ya hechas la referencian. */
-export type ProfesionalServicio = { clinica_id: Uuid; profesional_id: Uuid; servicio_id: Uuid; activo: boolean };
+export type ProfesionalServicio = {
+  clinica_id: Uuid;
+  profesional_id: Uuid;
+  servicio_id: Uuid;
+  activo: boolean;
+};
 
 export type HorarioAtencion = {
   id: Uuid;
@@ -123,7 +128,11 @@ export type Cita = {
 // Matriz de permisos del enunciado (sección 3). Ocultar un botón es comodidad; la API vuelve a comprobarlo.
 export const ROLES_QUE_AGENDAN: readonly Rol[] = ["ADM_CLINICA", "RECEPCION"]; // reservar, reprogramar, cancelar
 export const ROLES_QUE_EDITAN_PACIENTES: readonly Rol[] = ["ADM_CLINICA", "RECEPCION"]; // el profesional solo lee
-export const ROLES_QUE_REGISTRAN_DESENLACE: readonly Rol[] = ["ADM_CLINICA", "RECEPCION", "PROFESIONAL"];
+export const ROLES_QUE_REGISTRAN_DESENLACE: readonly Rol[] = [
+  "ADM_CLINICA",
+  "RECEPCION",
+  "PROFESIONAL",
+];
 
 export const ESTADO_NOMBRE: Record<EstadoCita, string> = {
   RESERVADA: "Reservada",

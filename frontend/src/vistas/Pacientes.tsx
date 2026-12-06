@@ -71,7 +71,13 @@ export default function Pacientes({ sesion }: Props) {
         <div className="lista-barra">
           <label className="field">
             <span>Buscar paciente</span>
-            <input type="search" autoComplete="off" placeholder="Nombre o identificación" value={texto} onChange={(e) => setTexto(e.target.value)} />
+            <input
+              type="search"
+              autoComplete="off"
+              placeholder="Nombre o identificación"
+              value={texto}
+              onChange={(e) => setTexto(e.target.value)}
+            />
           </label>
           {puedeEditar && (
             <button type="button" className="btn btn-cta" onClick={() => setFormulario("nuevo")}>
@@ -84,7 +90,12 @@ export default function Pacientes({ sesion }: Props) {
           <ul className="lista">
             {lista.pacientes.map((p) => (
               <li key={p.id}>
-                <button type="button" className="paciente-fila" aria-current={ficha?.paciente.id === p.id || abriendo === p.id} onClick={() => abrir(p.id)}>
+                <button
+                  type="button"
+                  className="paciente-fila"
+                  aria-current={ficha?.paciente.id === p.id || abriendo === p.id}
+                  onClick={() => abrir(p.id)}
+                >
                   <strong>{p.nombre}</strong>
                   <span>
                     {p.identificacion} · {edad(p.fecha_nacimiento)} años
@@ -94,10 +105,13 @@ export default function Pacientes({ sesion }: Props) {
             ))}
           </ul>
         )}
-        {lista?.pacientes.length === 0 && <p className="aviso">Ningún paciente coincide con la búsqueda.</p>}
+        {lista?.pacientes.length === 0 && (
+          <p className="aviso">Ningún paciente coincide con la búsqueda.</p>
+        )}
         {lista && lista.total > lista.pacientes.length && (
           <p className="ayuda">
-            Mostrando {lista.pacientes.length} de {lista.total}. Escribe más para afinar la búsqueda.
+            Mostrando {lista.pacientes.length} de {lista.total}. Escribe más para afinar la
+            búsqueda.
           </p>
         )}
       </section>
@@ -114,9 +128,18 @@ export default function Pacientes({ sesion }: Props) {
           </p>
         )}
         {ficha ? (
-          <FichaPaciente ficha={ficha} puedeEditar={puedeEditar} onEditar={() => setFormulario("editar")} onVolver={() => setFicha(null)} />
+          <FichaPaciente
+            ficha={ficha}
+            puedeEditar={puedeEditar}
+            onEditar={() => setFormulario("editar")}
+            onVolver={() => setFicha(null)}
+          />
         ) : (
-          <div className="placeholder">{abriendo ? "Abriendo la ficha…" : "Elige un paciente para ver sus datos y su historial de citas."}</div>
+          <div className="placeholder">
+            {abriendo
+              ? "Abriendo la ficha…"
+              : "Elige un paciente para ver sus datos y su historial de citas."}
+          </div>
         )}
       </section>
 
@@ -131,9 +154,19 @@ export default function Pacientes({ sesion }: Props) {
   );
 }
 
-type FichaProps = Readonly<{ ficha: Ficha; puedeEditar: boolean; onEditar: () => void; onVolver: () => void }>;
+type FichaProps = Readonly<{
+  ficha: Ficha;
+  puedeEditar: boolean;
+  onEditar: () => void;
+  onVolver: () => void;
+}>;
 
-function FichaPaciente({ ficha: { paciente: p, historial }, puedeEditar, onEditar, onVolver }: FichaProps) {
+function FichaPaciente({
+  ficha: { paciente: p, historial },
+  puedeEditar,
+  onEditar,
+  onVolver,
+}: FichaProps) {
   return (
     <article className="ficha" aria-labelledby="ficha-nombre">
       <button type="button" className="btn volver" onClick={onVolver}>
@@ -144,7 +177,8 @@ function FichaPaciente({ ficha: { paciente: p, historial }, puedeEditar, onEdita
         <div>
           <h2 id="ficha-nombre">{p.nombre}</h2>
           <p>
-            {p.identificacion} · {edad(p.fecha_nacimiento)} años · nació el {fechaCompleta(p.fecha_nacimiento)}
+            {p.identificacion} · {edad(p.fecha_nacimiento)} años · nació el{" "}
+            {fechaCompleta(p.fecha_nacimiento)}
           </p>
         </div>
         {puedeEditar && (
@@ -166,7 +200,9 @@ function FichaPaciente({ ficha: { paciente: p, historial }, puedeEditar, onEdita
             <dd>{p.correo ? <a href={`mailto:${p.correo}`}>{p.correo}</a> : "—"}</dd>
           </div>
         </dl>
-        <p className="ayuda">Haber abierto esta ficha quedó registrado en la bitácora de auditoría (RF18).</p>
+        <p className="ayuda">
+          Haber abierto esta ficha quedó registrado en la bitácora de auditoría (RF18).
+        </p>
       </section>
 
       <section aria-labelledby="ficha-historial">
@@ -180,7 +216,8 @@ function FichaPaciente({ ficha: { paciente: p, historial }, puedeEditar, onEdita
                 <div>
                   <strong>{c.servicio}</strong>
                   <span>
-                    {fechaCompleta(fechaLocal(new Date(c.inicio)))}, {hora(c.inicio)} · {c.profesional}
+                    {fechaCompleta(fechaLocal(new Date(c.inicio)))}, {hora(c.inicio)} ·{" "}
+                    {c.profesional}
                   </span>
                 </div>
                 <span className="estado-pill" data-estado={c.estado}>

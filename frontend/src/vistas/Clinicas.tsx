@@ -22,15 +22,24 @@ export default function Clinicas() {
     <div className="vista">
       <div className="barra">
         <p className="panel-nota">
-          Desde aquí solo se dan de alta clínicas. El administrador de plataforma no accede a los datos clínicos de ninguna de ellas.
+          Desde aquí solo se dan de alta clínicas. El administrador de plataforma no accede a los
+          datos clínicos de ninguna de ellas.
         </p>
         <button type="button" className="btn btn-cta" onClick={() => setNueva(true)}>
           Nueva clínica
         </button>
       </div>
 
-      {aviso && <p className="aviso aviso-ok" role="status">{aviso}</p>}
-      {clinicas.error && <p className="aviso aviso-error" role="alert">{clinicas.error}</p>}
+      {aviso && (
+        <p className="aviso aviso-ok" role="status">
+          {aviso}
+        </p>
+      )}
+      {clinicas.error && (
+        <p className="aviso aviso-error" role="alert">
+          {clinicas.error}
+        </p>
+      )}
 
       <section className="panel" aria-label="Clínicas">
         <div className="tabla-scroll">
@@ -46,7 +55,9 @@ export default function Clinicas() {
             <tbody>
               {clinicas.datos?.map((c) => (
                 <tr key={c.id}>
-                  <td><strong>{c.nombre}</strong></td>
+                  <td>
+                    <strong>{c.nombre}</strong>
+                  </td>
                   <td>{c.identificador}</td>
                   <td>{c.zona_horaria}</td>
                   <td className="num">{c.usuarios}</td>
@@ -62,7 +73,9 @@ export default function Clinicas() {
           {(cerrar) => (
             <FormularioClinica
               onCreada={(nombre, admin) => {
-                setAviso(`${nombre} quedó creada con ${admin} como administrador. Ya puede entrar desde "Cambiar de rol".`);
+                setAviso(
+                  `${nombre} quedó creada con ${admin} como administrador. Ya puede entrar desde "Cambiar de rol".`,
+                );
                 clinicas.recargar();
                 cerrar();
               }}
@@ -75,7 +88,10 @@ export default function Clinicas() {
   );
 }
 
-type Props = Readonly<{ onCreada: (nombre: string, admin: string) => void; onCancelar: () => void }>;
+type Props = Readonly<{
+  onCreada: (nombre: string, admin: string) => void;
+  onCancelar: () => void;
+}>;
 
 function FormularioClinica({ onCreada, onCancelar }: Props) {
   const [nombre, setNombre] = useState("");
@@ -92,7 +108,12 @@ function FormularioClinica({ onCreada, onCancelar }: Props) {
     setEnviando(true);
     setError("");
     try {
-      const r = await crearClinica({ nombre, identificador, zona_horaria: zona, admin_nombre: admin });
+      const r = await crearClinica({
+        nombre,
+        identificador,
+        zona_horaria: zona,
+        admin_nombre: admin,
+      });
       onCreada(r.clinica.nombre, r.admin.nombre);
     } catch (err) {
       setError(mensajeDe(err));
@@ -131,20 +152,38 @@ function FormularioClinica({ onCreada, onCancelar }: Props) {
           <span>Zona horaria</span>
           <select value={zona} onChange={(e) => setZona(e.target.value)}>
             {ZONAS_HORARIAS.map((z) => (
-              <option key={z} value={z}>{z}</option>
+              <option key={z} value={z}>
+                {z}
+              </option>
             ))}
           </select>
         </label>
       </div>
       <label className="field">
         <span>Primer administrador de la clínica</span>
-        <input required autoComplete="off" placeholder="Nombre completo" value={admin} onChange={(e) => setAdmin(e.target.value)} />
+        <input
+          required
+          autoComplete="off"
+          placeholder="Nombre completo"
+          value={admin}
+          onChange={(e) => setAdmin(e.target.value)}
+        />
       </label>
-      <p className="ayuda">La clínica y su administrador se crean juntos. Sus credenciales las emitirá Keycloak.</p>
-      {error && <p className="aviso aviso-error" role="alert">{error}</p>}
+      <p className="ayuda">
+        La clínica y su administrador se crean juntos. Sus credenciales las emitirá Keycloak.
+      </p>
+      {error && (
+        <p className="aviso aviso-error" role="alert">
+          {error}
+        </p>
+      )}
       <div className="fila">
-        <button type="button" className="btn" onClick={onCancelar}>Cancelar</button>
-        <button type="submit" className="btn btn-cta" disabled={enviando}>{enviando ? "Creando…" : "Crear clínica"}</button>
+        <button type="button" className="btn" onClick={onCancelar}>
+          Cancelar
+        </button>
+        <button type="submit" className="btn btn-cta" disabled={enviando}>
+          {enviando ? "Creando…" : "Crear clínica"}
+        </button>
       </div>
     </form>
   );

@@ -20,11 +20,17 @@ document.addEventListener(
         const dx = e.clientX - (caja.left + caja.width / 2);
         const dy = e.clientY - (caja.top + caja.height / 2);
         // Distancia al borde del botón (0 si el cursor está encima), no a su centro.
-        const fuera = Math.hypot(Math.max(Math.abs(dx) - caja.width / 2, 0), Math.max(Math.abs(dy) - caja.height / 2, 0));
+        const fuera = Math.hypot(
+          Math.max(Math.abs(dx) - caja.width / 2, 0),
+          Math.max(Math.abs(dy) - caja.height / 2, 0),
+        );
         const cerca = Math.max(0, 1 - fuera / ALCANCE);
         if (cerca === 0 && boton.style.getPropertyValue("--brillo") === "0") return;
         // conic-gradient mide desde arriba en sentido horario; atan2 desde la derecha: se suman 90°.
-        boton.style.setProperty("--brillo-angulo", `${(Math.atan2(dy, dx) * 180) / Math.PI + 90}deg`);
+        boton.style.setProperty(
+          "--brillo-angulo",
+          `${(Math.atan2(dy, dx) * 180) / Math.PI + 90}deg`,
+        );
         boton.style.setProperty("--brillo", cerca.toFixed(3));
       });
     });

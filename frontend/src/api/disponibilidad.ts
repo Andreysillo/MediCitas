@@ -34,7 +34,11 @@ export function espaciosLibres(
   const libres: number[] = [];
   for (const h of horariosDelDia) {
     const finBloque = instanteEn(fecha, h.hora_fin);
-    for (let t = instanteEn(fecha, h.hora_inicio); t + duracion * MIN <= finBloque; t += PASO_MINUTOS * MIN) {
+    for (
+      let t = instanteEn(fecha, h.hora_inicio);
+      t + duracion * MIN <= finBloque;
+      t += PASO_MINUTOS * MIN
+    ) {
       const fin = t + duracion * MIN;
       if (t > ahora && !ocupados.some(([a, b]) => seSolapan(t, fin, a, b))) libres.push(t);
     }

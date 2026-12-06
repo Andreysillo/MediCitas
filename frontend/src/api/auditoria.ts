@@ -27,14 +27,22 @@ export type RegistroVista = {
   identificacion: string;
 };
 
-export async function listarAuditoria(f: FiltrosAuditoria = {}): Promise<{ total: number; registros: RegistroVista[] }> {
-  const { clinica } = sesionConRol(["ADM_CLINICA"], "Solo el administrador de clínica consulta la bitácora");
-  if (f.desde && f.hasta && f.desde > f.hasta) throw new ApiError(422, "La fecha inicial no puede ser posterior a la final");
+export async function listarAuditoria(
+  f: FiltrosAuditoria = {},
+): Promise<{ total: number; registros: RegistroVista[] }> {
+  const { clinica } = sesionConRol(
+    ["ADM_CLINICA"],
+    "Solo el administrador de clínica consulta la bitácora",
+  );
+  if (f.desde && f.hasta && f.desde > f.hasta)
+    throw new ApiError(422, "La fecha inicial no puede ser posterior a la final");
   const ini = f.desde ? inicioDelDia(f.desde).getTime() : -Infinity;
   const fin = f.hasta ? inicioDelDia(sumarDias(f.hasta, 1)).getTime() : Infinity;
   const q = sinTildes((f.paciente ?? "").trim());
 
-  const pacientes = new Map(db.pacientes.filter((p) => p.clinica_id === clinica.id).map((p) => [p.id, p]));
+  const pacientes = new Map(
+    db.pacientes.filter((p) => p.clinica_id === clinica.id).map((p) => [p.id, p]),
+  );
   const encontrados = db.auditoria
     .filter((r) => {
       if (r.clinica_id !== clinica.id) return false; // I5: la bitácora de otra clínica no existe para esta

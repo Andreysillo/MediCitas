@@ -1,6 +1,19 @@
 import { useEffect, useState, type CSSProperties } from "react";
-import { agendaDelDia, listarProfesionales, type AgendaDia, type CitaVista, type ProfesionalVista, type Sesion } from "../api";
-import { ESTADO_NOMBRE, ROLES_QUE_AGENDAN, esVigente, seSolapan, type EstadoCita } from "../api/dominio";
+import {
+  agendaDelDia,
+  listarProfesionales,
+  type AgendaDia,
+  type CitaVista,
+  type ProfesionalVista,
+  type Sesion,
+} from "../api";
+import {
+  ESTADO_NOMBRE,
+  ROLES_QUE_AGENDAN,
+  esVigente,
+  seSolapan,
+  type EstadoCita,
+} from "../api/dominio";
 import { fechaLarga, hoy, hora, inicioDelDia, minutosHora, sumarDias } from "../fechas";
 import DetalleCita from "./DetalleCita";
 import "./agenda.css";
@@ -53,20 +66,39 @@ export default function Agenda({ sesion }: Props) {
     <div className="agenda" aria-busy={cargando}>
       <div className="agenda-toolbar">
         <div className="day-nav" role="group" aria-label="Cambiar de día">
-          <button type="button" className="btn btn-icon" aria-label="Día anterior" onClick={() => setFecha(sumarDias(fecha, -1))}>
+          <button
+            type="button"
+            className="btn btn-icon"
+            aria-label="Día anterior"
+            onClick={() => setFecha(sumarDias(fecha, -1))}
+          >
             ‹
           </button>
-          <button type="button" className="btn" disabled={fecha === hoy()} onClick={() => setFecha(hoy())}>
+          <button
+            type="button"
+            className="btn"
+            disabled={fecha === hoy()}
+            onClick={() => setFecha(hoy())}
+          >
             Hoy
           </button>
-          <button type="button" className="btn btn-icon" aria-label="Día siguiente" onClick={() => setFecha(sumarDias(fecha, 1))}>
+          <button
+            type="button"
+            className="btn btn-icon"
+            aria-label="Día siguiente"
+            onClick={() => setFecha(sumarDias(fecha, 1))}
+          >
             ›
           </button>
         </div>
 
         <label className="field">
           <span>Fecha</span>
-          <input type="date" value={fecha} onChange={(e) => e.target.value && setFecha(e.target.value)} />
+          <input
+            type="date"
+            value={fecha}
+            onChange={(e) => e.target.value && setFecha(e.target.value)}
+          />
         </label>
 
         {!esProfesional && (
@@ -106,14 +138,22 @@ export default function Agenda({ sesion }: Props) {
         </p>
       )}
       {!agenda && !error && <p className="aviso">Cargando agenda…</p>}
-      {agenda && <Calendario agenda={agenda} esHoy={fecha === hoy()} onAbrir={(cita, conflicto) => setAbierta({ cita, conflicto })} />}
+      {agenda && (
+        <Calendario
+          agenda={agenda}
+          esHoy={fecha === hoy()}
+          onAbrir={(cita, conflicto) => setAbierta({ cita, conflicto })}
+        />
+      )}
 
       {abierta && (
         <DetalleCita
           key={abierta.cita.id}
           cita={abierta.cita}
           conflicto={abierta.conflicto}
-          profesional={agenda?.profesionales.find((p) => p.id === abierta.cita.profesional_id)?.nombre ?? "—"}
+          profesional={
+            agenda?.profesionales.find((p) => p.id === abierta.cita.profesional_id)?.nombre ?? "—"
+          }
           rol={sesion.usuario.rol}
           onCerrar={() => setAbierta(null)}
           onCambio={(mensaje) => {
@@ -141,11 +181,16 @@ function Resumen({ citas }: Readonly<{ citas: CitaVista[] }>) {
   );
 }
 
-type CalendarioProps = Readonly<{ agenda: AgendaDia; esHoy: boolean; onAbrir: (cita: CitaVista, conflicto: boolean) => void }>;
+type CalendarioProps = Readonly<{
+  agenda: AgendaDia;
+  esHoy: boolean;
+  onAbrir: (cita: CitaVista, conflicto: boolean) => void;
+}>;
 
 function Calendario({ agenda, esHoy, onAbrir }: CalendarioProps) {
   const { profesionales, horarios, bloqueos, citas, fecha } = agenda;
-  if (profesionales.length === 0) return <p className="aviso">No hay profesionales para mostrar.</p>;
+  if (profesionales.length === 0)
+    return <p className="aviso">No hay profesionales para mostrar.</p>;
   if (horarios.length === 0) return <p className="aviso">Ningún profesional atiende este día.</p>;
 
   // El eje va de la primera hora de apertura a la última de cierre, redondeado a horas completas.
@@ -164,7 +209,10 @@ function Calendario({ agenda, esHoy, onAbrir }: CalendarioProps) {
   const vigentes = citas.filter((c) => esVigente(c.estado));
 
   return (
-    <div className="calendario" style={{ "--cols": profesionales.length, "--min-total": hasta - desde } as CSSProperties}>
+    <div
+      className="calendario"
+      style={{ "--cols": profesionales.length, "--min-total": hasta - desde } as CSSProperties}
+    >
       <div className="cal-eje" aria-hidden="true">
         {horas.map((m) => (
           <span key={m} style={posicion(m - desde, 60)}>
@@ -192,12 +240,19 @@ function Calendario({ agenda, esHoy, onAbrir }: CalendarioProps) {
                   <div
                     key={h.id}
                     className="cal-abierto"
-                    style={posicion(minutosHora(h.hora_inicio) - desde, minutosHora(h.hora_fin) - minutosHora(h.hora_inicio))}
+                    style={posicion(
+                      minutosHora(h.hora_inicio) - desde,
+                      minutosHora(h.hora_fin) - minutosHora(h.hora_inicio),
+                    )}
                   />
                 ))}
 
               {susBloqueos.map((b) => (
-                <div key={b.id} className="cal-bloqueo" style={posicion(enEje(b.inicio), enEje(b.fin) - enEje(b.inicio))}>
+                <div
+                  key={b.id}
+                  className="cal-bloqueo"
+                  style={posicion(enEje(b.inicio), enEje(b.fin) - enEje(b.inicio))}
+                >
                   Bloqueo: {b.motivo}
                 </div>
               ))}
@@ -206,8 +261,24 @@ function Calendario({ agenda, esHoy, onAbrir }: CalendarioProps) {
                 // RF6: una cita reservada dentro de un bloqueo es un conflicto que recepción debe reprogramar.
                 const conflicto =
                   c.estado === "RESERVADA" &&
-                  susBloqueos.some((b) => seSolapan(Date.parse(c.inicio), Date.parse(c.fin), Date.parse(b.inicio), Date.parse(b.fin)));
-                return <BloqueCita key={c.id} cita={c} conflicto={conflicto} ini={enEje(c.inicio)} fin={enEje(c.fin)} onAbrir={onAbrir} />;
+                  susBloqueos.some((b) =>
+                    seSolapan(
+                      Date.parse(c.inicio),
+                      Date.parse(c.fin),
+                      Date.parse(b.inicio),
+                      Date.parse(b.fin),
+                    ),
+                  );
+                return (
+                  <BloqueCita
+                    key={c.id}
+                    cita={c}
+                    conflicto={conflicto}
+                    ini={enEje(c.inicio)}
+                    fin={enEje(c.fin)}
+                    onAbrir={onAbrir}
+                  />
+                );
               })}
 
               {esHoy && ahora > desde && ahora < hasta && (

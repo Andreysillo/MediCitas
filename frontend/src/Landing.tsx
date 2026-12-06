@@ -22,10 +22,34 @@ function Isotipo({ className }: Readonly<{ className?: string }>) {
 // ---------- Maquetas de cada función (datos ficticios, con los nombres de la demo) ----------
 
 const AGENDA = [
-  { hora: "08:00", paciente: "Ana Granados", servicio: "Consulta general", estado: "ATENDIDA", texto: "Atendida" },
-  { hora: "08:20", paciente: "Tomás Salazar", servicio: "Certificado médico", estado: "ATENDIDA", texto: "Atendida" },
-  { hora: "09:00", paciente: "María Calderón", servicio: "Control de niño sano", estado: "RESERVADA", texto: "Reservada" },
-  { hora: "09:30", paciente: "José Villalobos", servicio: "Limpieza dental", estado: "RESERVADA", texto: "Reservada" },
+  {
+    hora: "08:00",
+    paciente: "Ana Granados",
+    servicio: "Consulta general",
+    estado: "ATENDIDA",
+    texto: "Atendida",
+  },
+  {
+    hora: "08:20",
+    paciente: "Tomás Salazar",
+    servicio: "Certificado médico",
+    estado: "ATENDIDA",
+    texto: "Atendida",
+  },
+  {
+    hora: "09:00",
+    paciente: "María Calderón",
+    servicio: "Control de niño sano",
+    estado: "RESERVADA",
+    texto: "Reservada",
+  },
+  {
+    hora: "09:30",
+    paciente: "José Villalobos",
+    servicio: "Limpieza dental",
+    estado: "RESERVADA",
+    texto: "Reservada",
+  },
 ];
 
 function MockAgenda() {
@@ -80,7 +104,9 @@ function MockReserva() {
           </li>
         ))}
       </ul>
-      <p className="muestra-nota">Otra persona tomó las 08:40 hace un instante. Elige otro espacio.</p>
+      <p className="muestra-nota">
+        Otra persona tomó las 08:40 hace un instante. Elige otro espacio.
+      </p>
     </figure>
   );
 }
@@ -199,7 +225,8 @@ const FUNCIONES: { titulo: string; texto: string; Mock: ComponentType }[] = [
   },
   {
     titulo: "Reservas sin choques",
-    texto: "Solo se ofrecen horas libres. Si alguien toma el mismo espacio un segundo antes, la base de datos lo impide y se avisa.",
+    texto:
+      "Solo se ofrecen horas libres. Si alguien toma el mismo espacio un segundo antes, la base de datos lo impide y se avisa.",
     Mock: MockReserva,
   },
   {
@@ -209,25 +236,37 @@ const FUNCIONES: { titulo: string; texto: string; Mock: ComponentType }[] = [
   },
   {
     titulo: "Bitácora que no se borra",
-    texto: "Cada lectura y cada cambio de una ficha queda registrado: quién, qué y cuándo. Nada se edita ni se elimina.",
+    texto:
+      "Cada lectura y cada cambio de una ficha queda registrado: quién, qué y cuándo. Nada se edita ni se elimina.",
     Mock: MockBitacora,
   },
   {
     titulo: "Cada clínica en su casa",
-    texto: "Una sola plataforma, datos separados. Ninguna clínica ve pacientes, citas ni usuarios de otra.",
+    texto:
+      "Una sola plataforma, datos separados. Ninguna clínica ve pacientes, citas ni usuarios de otra.",
     Mock: MockClinicas,
   },
   {
     titulo: "Reportes al día",
-    texto: "Citas por estado en cualquier rango de fechas: cuántas se atendieron y cuántas se perdieron.",
+    texto:
+      "Citas por estado en cualquier rango de fechas: cuántas se atendieron y cuántas se perdieron.",
     Mock: MockReporte,
   },
 ];
 
 const ROLES = [
-  { nombre: "Recepción", texto: "Reserva en tres pasos, reprograma y cancela sin perder el historial." },
-  { nombre: "Profesional", texto: "Su agenda del día, el desenlace de cada cita y sus notas privadas." },
-  { nombre: "Administración", texto: "Horarios, bloqueos, catálogo, usuarios, reportes y bitácora." },
+  {
+    nombre: "Recepción",
+    texto: "Reserva en tres pasos, reprograma y cancela sin perder el historial.",
+  },
+  {
+    nombre: "Profesional",
+    texto: "Su agenda del día, el desenlace de cada cita y sus notas privadas.",
+  },
+  {
+    nombre: "Administración",
+    texto: "Horarios, bloqueos, catálogo, usuarios, reportes y bitácora.",
+  },
   { nombre: "Plataforma", texto: "Da de alta clínicas nuevas junto con su primer administrador." },
 ];
 
@@ -260,7 +299,8 @@ export default function Landing() {
   // (sin re-render de React) y una transición CSS le da el retraso suave.
   useEffect(() => {
     const el = aura.current;
-    if (!el || !matchMedia("(hover: hover) and (prefers-reduced-motion: no-preference)").matches) return;
+    if (!el || !matchMedia("(hover: hover) and (prefers-reduced-motion: no-preference)").matches)
+      return;
     let cuadro = 0;
     const mover = (e: PointerEvent) => {
       cancelAnimationFrame(cuadro);
@@ -317,7 +357,12 @@ export default function Landing() {
             />
           </h1>
           <p className="hero-eslogan">
-            <FoldText text="Tus servicios médicos, a tu alcance." hinge="bottom" stagger={0.025} {...HEREDA} />
+            <FoldText
+              text="Tus servicios médicos, a tu alcance."
+              hinge="bottom"
+              stagger={0.025}
+              {...HEREDA}
+            />
           </p>
           <div className="hero-acciones entra" style={orden(4)}>
             <a className="btn btn-blanco" href="#/entrar">
@@ -331,7 +376,8 @@ export default function Landing() {
         <div className="vitrina-cabeza">
           <p className="l-eyebrow">Funciones</p>
           <h2 id="l-func-t">
-            <Pliegue texto="Todo lo que pasa en tu clínica," /> <Pliegue texto="en un solo lugar." acento />
+            <Pliegue texto="Todo lo que pasa en tu clínica," />{" "}
+            <Pliegue texto="en un solo lugar." acento />
           </h2>
         </div>
         <ol className="escenas">
@@ -369,8 +415,8 @@ export default function Landing() {
             <Pliegue texto="Pruébala con" /> <Pliegue texto="datos ficticios." acento />
           </h2>
           <p className="revela">
-            Tres clínicas de ejemplo con sus profesionales y semanas de citas. Elige con qué rol entrar y cámbialo
-            cuando quieras.
+            Tres clínicas de ejemplo con sus profesionales y semanas de citas. Elige con qué rol
+            entrar y cámbialo cuando quieras.
           </p>
           <a className="btn btn-blanco revela" href="#/entrar">
             Entrar a la demo
@@ -379,7 +425,9 @@ export default function Landing() {
         <p className="cierre-marca" aria-hidden="true">
           MediCitas
         </p>
-        <p className="cierre-legal">MediCitas es un producto ficticio · Proyecto de Bases de Datos 3, TEC · 2026</p>
+        <p className="cierre-legal">
+          MediCitas es un producto ficticio · Proyecto de Bases de Datos 3, TEC · 2026
+        </p>
       </footer>
     </div>
   );

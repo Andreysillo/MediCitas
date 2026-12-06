@@ -36,7 +36,14 @@ type Props = Readonly<{
   style?: CSSProperties;
 }>;
 
-type Pieza = { element: HTMLElement; parts: HTMLElement[]; t: number; f: number; r: number; aim: number };
+type Pieza = {
+  element: HTMLElement;
+  parts: HTMLElement[];
+  t: number;
+  f: number;
+  r: number;
+  aim: number;
+};
 
 const HINGES: Record<Hinge, { origin: string; axis: Axis; sign: number }> = {
   top: { origin: "50% 0%", axis: "rotateX", sign: -1 },
@@ -137,7 +144,10 @@ export default function FoldText({
       if (/^\s+$/.test(part)) {
         return part
           .split("\n")
-          .flatMap((spaces, lineIndex) => [lineIndex > 0 ? <br key={`br-${partIndex}-${lineIndex}`} /> : null, spaces])
+          .flatMap((spaces, lineIndex) => [
+            lineIndex > 0 ? <br key={`br-${partIndex}-${lineIndex}`} /> : null,
+            spaces,
+          ])
           .filter(Boolean);
       }
 
@@ -145,7 +155,9 @@ export default function FoldText({
 
       return [
         <span className="fold-text-word" key={`word-${partIndex}`}>
-          {Array.from(part).map((char, charIndex) => renderPiece(char, `char-${partIndex}-${charIndex}`))}
+          {Array.from(part).map((char, charIndex) =>
+            renderPiece(char, `char-${partIndex}-${charIndex}`),
+          )}
         </span>,
       ];
     });
@@ -161,7 +173,8 @@ export default function FoldText({
     const reduceMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
     const { axis, sign, origin } = hingeConfig;
     const slats = SLATS[axis];
-    const unfoldEase = gsap.parseEase(reduceMotion ? "power1.out" : ease) || gsap.parseEase("power3.out");
+    const unfoldEase =
+      gsap.parseEase(reduceMotion ? "power1.out" : ease) || gsap.parseEase("power3.out");
     const foldEase = gsap.parseEase(reduceMotion ? "power1.in" : "power2.in");
     const flipAngle = safeStyle === "flip" ? 180 : safeAngle;
     const angle = reduceMotion ? 0 : flipAngle;
@@ -169,10 +182,14 @@ export default function FoldText({
     const refold = hoverRefold && !reduceMotion ? safeRefold : 0;
     const lift = safeStyle === "flip" && !reduceMotion ? 0.45 : 0;
     const unfoldDuration = reduceMotion ? Math.min(duration, 0.22) : duration;
-    const staggerVars = { each: reduceMotion ? Math.min(safeStagger, 0.02) : safeStagger, from: staggerFrom };
+    const staggerVars = {
+      each: reduceMotion ? Math.min(safeStagger, 0.02) : safeStagger,
+      from: staggerFrom,
+    };
 
     const pieces: Pieza[] = elements.map((element) => {
-      const parts = safeStyle === "blinds" ? (Array.from(element.children) as HTMLElement[]) : [element];
+      const parts =
+        safeStyle === "blinds" ? (Array.from(element.children) as HTMLElement[]) : [element];
       if (safeStyle === "blinds") {
         element.style.opacity = "1";
         parts.forEach((part, index) => {
@@ -186,7 +203,8 @@ export default function FoldText({
       return { element, parts, t: startsFolded ? 0 : 1, f: 0, r: 0, aim: 0 };
     });
 
-    const shade = (progress: number, tilt: number) => String(crease * clamp(1 - progress + tilt / 90, 0, 1));
+    const shade = (progress: number, tilt: number) =>
+      String(crease * clamp(1 - progress + tilt / 90, 0, 1));
 
     const render = () => {
       pieces.forEach((piece) => {
@@ -223,10 +241,21 @@ export default function FoldText({
 
     const play = (loop: boolean) => {
       timeline?.kill();
-      timeline = gsap.timeline({ onUpdate: render, ...(loop ? { repeat: -1, repeatDelay: 0.35 } : {}) });
-      timeline.fromTo(pieces, { t: 0, f: 0 }, { t: 1, duration: unfoldDuration, ease: "none", stagger: staggerVars });
+      timeline = gsap.timeline({
+        onUpdate: render,
+        ...(loop ? { repeat: -1, repeatDelay: 0.35 } : {}),
+      });
+      timeline.fromTo(
+        pieces,
+        { t: 0, f: 0 },
+        { t: 1, duration: unfoldDuration, ease: "none", stagger: staggerVars },
+      );
       if (loop) {
-        timeline.to(pieces, { f: 1, duration: unfoldDuration * 0.75, ease: "none", stagger: staggerVars }, `+=${safeDelay}`);
+        timeline.to(
+          pieces,
+          { f: 1, duration: unfoldDuration * 0.75, ease: "none", stagger: staggerVars },
+          `+=${safeDelay}`,
+        );
       }
       render();
     };
@@ -238,7 +267,12 @@ export default function FoldText({
       root.addEventListener("mouseenter", handleEnter);
     } else if (trigger === "scroll") {
       render();
-      scrollTrigger = ScrollTrigger.create({ trigger: root, start: "top 82%", once: true, onEnter: handleEnter });
+      scrollTrigger = ScrollTrigger.create({
+        trigger: root,
+        start: "top 82%",
+        once: true,
+        onEnter: handleEnter,
+      });
     } else {
       play(trigger === "loop");
     }
@@ -251,7 +285,10 @@ export default function FoldText({
     const measure = (box: DOMRect) => {
       centers = pieces.map((piece) => {
         const rect = piece.element.parentElement!.getBoundingClientRect();
-        return { x: rect.left - box.left + rect.width / 2, y: rect.top - box.top + rect.height / 2 };
+        return {
+          x: rect.left - box.left + rect.width / 2,
+          y: rect.top - box.top + rect.height / 2,
+        };
       });
       measured = { width: box.width, height: box.height };
     };
@@ -280,7 +317,12 @@ export default function FoldText({
         pointer.x < box.right + safeRadius &&
         pointer.y > box.top - safeRadius &&
         pointer.y < box.bottom + safeRadius;
-      if (near && (!centers || !measured || Math.abs(box.width - measured.width) + Math.abs(box.height - measured.height) > 1)) {
+      if (
+        near &&
+        (!centers ||
+          !measured ||
+          Math.abs(box.width - measured.width) + Math.abs(box.height - measured.height) > 1)
+      ) {
         measure(box);
       }
       let changed = false;
@@ -288,7 +330,9 @@ export default function FoldText({
         let value = 0;
         if (near && centers && pointer) {
           const center = centers[index];
-          const distance = Math.hypot(box.left + center.x - pointer.x, box.top + center.y - pointer.y) / safeRadius;
+          const distance =
+            Math.hypot(box.left + center.x - pointer.x, box.top + center.y - pointer.y) /
+            safeRadius;
           if (distance < 1) value = 1 - distance * distance * (3 - 2 * distance);
         }
         if (value !== piece.aim) changed = true;

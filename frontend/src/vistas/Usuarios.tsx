@@ -23,37 +23,53 @@ export default function Usuarios() {
     }
   }
 
-  const cambiarElRol = (id: string, rol: Rol) => accion(async () => {
-    await cambiarRol(id, rol);
-    return "Rol actualizado.";
-  });
+  const cambiarElRol = (id: string, rol: Rol) =>
+    accion(async () => {
+      await cambiarRol(id, rol);
+      return "Rol actualizado.";
+    });
 
-  const darDeBaja = (id: string) => accion(async () => {
-    const { citas_pendientes } = await cambiarActivo(id, false);
-    return citas_pendientes > 0
-      ? `Usuario dado de baja. Tiene ${citas_pendientes} cita(s) reservada(s) pendiente(s): recepción debe reprogramarlas.`
-      : "Usuario dado de baja. Su acceso se corta en la próxima solicitud.";
-  });
+  const darDeBaja = (id: string) =>
+    accion(async () => {
+      const { citas_pendientes } = await cambiarActivo(id, false);
+      return citas_pendientes > 0
+        ? `Usuario dado de baja. Tiene ${citas_pendientes} cita(s) reservada(s) pendiente(s): recepción debe reprogramarlas.`
+        : "Usuario dado de baja. Su acceso se corta en la próxima solicitud.";
+    });
 
-  const reactivar = (id: string) => accion(async () => {
-    await cambiarActivo(id, true);
-    return "Usuario reactivado.";
-  });
+  const reactivar = (id: string) =>
+    accion(async () => {
+      await cambiarActivo(id, true);
+      return "Usuario reactivado.";
+    });
 
   return (
     <div className="vista">
       <div className="barra">
         <p className="panel-nota">
-          Las credenciales las administra Keycloak: aquí solo se decide quién pertenece a la clínica y con qué rol. Nada se borra; la baja es lógica.
+          Las credenciales las administra Keycloak: aquí solo se decide quién pertenece a la clínica
+          y con qué rol. Nada se borra; la baja es lógica.
         </p>
         <button type="button" className="btn btn-cta" onClick={() => setNuevo(true)}>
           Nuevo usuario
         </button>
       </div>
 
-      {aviso && <p className="aviso aviso-ok" role="status">{aviso}</p>}
-      {error && <p className="aviso aviso-error" role="alert">{error}</p>}
-      {usuarios.error && <p className="aviso aviso-error" role="alert">{usuarios.error}</p>}
+      {aviso && (
+        <p className="aviso aviso-ok" role="status">
+          {aviso}
+        </p>
+      )}
+      {error && (
+        <p className="aviso aviso-error" role="alert">
+          {error}
+        </p>
+      )}
+      {usuarios.error && (
+        <p className="aviso aviso-error" role="alert">
+          {usuarios.error}
+        </p>
+      )}
 
       <section className="panel" aria-label="Usuarios de la clínica">
         <div className="tabla-scroll">
@@ -96,7 +112,12 @@ export default function Usuarios() {
                   <td>
                     <div className="acciones-fila">
                       {u.activo ? (
-                        <button type="button" className="btn btn-peligro" disabled={u.yo} onClick={() => darDeBaja(u.id)}>
+                        <button
+                          type="button"
+                          className="btn btn-peligro"
+                          disabled={u.yo}
+                          onClick={() => darDeBaja(u.id)}
+                        >
                           Dar de baja
                         </button>
                       ) : (
@@ -156,7 +177,12 @@ function FormularioUsuario({ onCreado, onCancelar }: FormProps) {
     <form className="acciones" onSubmit={guardar}>
       <label className="field">
         <span>Nombre completo</span>
-        <input required autoComplete="off" value={nombre} onChange={(e) => setNombre(e.target.value)} />
+        <input
+          required
+          autoComplete="off"
+          value={nombre}
+          onChange={(e) => setNombre(e.target.value)}
+        />
       </label>
       <label className="field">
         <span>Rol</span>
@@ -168,8 +194,16 @@ function FormularioUsuario({ onCreado, onCancelar }: FormProps) {
           ))}
         </select>
       </label>
-      {rol === "PROFESIONAL" && <p className="ayuda">Después, regístralo como profesional en Catálogo para asignarle especialidad y servicios.</p>}
-      {error && <p className="aviso aviso-error" role="alert">{error}</p>}
+      {rol === "PROFESIONAL" && (
+        <p className="ayuda">
+          Después, regístralo como profesional en Catálogo para asignarle especialidad y servicios.
+        </p>
+      )}
+      {error && (
+        <p className="aviso aviso-error" role="alert">
+          {error}
+        </p>
+      )}
       <div className="fila">
         <button type="button" className="btn" onClick={onCancelar}>
           Cancelar

@@ -12,8 +12,14 @@ import "./entrar.css";
 
 const ROLES: readonly { rol: Rol; texto: string }[] = [
   { rol: "RECEPCION", texto: "Reserva, reprograma y cancela citas, y registra pacientes." },
-  { rol: "PROFESIONAL", texto: "Su agenda, el desenlace de sus citas y sus notas clínicas privadas." },
-  { rol: "ADM_CLINICA", texto: "Horarios, catálogo, usuarios, reportes y la bitácora de su clínica." },
+  {
+    rol: "PROFESIONAL",
+    texto: "Su agenda, el desenlace de sus citas y sus notas clínicas privadas.",
+  },
+  {
+    rol: "ADM_CLINICA",
+    texto: "Horarios, catálogo, usuarios, reportes y la bitácora de su clínica.",
+  },
   { rol: "ADM_PLATAFORMA", texto: "Da de alta clínicas nuevas. No ve datos clínicos de ninguna." },
 ];
 
@@ -91,7 +97,9 @@ export default function Entrar() {
             <h1 ref={titulo} tabIndex={-1}>
               ¿Cómo quieres <em>entrar?</em>
             </h1>
-            <p className="e-ayuda">Elige un rol de prueba. Dentro verás solo lo que ese rol tiene permitido.</p>
+            <p className="e-ayuda">
+              Elige un rol de prueba. Dentro verás solo lo que ese rol tiene permitido.
+            </p>
             <ul className="e-opciones">
               {ROLES.map((r, i) => (
                 <li key={r.rol}>
@@ -99,7 +107,11 @@ export default function Entrar() {
                     <span className="e-n">/ 0{i + 1}</span>
                     <strong>{ROL_NOMBRE[r.rol]}</strong>
                     <span className="e-texto">{r.texto}</span>
-                    <span className="e-puede">{rutasDe(r.rol).map((ruta) => ruta.titulo).join(" · ")}</span>
+                    <span className="e-puede">
+                      {rutasDe(r.rol)
+                        .map((ruta) => ruta.titulo)
+                        .join(" · ")}
+                    </span>
                   </button>
                 </li>
               ))}
@@ -112,7 +124,9 @@ export default function Entrar() {
             <h1 ref={titulo} tabIndex={-1}>
               ¿En qué <em>clínica?</em>
             </h1>
-            <p className="e-ayuda">{ROL_NOMBRE[rol]}: solo verás los datos de la clínica que elijas.</p>
+            <p className="e-ayuda">
+              {ROL_NOMBRE[rol]}: solo verás los datos de la clínica que elijas.
+            </p>
             <ul className="e-opciones">
               {grupos
                 .filter((g) => g.clinicaId)
@@ -120,7 +134,12 @@ export default function Entrar() {
                   const n = deEseRol(g).length;
                   return (
                     <li key={g.clinicaId}>
-                      <button type="button" className="e-opcion" disabled={n === 0} onClick={() => setClinicaId(g.clinicaId)}>
+                      <button
+                        type="button"
+                        className="e-opcion"
+                        disabled={n === 0}
+                        onClick={() => setClinicaId(g.clinicaId)}
+                      >
                         <strong>{g.etiqueta}</strong>
                         <span className="e-texto">{cuantos(n)}</span>
                       </button>

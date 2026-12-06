@@ -82,20 +82,33 @@ export default function Reservar() {
   const grupos = new Map<string, ServicioVista[]>();
   for (const s of servicios) grupos.set(s.especialidad, [...(grupos.get(s.especialidad) ?? []), s]);
 
-  const faltan = [!servicio && "servicio", !espacio && "horario", !paciente && "paciente"].filter(Boolean).join(", ");
+  const faltan = [!servicio && "servicio", !espacio && "horario", !paciente && "paciente"]
+    .filter(Boolean)
+    .join(", ");
 
   return (
     <div className="reservar">
       <div className="reservar-pasos">
         <section className="paso" aria-labelledby="paso-1">
-          <EncabezadoPaso numero="01" id="paso-1" titulo="¿Qué servicio?" ayuda="Su duración define cuánto espacio ocupa la cita." />
+          <EncabezadoPaso
+            numero="01"
+            id="paso-1"
+            titulo="¿Qué servicio?"
+            ayuda="Su duración define cuánto espacio ocupa la cita."
+          />
           <div className="servicios">
             {[...grupos].map(([especialidad, lista]) => (
               <fieldset key={especialidad} className="servicio-grupo">
                 <legend>{especialidad}</legend>
                 {lista.map((s) => (
                   <label key={s.id} className="opcion">
-                    <input type="radio" name="servicio" className="sr-only" checked={servicioId === s.id} onChange={() => elegirServicio(s.id)} />
+                    <input
+                      type="radio"
+                      name="servicio"
+                      className="sr-only"
+                      checked={servicioId === s.id}
+                      onChange={() => elegirServicio(s.id)}
+                    />
                     <span className="opcion-nombre">{s.nombre}</span>
                     <span className="opcion-meta">{s.duracion_minutos} min</span>
                   </label>
@@ -106,9 +119,19 @@ export default function Reservar() {
         </section>
 
         <section className="paso" aria-labelledby="paso-2">
-          <EncabezadoPaso numero="02" id="paso-2" titulo="¿Cuándo y con quién?" ayuda="Espacios libres de la semana, por profesional." />
+          <EncabezadoPaso
+            numero="02"
+            id="paso-2"
+            titulo="¿Cuándo y con quién?"
+            ayuda="Espacios libres de la semana, por profesional."
+          />
           {servicio ? (
-            <Espacios servicioId={servicio.id} elegido={espacio} onElegir={elegirEspacio} version={version} />
+            <Espacios
+              servicioId={servicio.id}
+              elegido={espacio}
+              onElegir={elegirEspacio}
+              version={version}
+            />
           ) : (
             <p className="aviso">Elige un servicio para ver los espacios disponibles.</p>
           )}
@@ -116,7 +139,12 @@ export default function Reservar() {
       </div>
 
       <aside className="paso reservar-resumen" aria-labelledby="paso-3">
-        <EncabezadoPaso numero="03" id="paso-3" titulo="¿Para qué paciente?" ayuda="Busca por nombre o identificación." />
+        <EncabezadoPaso
+          numero="03"
+          id="paso-3"
+          titulo="¿Para qué paciente?"
+          ayuda="Busca por nombre o identificación."
+        />
         <BuscadorPaciente paciente={paciente} onElegir={setPaciente} inputRef={buscadorRef} />
 
         {servicio && espacio && (
@@ -136,21 +164,34 @@ export default function Reservar() {
               <dt>Cuándo</dt>
               <dd>
                 {fechaCorta(fechaLocal(new Date(espacio.inicio)))}, {hora(espacio.inicio)} a{" "}
-                {hora(new Date(Date.parse(espacio.inicio) + servicio.duracion_minutos * 60_000).toISOString())}
+                {hora(
+                  new Date(
+                    Date.parse(espacio.inicio) + servicio.duracion_minutos * 60_000,
+                  ).toISOString(),
+                )}
               </dd>
             </div>
           </dl>
         )}
 
         <label className="demo">
-          <input type="checkbox" checked={competencia} onChange={(e) => setCompetencia(e.target.checked)} />
+          <input
+            type="checkbox"
+            checked={competencia}
+            onChange={(e) => setCompetencia(e.target.checked)}
+          />
           <span>
             <strong>Simular otra recepcionista</strong>
             Demostración: alguien toma el mismo espacio justo antes de que confirmes.
           </span>
         </label>
 
-        <button type="button" className="btn btn-cta btn-bloque" disabled={!servicio || !espacio || !paciente || enviando} onClick={reservar}>
+        <button
+          type="button"
+          className="btn btn-cta btn-bloque"
+          disabled={!servicio || !espacio || !paciente || enviando}
+          onClick={reservar}
+        >
           {enviando ? "Reservando…" : "Reservar cita"}
         </button>
         {faltan && !resultado && <p className="falta">Falta elegir: {faltan}.</p>}
@@ -251,7 +292,8 @@ function Desenlace({ resultado, onOtra }: Readonly<{ resultado: Resultado; onOtr
       <div className="desenlace desenlace-ok" role="status">
         <strong>Cita reservada</strong>
         <p>
-          {cita.paciente} con {profesional}, {fechaCorta(fechaLocal(new Date(cita.inicio)))} de {hora(cita.inicio)} a {hora(cita.fin)}.
+          {cita.paciente} con {profesional}, {fechaCorta(fechaLocal(new Date(cita.inicio)))} de{" "}
+          {hora(cita.inicio)} a {hora(cita.fin)}.
         </p>
         <div className="desenlace-acciones">
           <a className="btn" href="#/agenda">

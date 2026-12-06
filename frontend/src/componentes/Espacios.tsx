@@ -40,25 +40,45 @@ export default function Espacios({ servicioId, ignorarCitaId, elegido, onElegir,
   return (
     <div className="espacios" aria-busy={cargando}>
       <div className="semana-nav">
-        <button type="button" className="btn btn-icon" aria-label="Semana anterior" disabled={desde <= hoy()} onClick={() => setDesde(sumarDias(desde, -DIAS))}>
+        <button
+          type="button"
+          className="btn btn-icon"
+          aria-label="Semana anterior"
+          disabled={desde <= hoy()}
+          onClick={() => setDesde(sumarDias(desde, -DIAS))}
+        >
           ‹
         </button>
         <span>
           {fechaCorta(desde)} — {fechaCorta(sumarDias(desde, DIAS - 1))}
         </span>
-        <button type="button" className="btn btn-icon" aria-label="Semana siguiente" onClick={() => setDesde(sumarDias(desde, DIAS))}>
+        <button
+          type="button"
+          className="btn btn-icon"
+          aria-label="Semana siguiente"
+          onClick={() => setDesde(sumarDias(desde, DIAS))}
+        >
           ›
         </button>
       </div>
       {dispo?.map((d) => (
-        <TarjetaProfesional key={d.profesional.id} dispo={d} elegido={elegido} onElegir={onElegir} />
+        <TarjetaProfesional
+          key={d.profesional.id}
+          dispo={d}
+          elegido={elegido}
+          onElegir={onElegir}
+        />
       ))}
       {dispo?.length === 0 && <p className="aviso">Ningún profesional atiende este servicio.</p>}
     </div>
   );
 }
 
-type TarjetaProps = Readonly<{ dispo: DisponibilidadProfesional; elegido: Espacio | null; onElegir: (e: Espacio) => void }>;
+type TarjetaProps = Readonly<{
+  dispo: DisponibilidadProfesional;
+  elegido: Espacio | null;
+  onElegir: (e: Espacio) => void;
+}>;
 
 function TarjetaProfesional({ dispo, elegido, onElegir }: TarjetaProps) {
   const [abiertos, setAbiertos] = useState<string[]>([]);
@@ -70,7 +90,8 @@ function TarjetaProfesional({ dispo, elegido, onElegir }: TarjetaProps) {
       <header>
         <strong>{profesional.nombre}</strong>
         <span>
-          {profesional.especialidad} · {total === 0 ? "sin espacios esta semana" : `${total} espacios esta semana`}
+          {profesional.especialidad} ·{" "}
+          {total === 0 ? "sin espacios esta semana" : `${total} espacios esta semana`}
         </span>
       </header>
       <div className="semana">
@@ -87,7 +108,9 @@ function TarjetaProfesional({ dispo, elegido, onElegir }: TarjetaProps) {
                   key={inicio}
                   type="button"
                   className="slot"
-                  aria-pressed={elegido?.inicio === inicio && elegido.profesional.id === profesional.id}
+                  aria-pressed={
+                    elegido?.inicio === inicio && elegido.profesional.id === profesional.id
+                  }
                   aria-label={`${fechaCorta(d.fecha)}, ${hora(inicio)}, con ${profesional.nombre}`}
                   onClick={() => onElegir({ profesional, inicio })}
                 >
@@ -95,7 +118,11 @@ function TarjetaProfesional({ dispo, elegido, onElegir }: TarjetaProps) {
                 </button>
               ))}
               {ocultos > 0 && (
-                <button type="button" className="slot slot-mas" onClick={() => setAbiertos([...abiertos, d.fecha])}>
+                <button
+                  type="button"
+                  className="slot slot-mas"
+                  onClick={() => setAbiertos([...abiertos, d.fecha])}
+                >
                   +{ocultos}
                 </button>
               )}

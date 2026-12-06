@@ -49,10 +49,18 @@ export * from "./usuarios";
 export function usuariosDePrueba() {
   const activos = db.usuarios.filter((u) => u.activo);
   const grupos: { clinicaId: string | null; etiqueta: string; usuarios: Usuario[] }[] = [
-    { clinicaId: null, etiqueta: "Plataforma MediCitas", usuarios: activos.filter((u) => u.clinica_id === null) },
+    {
+      clinicaId: null,
+      etiqueta: "Plataforma MediCitas",
+      usuarios: activos.filter((u) => u.clinica_id === null),
+    },
   ];
   for (const c of db.clinicas) {
-    grupos.push({ clinicaId: c.id, etiqueta: c.nombre, usuarios: activos.filter((u) => u.clinica_id === c.id) });
+    grupos.push({
+      clinicaId: c.id,
+      etiqueta: c.nombre,
+      usuarios: activos.filter((u) => u.clinica_id === c.id),
+    });
   }
   return grupos;
 }
@@ -118,7 +126,8 @@ export async function agendaDelDia(fecha: string, profesionalId?: string): Promi
   const ids = new Set(profesionales.map((p) => p.id));
   const ini = inicioDelDia(fecha).getTime();
   const fin = inicioDelDia(sumarDias(fecha, 1)).getTime();
-  const delDia = (x: { inicio: string; fin: string }) => seSolapan(ini, fin, Date.parse(x.inicio), Date.parse(x.fin));
+  const delDia = (x: { inicio: string; fin: string }) =>
+    seSolapan(ini, fin, Date.parse(x.inicio), Date.parse(x.fin));
   const dia = diaSemanaIso(fecha);
 
   return red({
@@ -132,7 +141,12 @@ export async function agendaDelDia(fecha: string, profesionalId?: string): Promi
 
 // ---------- Servicios ----------
 
-export type ServicioVista = { id: string; nombre: string; duracion_minutos: number; especialidad: string };
+export type ServicioVista = {
+  id: string;
+  nombre: string;
+  duracion_minutos: number;
+  especialidad: string;
+};
 
 export async function listarServicios(): Promise<ServicioVista[]> {
   const { clinica } = sesionDeClinica();
@@ -172,7 +186,9 @@ const ocupadosDe = (profesionalId: string, ignorar?: string) => [
 ];
 
 const horariosDe = (profesionalId: string, fecha: string) =>
-  db.horarios.filter((h) => h.profesional_id === profesionalId && h.dia_semana === diaSemanaIso(fecha));
+  db.horarios.filter(
+    (h) => h.profesional_id === profesionalId && h.dia_semana === diaSemanaIso(fecha),
+  );
 
 /** Disponibilidad de un servicio en un rango de días: qué profesionales tienen espacio y cuáles son. */
 export async function disponibilidad(
@@ -187,7 +203,11 @@ export async function disponibilidad(
   if (dias < 1 || dias > 31) throw new ApiError(422, "El rango debe ser de 1 a 31 días");
 
   // Solo los profesionales habilitados para ese servicio (profesional_servicio).
-  const habilitados = new Set(db.profesionalServicio.filter((ps) => ps.activo && ps.servicio_id === servicio.id).map((ps) => ps.profesional_id));
+  const habilitados = new Set(
+    db.profesionalServicio
+      .filter((ps) => ps.activo && ps.servicio_id === servicio.id)
+      .map((ps) => ps.profesional_id),
+  );
   const fechas = Array.from({ length: dias }, (_, i) => sumarDias(desde, i));
   const ahora = Date.now();
 
@@ -200,9 +220,13 @@ export async function disponibilidad(
           profesional,
           dias: fechas.map((fecha) => ({
             fecha,
-            espacios: espaciosLibres(fecha, servicio.duracion_minutos, horariosDe(profesional.id, fecha), ocupados, ahora).map(
-              (ms) => new Date(ms).toISOString(),
-            ),
+            espacios: espaciosLibres(
+              fecha,
+              servicio.duracion_minutos,
+              horariosDe(profesional.id, fecha),
+              ocupados,
+              ahora,
+            ).map((ms) => new Date(ms).toISOString()),
           })),
         };
       }),
@@ -213,7 +237,8 @@ export async function disponibilidad(
 
 export type PacienteResumen = Pick<Paciente, "id" | "nombre" | "identificacion">;
 
-const coincide = (p: Paciente, q: string) => sinTildes(p.nombre).includes(q) || p.identificacion.includes(q);
+const coincide = (p: Paciente, q: string) =>
+  sinTildes(p.nombre).includes(q) || p.identificacion.includes(q);
 
 /**
  * Busca por nombre o identificación. No devuelve teléfono ni correo a propósito:
@@ -234,9 +259,20 @@ export async function buscarPacientes(texto: string): Promise<PacienteResumen[]>
 // ---------- Reserva (RF9) ----------
 
 /** Lo que envía el cliente. No lleva `fin` ni `clinica_id`: el fin lo fija el servicio (I4) y la clínica la sesión (I5). */
-export type SolicitudReserva = { paciente_id: string; profesional_id: string; servicio_id: string; inicio: Instante };
+export type SolicitudReserva = {
+  paciente_id: string;
+  profesional_id: string;
+  servicio_id: string;
+  inicio: Instante;
+};
 
-function insertarCita(sol: SolicitudReserva, fin: number, creada_por: string, clinica_id: string, origen: string | null = null): Cita {
+function insertarCita(
+  sol: SolicitudReserva,
+  fin: number,
+  creada_por: string,
+  clinica_id: string,
+  origen: string | null = null,
+): Cita {
   const cita: Cita = {
     id: nuevoId(),
     clinica_id,
@@ -264,14 +300,20 @@ function insertarCita(sol: SolicitudReserva, fin: number, creada_por: string, cl
 function validarEspacio(clinicaId: string, sol: SolicitudReserva, ignorar?: string) {
   // Un id de otra clínica se trata igual que uno inexistente: no se revela que existe (I5).
   const paciente = db.pacientes.find((p) => p.id === sol.paciente_id && p.clinica_id === clinicaId);
-  const profesional = db.profesionales.find((p) => p.id === sol.profesional_id && p.clinica_id === clinicaId);
+  const profesional = db.profesionales.find(
+    (p) => p.id === sol.profesional_id && p.clinica_id === clinicaId,
+  );
   const servicio = db.servicios.find((s) => s.id === sol.servicio_id && s.clinica_id === clinicaId);
   if (!paciente || !profesional || !servicio) {
     throw new ApiError(422, "El paciente, el profesional o el servicio no existen en esta clínica");
   }
   if (!servicio.activo) throw new ApiError(422, "El servicio está desactivado");
   if (!profesional.activo) throw new ApiError(422, "El profesional no está activo");
-  if (!db.profesionalServicio.some((ps) => ps.activo && ps.profesional_id === profesional.id && ps.servicio_id === servicio.id)) {
+  if (
+    !db.profesionalServicio.some(
+      (ps) => ps.activo && ps.profesional_id === profesional.id && ps.servicio_id === servicio.id,
+    )
+  ) {
     throw new ApiError(422, "El profesional no atiende ese servicio");
   }
 
@@ -287,16 +329,24 @@ function validarEspacio(clinicaId: string, sol: SolicitudReserva, ignorar?: stri
   );
   if (!enHorario) throw new ApiError(422, "Ese horario está fuera de la atención del profesional");
   const bloqueado = db.bloqueos.some(
-    (b) => b.profesional_id === profesional.id && seSolapan(ini, fin, Date.parse(b.inicio), Date.parse(b.fin)),
+    (b) =>
+      b.profesional_id === profesional.id &&
+      seSolapan(ini, fin, Date.parse(b.inicio), Date.parse(b.fin)),
   );
-  if (bloqueado) throw new ApiError(422, "El profesional tiene un bloqueo de agenda en ese horario");
+  if (bloqueado)
+    throw new ApiError(422, "El profesional tiene un bloqueo de agenda en ese horario");
 
   // I1 e I2: ningún solape con citas vigentes del profesional ni del paciente.
   const choques = db.citas.filter(
-    (c) => c.id !== ignorar && esVigente(c.estado) && seSolapan(ini, fin, Date.parse(c.inicio), Date.parse(c.fin)),
+    (c) =>
+      c.id !== ignorar &&
+      esVigente(c.estado) &&
+      seSolapan(ini, fin, Date.parse(c.inicio), Date.parse(c.fin)),
   );
-  if (choques.some((c) => c.profesional_id === profesional.id)) throw new ApiError(409, "Ese espacio ya fue tomado");
-  if (choques.some((c) => c.paciente_id === paciente.id)) throw new ApiError(409, "El paciente ya tiene otra cita a esa hora");
+  if (choques.some((c) => c.profesional_id === profesional.id))
+    throw new ApiError(409, "Ese espacio ya fue tomado");
+  if (choques.some((c) => c.paciente_id === paciente.id))
+    throw new ApiError(409, "El paciente ya tiene otra cita a esa hora");
 
   return fin;
 }
@@ -310,7 +360,8 @@ function validarEspacio(clinicaId: string, sol: SolicitudReserva, ignorar?: stri
  */
 export async function reservarCita(sol: SolicitudReserva): Promise<CitaVista> {
   const { usuario, clinica } = sesionDeClinica();
-  if (!ROLES_QUE_AGENDAN.includes(usuario.rol)) throw new ApiError(403, "Tu rol no puede reservar citas");
+  if (!ROLES_QUE_AGENDAN.includes(usuario.rol))
+    throw new ApiError(403, "Tu rol no puede reservar citas");
   const fin = validarEspacio(clinica.id, sol);
   return red(citaVista(insertarCita(sol, fin, usuario.id, clinica.id)));
 }
@@ -321,14 +372,23 @@ export async function reservarCita(sol: SolicitudReserva): Promise<CitaVista> {
  */
 export function simularReservaAjena(sol: SolicitudReserva) {
   const { clinica } = sesionDeClinica();
-  const servicio = db.servicios.find((s) => s.id === sol.servicio_id && s.clinica_id === clinica.id);
+  const servicio = db.servicios.find(
+    (s) => s.id === sol.servicio_id && s.clinica_id === clinica.id,
+  );
   const recepcion = db.usuarios.find((u) => u.clinica_id === clinica.id && u.rol === "RECEPCION");
   if (!servicio || !recepcion) return;
   const ini = Date.parse(sol.inicio);
   const fin = ini + servicio.duracion_minutos * MIN;
   const libre = (p: Paciente) =>
-    !db.citas.some((c) => c.paciente_id === p.id && esVigente(c.estado) && seSolapan(ini, fin, Date.parse(c.inicio), Date.parse(c.fin)));
-  const otro = db.pacientes.find((p) => p.clinica_id === clinica.id && p.id !== sol.paciente_id && libre(p));
+    !db.citas.some(
+      (c) =>
+        c.paciente_id === p.id &&
+        esVigente(c.estado) &&
+        seSolapan(ini, fin, Date.parse(c.inicio), Date.parse(c.fin)),
+    );
+  const otro = db.pacientes.find(
+    (p) => p.clinica_id === clinica.id && p.id !== sol.paciente_id && libre(p),
+  );
   if (otro) insertarCita({ ...sol, paciente_id: otro.id }, fin, recepcion.id, clinica.id);
 }
 
@@ -352,7 +412,10 @@ function buscarCita(citaId: string) {
  */
 function exigirTransicion(cita: Cita, a: EstadoCita) {
   if (!puedeTransicionar(cita.estado, a)) {
-    throw new ApiError(409, `Una cita ${ESTADO_NOMBRE[cita.estado].toLowerCase()} no puede pasar a ${ESTADO_NOMBRE[a].toLowerCase()}`);
+    throw new ApiError(
+      409,
+      `Una cita ${ESTADO_NOMBRE[cita.estado].toLowerCase()} no puede pasar a ${ESTADO_NOMBRE[a].toLowerCase()}`,
+    );
   }
 }
 
@@ -362,10 +425,15 @@ function transicionar(cita: Cita, a: EstadoCita) {
 }
 
 /** RF12: registra si el paciente fue atendido o no se presentó. Solo después de la hora de inicio. */
-export async function registrarDesenlace(citaId: string, desenlace: "ATENDIDA" | "AUSENTE"): Promise<CitaVista> {
+export async function registrarDesenlace(
+  citaId: string,
+  desenlace: "ATENDIDA" | "AUSENTE",
+): Promise<CitaVista> {
   const { cita, usuario } = buscarCita(citaId);
-  if (!ROLES_QUE_REGISTRAN_DESENLACE.includes(usuario.rol)) throw new ApiError(403, "Tu rol no puede registrar el desenlace");
-  if (desenlace !== "ATENDIDA" && desenlace !== "AUSENTE") throw new ApiError(422, "El desenlace debe ser atendida o ausente");
+  if (!ROLES_QUE_REGISTRAN_DESENLACE.includes(usuario.rol))
+    throw new ApiError(403, "Tu rol no puede registrar el desenlace");
+  if (desenlace !== "ATENDIDA" && desenlace !== "AUSENTE")
+    throw new ApiError(422, "El desenlace debe ser atendida o ausente");
   exigirTransicion(cita, desenlace);
   if (Date.parse(cita.inicio) > Date.now()) {
     throw new ApiError(422, "El desenlace solo se registra una vez pasada la hora de inicio");
@@ -377,7 +445,8 @@ export async function registrarDesenlace(citaId: string, desenlace: "ATENDIDA" |
 /** RF11: cancela dejando el motivo y quién lo hizo. Libera el espacio de inmediato (I7). */
 export async function cancelarCita(citaId: string, motivo: string): Promise<CitaVista> {
   const { cita, usuario } = buscarCita(citaId);
-  if (!ROLES_QUE_AGENDAN.includes(usuario.rol)) throw new ApiError(403, "Tu rol no puede cancelar citas");
+  if (!ROLES_QUE_AGENDAN.includes(usuario.rol))
+    throw new ApiError(403, "Tu rol no puede cancelar citas");
   if (motivo.trim().length < 3) throw new ApiError(422, "Indica el motivo de la cancelación");
   transicionar(cita, "CANCELADA");
   cita.cancelada_por = usuario.id;
@@ -395,13 +464,24 @@ export async function cancelarCita(citaId: string, motivo: string): Promise<Cita
  * nuevo espacio está tomado, la cita original sigue reservada. En la base esto es una sola
  * transacción: UPDATE de la antigua e INSERT de la nueva se confirman juntos.
  */
-export async function reprogramarCita(citaId: string, destino: { profesional_id: string; inicio: Instante }): Promise<CitaVista> {
+export async function reprogramarCita(
+  citaId: string,
+  destino: { profesional_id: string; inicio: Instante },
+): Promise<CitaVista> {
   const { cita, usuario, clinica } = buscarCita(citaId);
-  if (!ROLES_QUE_AGENDAN.includes(usuario.rol)) throw new ApiError(403, "Tu rol no puede reprogramar citas");
+  if (!ROLES_QUE_AGENDAN.includes(usuario.rol))
+    throw new ApiError(403, "Tu rol no puede reprogramar citas");
   exigirTransicion(cita, "REPROGRAMADA");
 
-  const sol: SolicitudReserva = { paciente_id: cita.paciente_id, servicio_id: cita.servicio_id, ...destino };
-  if (destino.profesional_id === cita.profesional_id && Date.parse(destino.inicio) === Date.parse(cita.inicio)) {
+  const sol: SolicitudReserva = {
+    paciente_id: cita.paciente_id,
+    servicio_id: cita.servicio_id,
+    ...destino,
+  };
+  if (
+    destino.profesional_id === cita.profesional_id &&
+    Date.parse(destino.inicio) === Date.parse(cita.inicio)
+  ) {
     throw new ApiError(422, "Elige un espacio distinto al actual");
   }
   const fin = validarEspacio(clinica.id, sol, cita.id);
@@ -420,7 +500,9 @@ export type PacienteLista = Pick<Paciente, "id" | "nombre" | "identificacion" | 
  * Listado para elegir un paciente. No incluye teléfono ni correo: esos datos solo salen
  * al abrir la ficha, que es lo que se audita. Devuelve el total para avisar si hay más.
  */
-export async function listarPacientes(texto = ""): Promise<{ total: number; pacientes: PacienteLista[] }> {
+export async function listarPacientes(
+  texto = "",
+): Promise<{ total: number; pacientes: PacienteLista[] }> {
   const { clinica } = sesionDeClinica();
   const q = sinTildes(texto.trim());
   const todos = db.pacientes
@@ -428,7 +510,14 @@ export async function listarPacientes(texto = ""): Promise<{ total: number; paci
     .sort((a, b) => a.nombre.localeCompare(b.nombre, "es"));
   return red({
     total: todos.length,
-    pacientes: todos.slice(0, LIMITE_LISTA).map(({ id, nombre, identificacion, fecha_nacimiento }) => ({ id, nombre, identificacion, fecha_nacimiento })),
+    pacientes: todos
+      .slice(0, LIMITE_LISTA)
+      .map(({ id, nombre, identificacion, fecha_nacimiento }) => ({
+        id,
+        nombre,
+        identificacion,
+        fecha_nacimiento,
+      })),
   });
 }
 
@@ -462,23 +551,32 @@ function validarDatosPaciente(d: DatosPaciente): DatosPaciente {
   if (limpio.nombre.length < 3) throw new ApiError(422, "Escribe el nombre completo");
   // El viaje de ida y vuelta detecta fechas imposibles como 2026-02-31, que Date acomodaría al mes siguiente.
   const f = limpio.fecha_nacimiento;
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(f) || fechaLocal(inicioDelDia(f)) !== f) throw new ApiError(422, "La fecha de nacimiento no es válida");
-  if (f > hoy() || f < "1900-01-01") throw new ApiError(422, "La fecha de nacimiento está fuera de rango");
-  if (limpio.telefono && !/^[+\d][\d\s-]{6,}$/.test(limpio.telefono)) throw new ApiError(422, "El teléfono no es válido");
-  if (limpio.correo && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(limpio.correo)) throw new ApiError(422, "El correo no es válido");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(f) || fechaLocal(inicioDelDia(f)) !== f)
+    throw new ApiError(422, "La fecha de nacimiento no es válida");
+  if (f > hoy() || f < "1900-01-01")
+    throw new ApiError(422, "La fecha de nacimiento está fuera de rango");
+  if (limpio.telefono && !/^[+\d][\d\s-]{6,}$/.test(limpio.telefono))
+    throw new ApiError(422, "El teléfono no es válido");
+  if (limpio.correo && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(limpio.correo))
+    throw new ApiError(422, "El correo no es válido");
   return limpio;
 }
 
 /** (clinica_id, identificacion) es única: en la base lo garantiza una restricción UNIQUE. */
 function exigirIdentificacionLibre(clinicaId: string, identificacion: string, propio?: string) {
-  if (db.pacientes.some((p) => p.clinica_id === clinicaId && p.identificacion === identificacion && p.id !== propio)) {
+  if (
+    db.pacientes.some(
+      (p) => p.clinica_id === clinicaId && p.identificacion === identificacion && p.id !== propio,
+    )
+  ) {
     throw new ApiError(409, "Ya existe un paciente con esa identificación en la clínica");
   }
 }
 
 export async function crearPaciente(datos: DatosPaciente): Promise<Paciente> {
   const { usuario, clinica } = sesionDeClinica();
-  if (!ROLES_QUE_EDITAN_PACIENTES.includes(usuario.rol)) throw new ApiError(403, "Tu rol no puede registrar pacientes");
+  if (!ROLES_QUE_EDITAN_PACIENTES.includes(usuario.rol))
+    throw new ApiError(403, "Tu rol no puede registrar pacientes");
   const limpio = validarDatosPaciente(datos);
   exigirIdentificacionLibre(clinica.id, limpio.identificacion);
   const paciente: Paciente = { id: nuevoId(), clinica_id: clinica.id, ...limpio };
@@ -489,7 +587,8 @@ export async function crearPaciente(datos: DatosPaciente): Promise<Paciente> {
 
 export async function actualizarPaciente(id: string, datos: DatosPaciente): Promise<Paciente> {
   const { paciente, usuario, clinica } = buscarPaciente(id);
-  if (!ROLES_QUE_EDITAN_PACIENTES.includes(usuario.rol)) throw new ApiError(403, "Tu rol no puede modificar pacientes");
+  if (!ROLES_QUE_EDITAN_PACIENTES.includes(usuario.rol))
+    throw new ApiError(403, "Tu rol no puede modificar pacientes");
   const limpio = validarDatosPaciente(datos);
   exigirIdentificacionLibre(clinica.id, limpio.identificacion, paciente.id);
   Object.assign(paciente, limpio);
@@ -525,7 +624,8 @@ const MAX_NOTA = 5000;
  */
 function citaConNota(citaId: string) {
   const { cita, usuario, clinica } = buscarCita(citaId);
-  if (usuario.rol !== "PROFESIONAL") throw new ApiError(403, "Solo el profesional que atendió la cita accede a su nota clínica");
+  if (usuario.rol !== "PROFESIONAL")
+    throw new ApiError(403, "Solo el profesional que atendió la cita accede a su nota clínica");
   return { cita, usuario, clinica };
 }
 
@@ -544,10 +644,12 @@ export async function obtenerNota(citaId: string): Promise<NotaClinica> {
  */
 export async function guardarNota(citaId: string, contenido: string): Promise<NotaClinica> {
   const { cita, usuario, clinica } = citaConNota(citaId);
-  if (cita.estado !== "ATENDIDA") throw new ApiError(409, "Solo se escribe una nota sobre una cita atendida");
+  if (cita.estado !== "ATENDIDA")
+    throw new ApiError(409, "Solo se escribe una nota sobre una cita atendida");
   const texto = contenido.trim();
   if (!texto) throw new ApiError(422, "La nota no puede estar vacía");
-  if (texto.length > MAX_NOTA) throw new ApiError(422, `La nota no puede pasar de ${MAX_NOTA} caracteres`);
+  if (texto.length > MAX_NOTA)
+    throw new ApiError(422, `La nota no puede pasar de ${MAX_NOTA} caracteres`);
 
   const ahora = new Date().toISOString();
   let nota = db.notas.find((n) => n.cita_id === cita.id);
@@ -555,7 +657,14 @@ export async function guardarNota(citaId: string, contenido: string): Promise<No
     nota.contenido = texto;
     nota.actualizada_en = ahora;
   } else {
-    nota = { id: nuevoId(), clinica_id: clinica.id, cita_id: cita.id, contenido: texto, creada_en: ahora, actualizada_en: ahora };
+    nota = {
+      id: nuevoId(),
+      clinica_id: clinica.id,
+      cita_id: cita.id,
+      contenido: texto,
+      creada_en: ahora,
+      actualizada_en: ahora,
+    };
     db.notas.push(nota);
   }
   auditar(usuario.id, clinica.id, cita.paciente_id, "ESCRITURA", "NOTA_CLINICA");

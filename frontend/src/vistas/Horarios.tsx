@@ -31,8 +31,14 @@ export default function Horarios() {
     if (!profesionalId && profesionales.datos?.length) setProfesionalId(profesionales.datos[0].id);
   }, [profesionales.datos, profesionalId]);
 
-  const horarios = useDatos(() => (profesionalId ? listarHorarios(profesionalId) : Promise.resolve([])), [profesionalId]);
-  const bloqueos = useDatos(() => (profesionalId ? listarBloqueos(profesionalId) : Promise.resolve([])), [profesionalId]);
+  const horarios = useDatos(
+    () => (profesionalId ? listarHorarios(profesionalId) : Promise.resolve([])),
+    [profesionalId],
+  );
+  const bloqueos = useDatos(
+    () => (profesionalId ? listarBloqueos(profesionalId) : Promise.resolve([])),
+    [profesionalId],
+  );
 
   // Formularios
   const [dia, setDia] = useState(1);
@@ -66,7 +72,11 @@ export default function Horarios() {
       horarios.recargar();
       setAviso(
         conflictos.length
-          ? { tipo: "alerta", texto: `${conflictos.length} cita(s) reservada(s) quedaron fuera del horario. Recepción debe reprogramarlas (I3).`, citas: conflictos }
+          ? {
+              tipo: "alerta",
+              texto: `${conflictos.length} cita(s) reservada(s) quedaron fuera del horario. Recepción debe reprogramarlas (I3).`,
+              citas: conflictos,
+            }
           : { tipo: "ok", texto: "Bloque quitado. El cambio rige hacia adelante." },
       );
     });
@@ -75,13 +85,24 @@ export default function Horarios() {
     e.preventDefault();
     return accion(async () => {
       // El campo datetime-local entrega hora local sin zona; Date la interpreta como local y la pasa a instante.
-      const b = await crearBloqueo(profesionalId, { inicio: new Date(inicio).toISOString(), fin: new Date(fin).toISOString(), motivo });
+      const b = await crearBloqueo(profesionalId, {
+        inicio: new Date(inicio).toISOString(),
+        fin: new Date(fin).toISOString(),
+        motivo,
+      });
       bloqueos.recargar();
       setMotivo("");
       setAviso(
         b.conflictos.length
-          ? { tipo: "alerta", texto: `Bloqueo registrado. ${b.conflictos.length} cita(s) reservada(s) caen dentro y no se cancelaron: recepción debe reprogramarlas (RF6).`, citas: b.conflictos }
-          : { tipo: "ok", texto: "Bloqueo registrado. No hay citas reservadas dentro de ese rango." },
+          ? {
+              tipo: "alerta",
+              texto: `Bloqueo registrado. ${b.conflictos.length} cita(s) reservada(s) caen dentro y no se cancelaron: recepción debe reprogramarlas (RF6).`,
+              citas: b.conflictos,
+            }
+          : {
+              tipo: "ok",
+              texto: "Bloqueo registrado. No hay citas reservadas dentro de ese rango.",
+            },
       );
     });
   };
@@ -93,9 +114,15 @@ export default function Horarios() {
       setAviso({ tipo: "ok", texto: "Bloqueo eliminado: la disponibilidad vuelve a abrirse." });
     });
 
-  if (profesionales.error) return <p className="aviso aviso-error" role="alert">{profesionales.error}</p>;
+  if (profesionales.error)
+    return (
+      <p className="aviso aviso-error" role="alert">
+        {profesionales.error}
+      </p>
+    );
   if (!profesionales.datos) return <p className="aviso">Cargando…</p>;
-  if (profesionales.datos.length === 0) return <p className="aviso">No hay profesionales registrados en la clínica.</p>;
+  if (profesionales.datos.length === 0)
+    return <p className="aviso">No hay profesionales registrados en la clínica.</p>;
 
   const solo = profesionales.datos.length === 1;
 
@@ -109,7 +136,14 @@ export default function Horarios() {
         ) : (
           <label className="field">
             <span>Profesional</span>
-            <select value={profesionalId} onChange={(e) => { setProfesionalId(e.target.value); setAviso(null); setError(""); }}>
+            <select
+              value={profesionalId}
+              onChange={(e) => {
+                setProfesionalId(e.target.value);
+                setAviso(null);
+                setError("");
+              }}
+            >
               {profesionales.datos.map((p) => (
                 <option key={p.id} value={p.id}>
                   {p.nombre} · {p.especialidad}
@@ -121,7 +155,10 @@ export default function Horarios() {
       </div>
 
       {aviso && (
-        <div className={`aviso ${aviso.tipo === "ok" ? "aviso-ok" : "aviso-conflicto"}`} role="status">
+        <div
+          className={`aviso ${aviso.tipo === "ok" ? "aviso-ok" : "aviso-conflicto"}`}
+          role="status"
+        >
           <p>{aviso.texto}</p>
           {aviso.citas && (
             <ul className="conflictos">
@@ -134,12 +171,17 @@ export default function Horarios() {
           )}
         </div>
       )}
-      {error && <p className="aviso aviso-error" role="alert">{error}</p>}
+      {error && (
+        <p className="aviso aviso-error" role="alert">
+          {error}
+        </p>
+      )}
 
       <section className="panel" aria-labelledby="h-semanal">
         <h2 id="h-semanal">Horario semanal</h2>
         <p className="panel-nota">
-          Las horas son locales de la clínica. Un día puede tener varios bloques (jornada partida). Un cambio rige hacia adelante y no cancela citas.
+          Las horas son locales de la clínica. Un día puede tener varios bloques (jornada partida).
+          Un cambio rige hacia adelante y no cancela citas.
         </p>
         <ul className="semana-horario">
           {DIAS.map((nombre, i) => {
@@ -154,7 +196,12 @@ export default function Horarios() {
                     {bloques.map((h) => (
                       <li key={h.id} className="bloque">
                         {h.hora_inicio} – {h.hora_fin}
-                        <button type="button" className="btn btn-peligro" aria-label={`Quitar bloque ${h.hora_inicio} a ${h.hora_fin} del ${nombre}`} onClick={() => quitarHorario(h.id)}>
+                        <button
+                          type="button"
+                          className="btn btn-peligro"
+                          aria-label={`Quitar bloque ${h.hora_inicio} a ${h.hora_fin} del ${nombre}`}
+                          onClick={() => quitarHorario(h.id)}
+                        >
                           Quitar
                         </button>
                       </li>
@@ -193,9 +240,14 @@ export default function Horarios() {
 
       <section className="panel" aria-labelledby="h-bloqueos">
         <h2 id="h-bloqueos">Bloqueos de agenda</h2>
-        <p className="panel-nota">Vacaciones o permisos. Retiran la disponibilidad hacia adelante; las citas ya reservadas dentro del rango se listan como conflicto.</p>
+        <p className="panel-nota">
+          Vacaciones o permisos. Retiran la disponibilidad hacia adelante; las citas ya reservadas
+          dentro del rango se listan como conflicto.
+        </p>
 
-        {bloqueos.datos?.length === 0 && <p className="panel-nota">No hay bloqueos vigentes ni futuros.</p>}
+        {bloqueos.datos?.length === 0 && (
+          <p className="panel-nota">No hay bloqueos vigentes ni futuros.</p>
+        )}
         {bloqueos.datos && bloqueos.datos.length > 0 && (
           <ul className="lista-bloqueos">
             {bloqueos.datos.map((b) => (
@@ -206,8 +258,17 @@ export default function Horarios() {
                     {cuando(b.inicio)} → {cuando(b.fin)}
                   </span>
                 </div>
-                {b.conflictos.length > 0 && <span className="etiqueta" data-tono="escritura">{b.conflictos.length} en conflicto</span>}
-                <button type="button" className="btn btn-peligro" aria-label={`Eliminar bloqueo ${b.motivo}`} onClick={() => quitarBloqueo(b.id)}>
+                {b.conflictos.length > 0 && (
+                  <span className="etiqueta" data-tono="escritura">
+                    {b.conflictos.length} en conflicto
+                  </span>
+                )}
+                <button
+                  type="button"
+                  className="btn btn-peligro"
+                  aria-label={`Eliminar bloqueo ${b.motivo}`}
+                  onClick={() => quitarBloqueo(b.id)}
+                >
                   Eliminar
                 </button>
               </li>
@@ -218,15 +279,31 @@ export default function Horarios() {
         <form className="campos-2" onSubmit={agregarBloqueo}>
           <label className="field" style={{ gridColumn: "1 / -1" }}>
             <span>Motivo</span>
-            <input required value={motivo} maxLength={200} placeholder="Vacaciones, permiso, congreso…" onChange={(e) => setMotivo(e.target.value)} />
+            <input
+              required
+              value={motivo}
+              maxLength={200}
+              placeholder="Vacaciones, permiso, congreso…"
+              onChange={(e) => setMotivo(e.target.value)}
+            />
           </label>
           <label className="field">
             <span>Inicio</span>
-            <input type="datetime-local" required value={inicio} onChange={(e) => setInicio(e.target.value)} />
+            <input
+              type="datetime-local"
+              required
+              value={inicio}
+              onChange={(e) => setInicio(e.target.value)}
+            />
           </label>
           <label className="field">
             <span>Fin</span>
-            <input type="datetime-local" required value={fin} onChange={(e) => setFin(e.target.value)} />
+            <input
+              type="datetime-local"
+              required
+              value={fin}
+              onChange={(e) => setFin(e.target.value)}
+            />
           </label>
           <div>
             <button type="submit" className="btn">

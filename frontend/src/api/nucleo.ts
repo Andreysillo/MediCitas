@@ -41,7 +41,7 @@ export const suscribirSesion = (oyente: () => void) => {
 
 // Simula la latencia de red y devuelve una copia, para que las vistas manejen la carga
 // y no puedan modificar la "base" por accidente.
-export const red = <T,>(valor: T) =>
+export const red = <T>(valor: T) =>
   new Promise<T>((ok) => setTimeout(() => ok(structuredClone(valor)), 150 + Math.random() * 150));
 
 /**
@@ -89,7 +89,8 @@ export const sinTildes = (s: string) => s.toLowerCase().normalize("NFD").replace
 export const nombreUsuario = (id: string) => db.usuarios.find((u) => u.id === id)?.nombre ?? "—";
 
 // randomUUID solo existe en contextos seguros (https o localhost); si se abre por IP, se usa el respaldo.
-export const nuevoId = () => crypto.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+export const nuevoId = () =>
+  crypto.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(16).slice(2)}`;
 
 /** Bitácora append-only (RF18). La API no ofrece ninguna función para modificarla ni borrarla (I6). */
 export function auditar(

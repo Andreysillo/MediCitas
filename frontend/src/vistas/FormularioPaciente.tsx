@@ -11,7 +11,13 @@ type Props = Readonly<{
   onGuardado: (p: Paciente) => void;
 }>;
 
-const VACIO: DatosPaciente = { identificacion: "", nombre: "", fecha_nacimiento: "", telefono: "", correo: "" };
+const VACIO: DatosPaciente = {
+  identificacion: "",
+  nombre: "",
+  fecha_nacimiento: "",
+  telefono: "",
+  correo: "",
+};
 
 export default function FormularioPaciente({ paciente, onCerrar, onGuardado }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -34,7 +40,9 @@ export default function FormularioPaciente({ paciente, onCerrar, onGuardado }: P
     setEnviando(true);
     setError("");
     try {
-      const guardado = paciente ? await actualizarPaciente(paciente.id, datos) : await crearPaciente(datos);
+      const guardado = paciente
+        ? await actualizarPaciente(paciente.id, datos)
+        : await crearPaciente(datos);
       onGuardado(guardado);
       ref.current?.close();
     } catch (err) {
@@ -45,11 +53,21 @@ export default function FormularioPaciente({ paciente, onCerrar, onGuardado }: P
   }
 
   return (
-    <dialog ref={ref} className="detalle formulario" aria-labelledby="form-titulo" onClose={onCerrar}>
+    <dialog
+      ref={ref}
+      className="detalle formulario"
+      aria-labelledby="form-titulo"
+      onClose={onCerrar}
+    >
       <form className="detalle-cuerpo" onSubmit={guardar}>
         <header className="detalle-head">
           <h2 id="form-titulo">{paciente ? "Editar paciente" : "Nuevo paciente"}</h2>
-          <button type="button" className="btn btn-icon" aria-label="Cerrar" onClick={() => ref.current?.close()}>
+          <button
+            type="button"
+            className="btn btn-icon"
+            aria-label="Cerrar"
+            onClick={() => ref.current?.close()}
+          >
             ×
           </button>
         </header>
@@ -61,11 +79,22 @@ export default function FormularioPaciente({ paciente, onCerrar, onGuardado }: P
           </label>
           <label className="field">
             <span>Identificación</span>
-            <input required autoComplete="off" placeholder="1-0234-0567" {...campo("identificacion")} />
+            <input
+              required
+              autoComplete="off"
+              placeholder="1-0234-0567"
+              {...campo("identificacion")}
+            />
           </label>
           <label className="field">
             <span>Fecha de nacimiento</span>
-            <input required type="date" min="1900-01-01" max={hoy()} {...campo("fecha_nacimiento")} />
+            <input
+              required
+              type="date"
+              min="1900-01-01"
+              max={hoy()}
+              {...campo("fecha_nacimiento")}
+            />
           </label>
           <label className="field">
             <span>Teléfono</span>
@@ -73,11 +102,18 @@ export default function FormularioPaciente({ paciente, onCerrar, onGuardado }: P
           </label>
           <label className="field">
             <span>Correo</span>
-            <input type="email" autoComplete="off" placeholder="nombre@correo.cr" {...campo("correo")} />
+            <input
+              type="email"
+              autoComplete="off"
+              placeholder="nombre@correo.cr"
+              {...campo("correo")}
+            />
           </label>
         </div>
 
-        <p className="ayuda">Guardar los datos de contacto queda registrado en la bitácora de auditoría (RF18).</p>
+        <p className="ayuda">
+          Guardar los datos de contacto queda registrado en la bitácora de auditoría (RF18).
+        </p>
 
         {error && (
           <p className="aviso aviso-error" role="alert">

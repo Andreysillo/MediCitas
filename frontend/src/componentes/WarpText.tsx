@@ -274,7 +274,8 @@ const buildTextCanvas = ({
   const ink = computed.color || props.color;
   const fontFamily = computed.fontFamily || "sans-serif";
   const fontWeight = computed.fontWeight || String(props.fontWeight);
-  let letterSpacing = computed.letterSpacing === "normal" ? 0 : parseFloat(computed.letterSpacing) || 0;
+  let letterSpacing =
+    computed.letterSpacing === "normal" ? 0 : parseFloat(computed.letterSpacing) || 0;
   let lineHeight = parseFloat(computed.lineHeight);
   if (!Number.isFinite(lineHeight)) {
     lineHeight = fontSizePx * (typeof props.lineHeight === "number" ? props.lineHeight : 0.92);
@@ -310,7 +311,9 @@ const buildTextCanvas = ({
   const { acento } = props;
   const colorDe = (index: number) => (acento && index >= acento.desde ? acento.color : ink);
   const startY = height / 2 - (lineHeight * (lines.length - 1)) / 2;
-  lines.forEach((line, index) => drawLine(ctx, line, width / 2, startY + index * lineHeight, letterSpacing, colorDe));
+  lines.forEach((line, index) =>
+    drawLine(ctx, line, width / 2, startY + index * lineHeight, letterSpacing, colorDe),
+  );
 
   return { canvas, ink };
 };
@@ -387,7 +390,17 @@ export default function WarpText({
 
   useEffect(() => {
     contextRef.current?.rasterize();
-  }, [text, color, acento?.color, acento?.desde, fontSize, fontWeight, fontFamily, letterSpacing, lineHeight]);
+  }, [
+    text,
+    color,
+    acento?.color,
+    acento?.desde,
+    fontSize,
+    fontWeight,
+    fontFamily,
+    letterSpacing,
+    lineHeight,
+  ]);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -497,7 +510,13 @@ export default function WarpText({
 
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       lastInk = window.getComputedStyle(container).color;
-      const raster = buildTextCanvas({ container, width: rect.width, height: rect.height, dpr, props: propsRef.current });
+      const raster = buildTextCanvas({
+        container,
+        width: rect.width,
+        height: rect.height,
+        dpr,
+        props: propsRef.current,
+      });
       texture.image = raster.canvas;
       texture.needsUpdate = true;
       program.uniforms.uBackdrop.value = getLuminance(raster.ink) < 0.5 ? 1 : 0;
@@ -575,10 +594,12 @@ export default function WarpText({
       lastFrame = now;
       frame += 1;
 
-      if (textReady && introProgress < 1) introProgress = Math.min(1, introProgress + delta / INTRO_MS);
+      if (textReady && introProgress < 1)
+        introProgress = Math.min(1, introProgress + delta / INTRO_MS);
       const settle = 1 - introProgress;
 
-      if (textReady && frame % 15 === 0 && window.getComputedStyle(container).color !== lastInk) rasterize();
+      if (textReady && frame % 15 === 0 && window.getComputedStyle(container).color !== lastInk)
+        rasterize();
 
       const drift = Math.min(Math.max(propsRef.current.idleDrift, 0), 1);
       const engaged = pointer.activeTarget > 0;
@@ -665,7 +686,13 @@ export default function WarpText({
   }, []);
 
   return (
-    <div ref={containerRef} className={`warp-text ${className}`.trim()} style={style} role="img" aria-label={text}>
+    <div
+      ref={containerRef}
+      className={`warp-text ${className}`.trim()}
+      style={style}
+      role="img"
+      aria-label={text}
+    >
       {failed && (
         <span
           className="warp-text__fallback"

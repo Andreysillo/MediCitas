@@ -39,13 +39,18 @@ export default function Reportes() {
         </button>
       </div>
 
-      {reporte.error && <p className="aviso aviso-error" role="alert">{reporte.error}</p>}
+      {reporte.error && (
+        <p className="aviso aviso-error" role="alert">
+          {reporte.error}
+        </p>
+      )}
 
       {datos && (
         <section className="panel" aria-labelledby="h-rep">
           <h2 id="h-rep">Citas por estado</h2>
           <p className="total">
-            <strong>{datos.total}</strong> {datos.total === 1 ? "cita" : "citas"} entre el {datos.desde} y el {datos.hasta}
+            <strong>{datos.total}</strong> {datos.total === 1 ? "cita" : "citas"} entre el{" "}
+            {datos.desde} y el {datos.hasta}
           </p>
           <div className="tabla-scroll">
             <table className="tabla">
@@ -64,7 +69,9 @@ export default function Reportes() {
                   return (
                     <tr key={e} data-estado={e}>
                       <td>
-                        <span className="estado-pill" data-estado={e}>{ESTADO_NOMBRE[e]}</span>
+                        <span className="estado-pill" data-estado={e}>
+                          {ESTADO_NOMBRE[e]}
+                        </span>
                       </td>
                       <td className="celda-barra">
                         <div className="pista" aria-hidden="true">
@@ -80,7 +87,8 @@ export default function Reportes() {
             </table>
           </div>
           <p className="panel-nota">
-            Se cuentan todas las citas cuyo inicio cae en el rango, incluidas las canceladas y reprogramadas. En PostgreSQL es una sola consulta con <code>GROUP BY estado</code>.
+            Se cuentan todas las citas cuyo inicio cae en el rango, incluidas las canceladas y
+            reprogramadas. En PostgreSQL es una sola consulta con <code>GROUP BY estado</code>.
           </p>
         </section>
       )}

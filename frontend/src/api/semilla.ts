@@ -51,9 +51,27 @@ const CLINICAS: DefClinica[] = [
     nombre: "Clínica San Rafael",
     identificador: "san-rafael",
     especialidades: [
-      { nombre: "Medicina general", servicios: [["Consulta general", 20], ["Certificado médico", 15]] },
-      { nombre: "Pediatría", servicios: [["Control de niño sano", 30], ["Consulta pediátrica", 20]] },
-      { nombre: "Odontología", servicios: [["Limpieza dental", 45], ["Valoración odontológica", 30]] },
+      {
+        nombre: "Medicina general",
+        servicios: [
+          ["Consulta general", 20],
+          ["Certificado médico", 15],
+        ],
+      },
+      {
+        nombre: "Pediatría",
+        servicios: [
+          ["Control de niño sano", 30],
+          ["Consulta pediátrica", 20],
+        ],
+      },
+      {
+        nombre: "Odontología",
+        servicios: [
+          ["Limpieza dental", 45],
+          ["Valoración odontológica", 30],
+        ],
+      },
     ],
     profesionales: [
       { nombre: "Dra. Laura Méndez", especialidad: "Medicina general", jornada: "completa" },
@@ -69,8 +87,20 @@ const CLINICAS: DefClinica[] = [
     identificador: "del-valle",
     especialidades: [
       { nombre: "Medicina general", servicios: [["Consulta general", 30]] },
-      { nombre: "Dermatología", servicios: [["Consulta dermatológica", 30], ["Crioterapia", 15]] },
-      { nombre: "Ginecología", servicios: [["Control ginecológico", 30], ["Ultrasonido", 45]] },
+      {
+        nombre: "Dermatología",
+        servicios: [
+          ["Consulta dermatológica", 30],
+          ["Crioterapia", 15],
+        ],
+      },
+      {
+        nombre: "Ginecología",
+        servicios: [
+          ["Control ginecológico", 30],
+          ["Ultrasonido", 45],
+        ],
+      },
     ],
     profesionales: [
       { nombre: "Dr. Esteban Quesada", especialidad: "Medicina general", jornada: "completa" },
@@ -84,8 +114,20 @@ const CLINICAS: DefClinica[] = [
     nombre: "Clínica Los Robles",
     identificador: "los-robles",
     especialidades: [
-      { nombre: "Fisioterapia", servicios: [["Sesión de fisioterapia", 60], ["Evaluación inicial", 45]] },
-      { nombre: "Nutrición", servicios: [["Consulta nutricional", 45], ["Control nutricional", 30]] },
+      {
+        nombre: "Fisioterapia",
+        servicios: [
+          ["Sesión de fisioterapia", 60],
+          ["Evaluación inicial", 45],
+        ],
+      },
+      {
+        nombre: "Nutrición",
+        servicios: [
+          ["Consulta nutricional", 45],
+          ["Control nutricional", 30],
+        ],
+      },
       { nombre: "Psicología", servicios: [["Sesión de psicoterapia", 60]] },
     ],
     profesionales: [
@@ -101,14 +143,65 @@ const CLINICAS: DefClinica[] = [
 
 // Bloques semanales por jornada. La "completa" es una jornada partida (ejemplo de RF5).
 const JORNADAS: Record<Jornada, { dias: number[]; bloques: [string, string][] }> = {
-  completa: { dias: [1, 2, 3, 4, 5], bloques: [["08:00", "12:00"], ["13:00", "17:00"]] },
+  completa: {
+    dias: [1, 2, 3, 4, 5],
+    bloques: [
+      ["08:00", "12:00"],
+      ["13:00", "17:00"],
+    ],
+  },
   manana: { dias: [1, 2, 3, 4, 5, 6], bloques: [["07:00", "12:00"]] },
   tarde: { dias: [1, 2, 3, 4, 5], bloques: [["13:00", "19:00"]] },
 };
 
-const NOMBRES = ["Ana", "Luis", "María", "José", "Lucía", "Javier", "Camila", "Mateo", "Isabel", "Pablo", "Elena", "Tomás", "Rebeca", "Adrián", "Valentina", "Hugo", "Mariana", "Felipe", "Carolina", "Sebastián"];
-const APELLIDOS = ["Alvarado", "Brenes", "Calderón", "Esquivel", "Fallas", "Granados", "Hidalgo", "Leiva", "Madrigal", "Mora", "Murillo", "Obando", "Picado", "Ramírez", "Salazar", "Ugalde", "Villalobos", "Zúñiga"];
-const MOTIVOS_CANCELACION = ["El paciente avisó que no puede asistir", "Cambio de planes del paciente", "Enfermedad del paciente", "Solicitud por teléfono"];
+const NOMBRES = [
+  "Ana",
+  "Luis",
+  "María",
+  "José",
+  "Lucía",
+  "Javier",
+  "Camila",
+  "Mateo",
+  "Isabel",
+  "Pablo",
+  "Elena",
+  "Tomás",
+  "Rebeca",
+  "Adrián",
+  "Valentina",
+  "Hugo",
+  "Mariana",
+  "Felipe",
+  "Carolina",
+  "Sebastián",
+];
+const APELLIDOS = [
+  "Alvarado",
+  "Brenes",
+  "Calderón",
+  "Esquivel",
+  "Fallas",
+  "Granados",
+  "Hidalgo",
+  "Leiva",
+  "Madrigal",
+  "Mora",
+  "Murillo",
+  "Obando",
+  "Picado",
+  "Ramírez",
+  "Salazar",
+  "Ugalde",
+  "Villalobos",
+  "Zúñiga",
+];
+const MOTIVOS_CANCELACION = [
+  "El paciente avisó que no puede asistir",
+  "Cambio de planes del paciente",
+  "Enfermedad del paciente",
+  "Solicitud por teléfono",
+];
 
 // Notas ficticias y genéricas, solo para que la semilla tenga datos que mostrar.
 const NOTAS_EJEMPLO = [
@@ -136,7 +229,7 @@ function mulberry32(semilla: number) {
 
 export function crearSemilla(hoy = new Date()): Datos {
   const azar = mulberry32(20261022);
-  const elegir = <T,>(xs: readonly T[]) => xs[Math.floor(azar() * xs.length)];
+  const elegir = <T>(xs: readonly T[]) => xs[Math.floor(azar() * xs.length)];
   const entre = (min: number, max: number) => min + Math.floor(azar() * (max - min + 1));
   const uuid = () =>
     "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (c) => {
@@ -157,8 +250,18 @@ export function crearSemilla(hoy = new Date()): Datos {
   const iso = (ms: number) => new Date(ms).toISOString();
 
   const datos: Datos = {
-    clinicas: [], especialidades: [], usuarios: [], profesionales: [], servicios: [],
-    profesionalServicio: [], horarios: [], bloqueos: [], pacientes: [], citas: [], auditoria: [], notas: [],
+    clinicas: [],
+    especialidades: [],
+    usuarios: [],
+    profesionales: [],
+    servicios: [],
+    profesionalServicio: [],
+    horarios: [],
+    bloqueos: [],
+    pacientes: [],
+    citas: [],
+    auditoria: [],
+    notas: [],
   };
 
   const usuario = (clinica_id: string | null, rol: Rol, nombre: string) => {
@@ -170,7 +273,12 @@ export function crearSemilla(hoy = new Date()): Datos {
   usuario(null, "ADM_PLATAFORMA", "Equipo MediCitas");
 
   for (const def of CLINICAS) {
-    const clinica: Clinica = { id: uuid(), nombre: def.nombre, identificador: def.identificador, zona_horaria: "America/Costa_Rica" };
+    const clinica: Clinica = {
+      id: uuid(),
+      nombre: def.nombre,
+      identificador: def.identificador,
+      zona_horaria: "America/Costa_Rica",
+    };
     datos.clinicas.push(clinica);
     const cid = clinica.id;
 
@@ -184,9 +292,14 @@ export function crearSemilla(hoy = new Date()): Datos {
       const esp: Especialidad = { id: uuid(), clinica_id: cid, nombre: e.nombre };
       datos.especialidades.push(esp);
       especialidadPorNombre.set(e.nombre, esp);
-      const servicios = e.servicios.map(([nombre, duracion_minutos]): Servicio => (
-        { id: uuid(), clinica_id: cid, nombre, duracion_minutos, especialidad_id: esp.id, activo: true }
-      ));
+      const servicios = e.servicios.map(([nombre, duracion_minutos]): Servicio => ({
+        id: uuid(),
+        clinica_id: cid,
+        nombre,
+        duracion_minutos,
+        especialidad_id: esp.id,
+        activo: true,
+      }));
       datos.servicios.push(...servicios);
       serviciosPorEspecialidad.set(esp.id, servicios);
     }
@@ -195,7 +308,13 @@ export function crearSemilla(hoy = new Date()): Datos {
     const pacientes: Paciente[] = [];
     for (let i = 0; i < 80; i++) {
       const nombre = `${elegir(NOMBRES)} ${elegir(APELLIDOS)} ${elegir(APELLIDOS)}`;
-      const usuarioCorreo = nombre.split(" ").slice(0, 2).join(".").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+      const usuarioCorreo = nombre
+        .split(" ")
+        .slice(0, 2)
+        .join(".")
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[̀-ͯ]/g, "");
       pacientes.push({
         id: uuid(),
         clinica_id: cid,
@@ -225,19 +344,39 @@ export function crearSemilla(hoy = new Date()): Datos {
 
       // Solo servicios de su especialidad (regla de RF3/RF4).
       const servicios = serviciosPorEspecialidad.get(esp.id)!;
-      for (const s of servicios) datos.profesionalServicio.push({ clinica_id: cid, profesional_id: prof.id, servicio_id: s.id, activo: true });
+      for (const s of servicios)
+        datos.profesionalServicio.push({
+          clinica_id: cid,
+          profesional_id: prof.id,
+          servicio_id: s.id,
+          activo: true,
+        });
 
       const jornada = JORNADAS[p.jornada];
       for (const dia_semana of jornada.dias) {
         for (const [hora_inicio, hora_fin] of jornada.bloques) {
-          datos.horarios.push({ id: uuid(), clinica_id: cid, profesional_id: prof.id, dia_semana, hora_inicio, hora_fin });
+          datos.horarios.push({
+            id: uuid(),
+            clinica_id: cid,
+            profesional_id: prof.id,
+            dia_semana,
+            hora_inicio,
+            hora_fin,
+          });
         }
       }
 
       // Un bloqueo por clínica en el primer profesional: un permiso mañana a media mañana.
       // Se registra después de que existían citas, así que algunas quedan como conflicto (RF6).
       if (idx === 0) {
-        datos.bloqueos.push({ id: uuid(), clinica_id: cid, profesional_id: prof.id, inicio: iso(enDia(1, "10:00")), fin: iso(enDia(1, "12:00")), motivo: "Permiso personal" });
+        datos.bloqueos.push({
+          id: uuid(),
+          clinica_id: cid,
+          profesional_id: prof.id,
+          inicio: iso(enDia(1, "10:00")),
+          fin: iso(enDia(1, "12:00")),
+          motivo: "Permiso personal",
+        });
       }
 
       // Citas: se recorre cada bloque del horario y se van llenando espacios al azar.
@@ -263,8 +402,10 @@ export function crearSemilla(hoy = new Date()): Datos {
             // Busca un paciente libre en ese intervalo (I2); si no hay, deja el espacio vacío.
             // Se empieza en un paciente al azar para repartir las citas entre todos.
             const desde = entre(0, pacientes.length - 1);
-            const paciente = [...pacientes.slice(desde), ...pacientes.slice(0, desde)].find((pa) =>
-              !(ocupacionPaciente.get(pa.id) ?? []).some(([a, b]) => seSolapan(t, finCita, a, b)));
+            const paciente = [...pacientes.slice(desde), ...pacientes.slice(0, desde)].find(
+              (pa) =>
+                !(ocupacionPaciente.get(pa.id) ?? []).some(([a, b]) => seSolapan(t, finCita, a, b)),
+            );
             if (!paciente) {
               t += 15 * MIN;
               continue;
@@ -290,7 +431,10 @@ export function crearSemilla(hoy = new Date()): Datos {
               cita_origen_id: null,
             });
             if (esVigente(estado)) {
-              ocupacionPaciente.set(paciente.id, [...(ocupacionPaciente.get(paciente.id) ?? []), [t, finCita]]);
+              ocupacionPaciente.set(paciente.id, [
+                ...(ocupacionPaciente.get(paciente.id) ?? []),
+                [t, finCita],
+              ]);
             }
             t = finCita;
           }
@@ -325,10 +469,16 @@ export function crearSemilla(hoy = new Date()): Datos {
   for (const n of datos.notas) {
     const cita = citaPorId.get(n.cita_id)!;
     const profesional = usuarioDeProfesional.get(cita.profesional_id)!;
-    const base = { clinica_id: n.clinica_id, usuario_id: profesional, paciente_id: cita.paciente_id, recurso: "NOTA_CLINICA" as const };
+    const base = {
+      clinica_id: n.clinica_id,
+      usuario_id: profesional,
+      paciente_id: cita.paciente_id,
+      recurso: "NOTA_CLINICA" as const,
+    };
     crudos.push({ ...base, accion: "ESCRITURA", ocurrido_en: n.creada_en });
     const relectura = Date.parse(n.creada_en) + Math.floor(azarAud() * 3 * DIA);
-    if (azarAud() < 0.3 && relectura < ahora) crudos.push({ ...base, accion: "LECTURA", ocurrido_en: iso(relectura) });
+    if (azarAud() < 0.3 && relectura < ahora)
+      crudos.push({ ...base, accion: "LECTURA", ocurrido_en: iso(relectura) });
   }
   for (const c of datos.clinicas) {
     const recepcion = datos.usuarios.find((u) => u.clinica_id === c.id && u.rol === "RECEPCION")!;
@@ -362,12 +512,33 @@ function estadoSegunFecha(pasada: boolean, r: number): EstadoCita {
 export function verificarSemilla(d: Datos) {
   const vigentes = d.citas.filter((c) => esVigente(c.estado));
   const choca = (clave: (c: Cita) => string) =>
-    vigentes.some((a, i) => vigentes.slice(i + 1).some((b) =>
-      clave(a) === clave(b) && seSolapan(Date.parse(a.inicio), Date.parse(a.fin), Date.parse(b.inicio), Date.parse(b.fin))));
-  console.assert(!choca((c) => c.profesional_id), "Semilla viola I1: profesional con citas solapadas");
+    vigentes.some((a, i) =>
+      vigentes
+        .slice(i + 1)
+        .some(
+          (b) =>
+            clave(a) === clave(b) &&
+            seSolapan(
+              Date.parse(a.inicio),
+              Date.parse(a.fin),
+              Date.parse(b.inicio),
+              Date.parse(b.fin),
+            ),
+        ),
+    );
+  console.assert(
+    !choca((c) => c.profesional_id),
+    "Semilla viola I1: profesional con citas solapadas",
+  );
   console.assert(!choca((c) => c.paciente_id), "Semilla viola I2: paciente con citas solapadas");
   const atendidas = new Set(d.citas.filter((c) => c.estado === "ATENDIDA").map((c) => c.id));
-  console.assert(d.notas.every((n) => atendidas.has(n.cita_id)), "Semilla viola RF15: hay una nota sobre una cita no atendida");
-  console.assert(new Set(d.notas.map((n) => n.cita_id)).size === d.notas.length, "Semilla viola la unicidad de nota por cita");
+  console.assert(
+    d.notas.every((n) => atendidas.has(n.cita_id)),
+    "Semilla viola RF15: hay una nota sobre una cita no atendida",
+  );
+  console.assert(
+    new Set(d.notas.map((n) => n.cita_id)).size === d.notas.length,
+    "Semilla viola la unicidad de nota por cita",
+  );
   console.assert(d.clinicas.length >= 3, "La semilla debe tener al menos tres clínicas");
 }

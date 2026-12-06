@@ -15,7 +15,13 @@ export default function Bitacora() {
   const [hasta, setHasta] = useState("");
 
   const bitacora = useDatos(
-    () => listarAuditoria({ usuarioId: usuarioId || undefined, paciente, desde: desde || undefined, hasta: hasta || undefined }),
+    () =>
+      listarAuditoria({
+        usuarioId: usuarioId || undefined,
+        paciente,
+        desde: desde || undefined,
+        hasta: hasta || undefined,
+      }),
     [usuarioId, paciente, desde, hasta],
   );
   const datos = bitacora.error ? null : bitacora.datos;
@@ -36,7 +42,13 @@ export default function Bitacora() {
         </label>
         <label className="field">
           <span>Paciente</span>
-          <input type="search" autoComplete="off" placeholder="Nombre o identificación" value={paciente} onChange={(e) => setPaciente(e.target.value)} />
+          <input
+            type="search"
+            autoComplete="off"
+            placeholder="Nombre o identificación"
+            value={paciente}
+            onChange={(e) => setPaciente(e.target.value)}
+          />
         </label>
         <label className="field">
           <span>Desde</span>
@@ -48,12 +60,18 @@ export default function Bitacora() {
         </label>
       </div>
 
-      {bitacora.error && <p className="aviso aviso-error" role="alert">{bitacora.error}</p>}
+      {bitacora.error && (
+        <p className="aviso aviso-error" role="alert">
+          {bitacora.error}
+        </p>
+      )}
 
       {datos && (
         <section className="panel" aria-label="Registros de auditoría">
           <p className="panel-nota">
-            Mostrando {datos.registros.length} de {datos.total} registros, del más reciente al más antiguo. La bitácora solo se agrega: la aplicación no puede modificarla ni borrarla (I6).
+            Mostrando {datos.registros.length} de {datos.total} registros, del más reciente al más
+            antiguo. La bitácora solo se agrega: la aplicación no puede modificarla ni borrarla
+            (I6).
           </p>
           {datos.registros.length === 0 ? (
             <p className="aviso">Ningún registro coincide con los filtros.</p>
@@ -80,7 +98,10 @@ export default function Bitacora() {
                         {r.rol && <span className="panel-nota"> · {ROL_NOMBRE[r.rol]}</span>}
                       </td>
                       <td>
-                        <span className="etiqueta" data-tono={r.accion === "LECTURA" ? "lectura" : "escritura"}>
+                        <span
+                          className="etiqueta"
+                          data-tono={r.accion === "LECTURA" ? "lectura" : "escritura"}
+                        >
                           {r.accion === "LECTURA" ? "Lectura" : "Escritura"}
                         </span>
                       </td>

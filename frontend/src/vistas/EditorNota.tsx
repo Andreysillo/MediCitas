@@ -68,17 +68,25 @@ export default function EditorNota({ citaId, tieneNota, onGuardada }: Props) {
               {ocupado ? "Abriendo…" : "Abrir nota clínica"}
             </button>
           </div>
-          <p className="ayuda">Abrir la nota queda registrado en la bitácora de auditoría (RF18).</p>
+          <p className="ayuda">
+            Abrir la nota queda registrado en la bitácora de auditoría (RF18).
+          </p>
         </>
       ) : (
         <form className="acciones" onSubmit={guardar}>
           <label className="field">
             <span>{existe ? "Contenido de la nota" : "Escribe la nota de esta cita"}</span>
-            <textarea rows={6} maxLength={MAX} value={texto} onChange={(e) => setTexto(e.target.value)} />
+            <textarea
+              rows={6}
+              maxLength={MAX}
+              value={texto}
+              onChange={(e) => setTexto(e.target.value)}
+            />
           </label>
           <p className="ayuda">
             {texto.length} de {MAX} caracteres
-            {ultima && ` · Última edición: ${fechaCompleta(fechaLocal(new Date(ultima)))}, ${hora(ultima)}`}
+            {ultima &&
+              ` · Última edición: ${fechaCompleta(fechaLocal(new Date(ultima)))}, ${hora(ultima)}`}
           </p>
           <div className="fila">
             <button type="submit" className="btn" disabled={ocupado || texto.trim() === ""}>

@@ -1,7 +1,23 @@
 import { diaSemanaIso, fechaLocal, minutosHora } from "../fechas";
 import { instanteEn } from "./disponibilidad";
-import { seSolapan, type BloqueoAgenda, type Cita, type HorarioAtencion, type Instante, type Rol } from "./dominio";
-import { ApiError, citaVista, db, nombreUsuario, nuevoId, red, sesionConRol, type CitaVista } from "./nucleo";
+import {
+  seSolapan,
+  type BloqueoAgenda,
+  type Cita,
+  type HorarioAtencion,
+  type Instante,
+  type Rol,
+} from "./dominio";
+import {
+  ApiError,
+  citaVista,
+  db,
+  nombreUsuario,
+  nuevoId,
+  red,
+  sesionConRol,
+  type CitaVista,
+} from "./nucleo";
 
 // Horario semanal (RF5) y bloqueos de agenda (RF6) de cada profesional.
 // Matriz de permisos: el administrador de clínica gestiona los de todos; el profesional, solo los suyos.
@@ -12,10 +28,18 @@ export type ProfesionalGestionable = { id: string; nombre: string; especialidad:
 
 /** Profesionales cuyo horario puede gestionar quien consulta: todos los de la clínica, o solo él mismo. */
 export async function profesionalesGestionables(): Promise<ProfesionalGestionable[]> {
-  const { usuario, clinica } = sesionConRol(ROLES_QUE_GESTIONAN, "Tu rol no gestiona horarios ni bloqueos");
+  const { usuario, clinica } = sesionConRol(
+    ROLES_QUE_GESTIONAN,
+    "Tu rol no gestiona horarios ni bloqueos",
+  );
   return red(
     db.profesionales
-      .filter((p) => p.clinica_id === clinica.id && p.activo && (usuario.rol !== "PROFESIONAL" || p.usuario_id === usuario.id))
+      .filter(
+        (p) =>
+          p.clinica_id === clinica.id &&
+          p.activo &&
+          (usuario.rol !== "PROFESIONAL" || p.usuario_id === usuario.id),
+      )
       .map((p) => ({
         id: p.id,
         nombre: nombreUsuario(p.usuario_id),
@@ -25,10 +49,14 @@ export async function profesionalesGestionables(): Promise<ProfesionalGestionabl
 }
 
 function profesionalAccesible(profesionalId: string) {
-  const { usuario, clinica } = sesionConRol(ROLES_QUE_GESTIONAN, "Tu rol no gestiona horarios ni bloqueos");
+  const { usuario, clinica } = sesionConRol(
+    ROLES_QUE_GESTIONAN,
+    "Tu rol no gestiona horarios ni bloqueos",
+  );
   const prof = db.profesionales.find((p) => p.id === profesionalId && p.clinica_id === clinica.id);
   // Un profesional solo toca lo suyo: lo de otro (o de otra clínica) responde como si no existiera.
-  if (!prof || (usuario.rol === "PROFESIONAL" && prof.usuario_id !== usuario.id)) throw new ApiError(404, "Profesional no encontrado");
+  if (!prof || (usuario.rol === "PROFESIONAL" && prof.usuario_id !== usuario.id))
+    throw new ApiError(404, "Profesional no encontrado");
   return prof;
 }
 
@@ -36,12 +64,19 @@ function profesionalAccesible(profesionalId: string) {
 
 // Citas reservadas que todavía no terminaron. Las atendidas, ausentes y pasadas no se tocan.
 const reservadasFuturas = (profesionalId: string) =>
-  db.citas.filter((c) => c.profesional_id === profesionalId && c.estado === "RESERVADA" && Date.parse(c.fin) > Date.now());
+  db.citas.filter(
+    (c) =>
+      c.profesional_id === profesionalId &&
+      c.estado === "RESERVADA" &&
+      Date.parse(c.fin) > Date.now(),
+  );
 
 /** RF6: un bloqueo no cancela citas; las que caen dentro se listan para que recepción las reprograme. */
 const conflictosDeBloqueo = (b: BloqueoAgenda): CitaVista[] =>
   reservadasFuturas(b.profesional_id)
-    .filter((c) => seSolapan(Date.parse(b.inicio), Date.parse(b.fin), Date.parse(c.inicio), Date.parse(c.fin)))
+    .filter((c) =>
+      seSolapan(Date.parse(b.inicio), Date.parse(b.fin), Date.parse(c.inicio), Date.parse(c.fin)),
+    )
     .map(citaVista);
 
 /** I3: tras quitar un bloque del horario, las reservas que quedaron fuera de toda atención también se listan. */
@@ -77,12 +112,16 @@ export async function listarHorarios(profesionalId: string): Promise<HorarioAten
 }
 
 /** Agrega un bloque semanal. Un mismo día puede tener varios (jornada partida), pero no solapados. */
-export async function crearHorario(profesionalId: string, nuevo: NuevoHorario): Promise<HorarioAtencion> {
+export async function crearHorario(
+  profesionalId: string,
+  nuevo: NuevoHorario,
+): Promise<HorarioAtencion> {
   const prof = profesionalAccesible(profesionalId);
   if (!Number.isInteger(nuevo.dia_semana) || nuevo.dia_semana < 1 || nuevo.dia_semana > 7) {
     throw new ApiError(422, "El día de la semana debe ir de 1 a 7");
   }
-  if (!HORA.test(nuevo.hora_inicio) || !HORA.test(nuevo.hora_fin)) throw new ApiError(422, "Las horas deben tener el formato HH:MM");
+  if (!HORA.test(nuevo.hora_inicio) || !HORA.test(nuevo.hora_fin))
+    throw new ApiError(422, "Las horas deben tener el formato HH:MM");
   const ini = minutosHora(nuevo.hora_inicio);
   const fin = minutosHora(nuevo.hora_fin);
   if (fin <= ini) throw new ApiError(422, "La hora de fin debe ser posterior a la de inicio");
@@ -94,7 +133,12 @@ export async function crearHorario(profesionalId: string, nuevo: NuevoHorario): 
   );
   if (choca) throw new ApiError(409, "Ese bloque se solapa con otro del mismo día");
 
-  const horario: HorarioAtencion = { id: nuevoId(), clinica_id: prof.clinica_id, profesional_id: prof.id, ...nuevo };
+  const horario: HorarioAtencion = {
+    id: nuevoId(),
+    clinica_id: prof.clinica_id,
+    profesional_id: prof.id,
+    ...nuevo,
+  };
   db.horarios.push(horario);
   return red(horario);
 }
@@ -127,15 +171,21 @@ export async function listarBloqueos(profesionalId: string): Promise<BloqueoVist
   );
 }
 
-export async function crearBloqueo(profesionalId: string, datos: { inicio: Instante; fin: Instante; motivo: string }): Promise<BloqueoVista> {
+export async function crearBloqueo(
+  profesionalId: string,
+  datos: { inicio: Instante; fin: Instante; motivo: string },
+): Promise<BloqueoVista> {
   const prof = profesionalAccesible(profesionalId);
   const ini = Date.parse(datos.inicio);
   const fin = Date.parse(datos.fin);
-  if (Number.isNaN(ini) || Number.isNaN(fin)) throw new ApiError(422, "Las fechas del bloqueo no son válidas");
+  if (Number.isNaN(ini) || Number.isNaN(fin))
+    throw new ApiError(422, "Las fechas del bloqueo no son válidas");
   if (fin <= ini) throw new ApiError(422, "El fin del bloqueo debe ser posterior a su inicio");
-  if (fin <= Date.now()) throw new ApiError(422, "El bloqueo ya terminó: no tiene efecto sobre la agenda");
+  if (fin <= Date.now())
+    throw new ApiError(422, "El bloqueo ya terminó: no tiene efecto sobre la agenda");
   const motivo = datos.motivo.trim();
-  if (motivo.length < 3 || motivo.length > 200) throw new ApiError(422, "Indica el motivo (de 3 a 200 caracteres)");
+  if (motivo.length < 3 || motivo.length > 200)
+    throw new ApiError(422, "Indica el motivo (de 3 a 200 caracteres)");
 
   const bloqueo: BloqueoAgenda = {
     id: nuevoId(),

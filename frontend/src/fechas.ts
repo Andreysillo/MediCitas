@@ -4,7 +4,8 @@
 
 const dos = (n: number) => String(n).padStart(2, "0");
 
-export const fechaLocal = (d: Date) => `${d.getFullYear()}-${dos(d.getMonth() + 1)}-${dos(d.getDate())}`;
+export const fechaLocal = (d: Date) =>
+  `${d.getFullYear()}-${dos(d.getMonth() + 1)}-${dos(d.getDate())}`;
 
 export const hoy = () => fechaLocal(new Date());
 
@@ -29,19 +30,35 @@ export const minutosHora = (hora: string) => {
   return h * 60 + m;
 };
 
-const FMT_HORA = new Intl.DateTimeFormat("es-CR", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
-const FMT_FECHA_LARGA = new Intl.DateTimeFormat("es-CR", { weekday: "long", day: "numeric", month: "long" });
+const FMT_HORA = new Intl.DateTimeFormat("es-CR", {
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
+});
+const FMT_FECHA_LARGA = new Intl.DateTimeFormat("es-CR", {
+  weekday: "long",
+  day: "numeric",
+  month: "long",
+});
 
 export const hora = (instante: string) => FMT_HORA.format(new Date(instante));
 
 export const fechaLarga = (fecha: string) => FMT_FECHA_LARGA.format(inicioDelDia(fecha));
 
-const FMT_FECHA_CORTA = new Intl.DateTimeFormat("es-CR", { weekday: "short", day: "numeric", month: "short" });
+const FMT_FECHA_CORTA = new Intl.DateTimeFormat("es-CR", {
+  weekday: "short",
+  day: "numeric",
+  month: "short",
+});
 
 /** "jue, 22 oct" */
 export const fechaCorta = (fecha: string) => FMT_FECHA_CORTA.format(inicioDelDia(fecha));
 
-const FMT_FECHA_COMPLETA = new Intl.DateTimeFormat("es-CR", { day: "numeric", month: "long", year: "numeric" });
+const FMT_FECHA_COMPLETA = new Intl.DateTimeFormat("es-CR", {
+  day: "numeric",
+  month: "long",
+  year: "numeric",
+});
 
 /** "17 de mayo de 1990" */
 export const fechaCompleta = (fecha: string) => FMT_FECHA_COMPLETA.format(inicioDelDia(fecha));
@@ -51,6 +68,7 @@ export const edad = (nacimiento: string) => {
   const n = inicioDelDia(nacimiento);
   const h = new Date();
   // Si este año todavía no cumple años, se resta uno.
-  const aunNoCumple = h.getMonth() < n.getMonth() || (h.getMonth() === n.getMonth() && h.getDate() < n.getDate());
+  const aunNoCumple =
+    h.getMonth() < n.getMonth() || (h.getMonth() === n.getMonth() && h.getDate() < n.getDate());
   return h.getFullYear() - n.getFullYear() - (aunNoCumple ? 1 : 0);
 };

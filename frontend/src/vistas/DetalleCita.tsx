@@ -1,6 +1,18 @@
 import { useEffect, useRef, useState } from "react";
-import { ApiError, cancelarCita, registrarDesenlace, reprogramarCita, simularReservaAjena, type CitaVista } from "../api";
-import { ESTADO_NOMBRE, ROLES_QUE_AGENDAN, ROLES_QUE_REGISTRAN_DESENLACE, type Rol } from "../api/dominio";
+import {
+  ApiError,
+  cancelarCita,
+  registrarDesenlace,
+  reprogramarCita,
+  simularReservaAjena,
+  type CitaVista,
+} from "../api";
+import {
+  ESTADO_NOMBRE,
+  ROLES_QUE_AGENDAN,
+  ROLES_QUE_REGISTRAN_DESENLACE,
+  type Rol,
+} from "../api/dominio";
 import Espacios, { type Espacio } from "../componentes/Espacios";
 import { fechaCorta, fechaLocal, hora } from "../fechas";
 import EditorNota from "./EditorNota";
@@ -19,9 +31,17 @@ type Props = Readonly<{
   onCambio: (mensaje: string) => void;
 }>;
 
-const cuando = (inicio: string, fin: string) => `${fechaCorta(fechaLocal(new Date(inicio)))}, ${hora(inicio)} a ${hora(fin)}`;
+const cuando = (inicio: string, fin: string) =>
+  `${fechaCorta(fechaLocal(new Date(inicio)))}, ${hora(inicio)} a ${hora(fin)}`;
 
-export default function DetalleCita({ cita, profesional, conflicto, rol, onCerrar, onCambio }: Props) {
+export default function DetalleCita({
+  cita,
+  profesional,
+  conflicto,
+  rol,
+  onCerrar,
+  onCambio,
+}: Props) {
   const ref = useRef<HTMLDialogElement>(null);
   const [modo, setModo] = useState<Modo>("detalle");
   const [motivo, setMotivo] = useState("");
@@ -70,7 +90,12 @@ export default function DetalleCita({ cita, profesional, conflicto, rol, onCerra
     const nuevoFin = new Date(Date.parse(espacio.inicio) + duracion * 60_000).toISOString();
     ejecutar(
       async () => {
-        if (competencia) simularReservaAjena({ paciente_id: cita.paciente_id, servicio_id: cita.servicio_id, ...destino });
+        if (competencia)
+          simularReservaAjena({
+            paciente_id: cita.paciente_id,
+            servicio_id: cita.servicio_id,
+            ...destino,
+          });
         await reprogramarCita(cita.id, destino);
       },
       `Cita de ${cita.paciente} movida a ${cuando(espacio.inicio, nuevoFin)}, con ${espacio.profesional.nombre}.`,
@@ -90,7 +115,13 @@ export default function DetalleCita({ cita, profesional, conflicto, rol, onCerra
     );
 
   return (
-    <dialog ref={ref} className="detalle" data-modo={modo} aria-labelledby="detalle-titulo" onClose={onCerrar}>
+    <dialog
+      ref={ref}
+      className="detalle"
+      data-modo={modo}
+      aria-labelledby="detalle-titulo"
+      onClose={onCerrar}
+    >
       <div className="detalle-cuerpo">
         <header className="detalle-head">
           <div>
@@ -99,7 +130,12 @@ export default function DetalleCita({ cita, profesional, conflicto, rol, onCerra
             </span>
             <h2 id="detalle-titulo">{cita.paciente}</h2>
           </div>
-          <button type="button" className="btn btn-icon" aria-label="Cerrar" onClick={() => ref.current?.close()}>
+          <button
+            type="button"
+            className="btn btn-icon"
+            aria-label="Cerrar"
+            onClick={() => ref.current?.close()}
+          >
             ×
           </button>
         </header>
@@ -123,7 +159,8 @@ export default function DetalleCita({ cita, profesional, conflicto, rol, onCerra
 
         {modo === "detalle" && conflicto && (
           <p className="aviso-conflicto" role="note">
-            Esta cita cae dentro de un bloqueo de agenda del profesional. Reprográmala a otro espacio (RF6).
+            Esta cita cae dentro de un bloqueo de agenda del profesional. Reprográmala a otro
+            espacio (RF6).
           </p>
         )}
 
@@ -134,24 +171,46 @@ export default function DetalleCita({ cita, profesional, conflicto, rol, onCerra
                 <section className="acciones" aria-labelledby="acc-desenlace">
                   <h3 id="acc-desenlace">Registrar desenlace</h3>
                   <div className="fila">
-                    <button type="button" className="btn" disabled={!yaEmpezo || enviando} onClick={() => marcar("ATENDIDA")}>
+                    <button
+                      type="button"
+                      className="btn"
+                      disabled={!yaEmpezo || enviando}
+                      onClick={() => marcar("ATENDIDA")}
+                    >
                       Marcar atendida
                     </button>
-                    <button type="button" className="btn" disabled={!yaEmpezo || enviando} onClick={() => marcar("AUSENTE")}>
+                    <button
+                      type="button"
+                      className="btn"
+                      disabled={!yaEmpezo || enviando}
+                      onClick={() => marcar("AUSENTE")}
+                    >
                       Marcar ausente
                     </button>
                   </div>
-                  {!yaEmpezo && <p className="ayuda">Se habilita cuando llegue la hora de inicio de la cita (RF12).</p>}
+                  {!yaEmpezo && (
+                    <p className="ayuda">
+                      Se habilita cuando llegue la hora de inicio de la cita (RF12).
+                    </p>
+                  )}
                 </section>
               )}
               {puedeAgendar && (
                 <section className="acciones" aria-labelledby="acc-cambiar">
                   <h3 id="acc-cambiar">Cambiar la cita</h3>
                   <div className="fila">
-                    <button type="button" className={conflicto ? "btn btn-cta" : "btn"} onClick={() => setModo("reprogramar")}>
+                    <button
+                      type="button"
+                      className={conflicto ? "btn btn-cta" : "btn"}
+                      onClick={() => setModo("reprogramar")}
+                    >
                       Reprogramar
                     </button>
-                    <button type="button" className="btn btn-peligro" onClick={() => setModo("cancelar")}>
+                    <button
+                      type="button"
+                      className="btn btn-peligro"
+                      onClick={() => setModo("cancelar")}
+                    >
                       Cancelar cita
                     </button>
                   </div>
@@ -162,10 +221,16 @@ export default function DetalleCita({ cita, profesional, conflicto, rol, onCerra
             <>
               <p className="ayuda">Estado final: la cita ya no admite cambios (RF13).</p>
               {estado === "ATENDIDA" && rol === "PROFESIONAL" && (
-                <EditorNota citaId={cita.id} tieneNota={cita.tiene_nota} onGuardada={() => onCambio("Nota clínica guardada.")} />
+                <EditorNota
+                  citaId={cita.id}
+                  tieneNota={cita.tiene_nota}
+                  onGuardada={() => onCambio("Nota clínica guardada.")}
+                />
               )}
               {estado === "ATENDIDA" && rol !== "PROFESIONAL" && (
-                <p className="ayuda">La nota clínica solo la ve y la escribe el profesional que atendió la cita.</p>
+                <p className="ayuda">
+                  La nota clínica solo la ve y la escribe el profesional que atendió la cita.
+                </p>
               )}
             </>
           ))}
@@ -175,19 +240,33 @@ export default function DetalleCita({ cita, profesional, conflicto, rol, onCerra
             className="acciones"
             onSubmit={(e) => {
               e.preventDefault();
-              ejecutar(() => cancelarCita(cita.id, motivo), `Cita de ${cita.paciente} cancelada. El espacio ya está libre.`);
+              ejecutar(
+                () => cancelarCita(cita.id, motivo),
+                `Cita de ${cita.paciente} cancelada. El espacio ya está libre.`,
+              );
             }}
           >
             <label className="field">
               <span>Motivo de la cancelación</span>
-              <textarea rows={3} required value={motivo} onChange={(e) => setMotivo(e.target.value)} />
+              <textarea
+                rows={3}
+                required
+                value={motivo}
+                onChange={(e) => setMotivo(e.target.value)}
+              />
             </label>
-            <p className="ayuda">Se guardan el motivo, tu usuario y la hora. El espacio queda libre de inmediato (I7).</p>
+            <p className="ayuda">
+              Se guardan el motivo, tu usuario y la hora. El espacio queda libre de inmediato (I7).
+            </p>
             <div className="fila">
               <button type="button" className="btn" onClick={() => setModo("detalle")}>
                 Volver
               </button>
-              <button type="submit" className="btn btn-peligro" disabled={motivo.trim().length < 3 || enviando}>
+              <button
+                type="submit"
+                className="btn btn-peligro"
+                disabled={motivo.trim().length < 3 || enviando}
+              >
                 {enviando ? "Cancelando…" : "Confirmar cancelación"}
               </button>
             </div>
@@ -197,19 +276,29 @@ export default function DetalleCita({ cita, profesional, conflicto, rol, onCerra
         {modo === "reprogramar" && (
           <section className="acciones" aria-label="Reprogramar">
             <p className="ayuda">
-              El servicio y su duración ({duracion} min) no cambian (I4). La cita actual se libera en el mismo momento en que se confirma
-              la nueva.
+              El servicio y su duración ({duracion} min) no cambian (I4). La cita actual se libera
+              en el mismo momento en que se confirma la nueva.
             </p>
             <label className="demo">
-              <input type="checkbox" checked={competencia} onChange={(e) => setCompetencia(e.target.checked)} />
+              <input
+                type="checkbox"
+                checked={competencia}
+                onChange={(e) => setCompetencia(e.target.checked)}
+              />
               <span>
                 <strong>Simular otra recepcionista</strong>
-                Demostración: alguien toma el espacio nuevo justo antes de que confirmes. La cita original debe quedar intacta.
+                Demostración: alguien toma el espacio nuevo justo antes de que confirmes. La cita
+                original debe quedar intacta.
               </span>
             </label>
 
-            <Espacios servicioId={cita.servicio_id} ignorarCitaId={cita.id} elegido={espacio} onElegir={setEspacio} version={version} />
-
+            <Espacios
+              servicioId={cita.servicio_id}
+              ignorarCitaId={cita.id}
+              elegido={espacio}
+              onElegir={setEspacio}
+              version={version}
+            />
           </section>
         )}
 
@@ -221,7 +310,8 @@ export default function DetalleCita({ cita, profesional, conflicto, rol, onCerra
                 <span>{cuando(cita.inicio, cita.fin)}</span>
                 <span aria-hidden="true">→</span>
                 <strong>
-                  {fechaCorta(fechaLocal(new Date(espacio.inicio)))}, {hora(espacio.inicio)} con {espacio.profesional.nombre}
+                  {fechaCorta(fechaLocal(new Date(espacio.inicio)))}, {hora(espacio.inicio)} con{" "}
+                  {espacio.profesional.nombre}
                 </strong>
               </p>
             )}
@@ -235,7 +325,12 @@ export default function DetalleCita({ cita, profesional, conflicto, rol, onCerra
                 <button type="button" className="btn" onClick={() => setModo("detalle")}>
                   Volver
                 </button>
-                <button type="button" className="btn btn-cta" disabled={!espacio || enviando} onClick={reprogramar}>
+                <button
+                  type="button"
+                  className="btn btn-cta"
+                  disabled={!espacio || enviando}
+                  onClick={reprogramar}
+                >
                   {enviando ? "Moviendo…" : "Mover cita"}
                 </button>
               </div>
