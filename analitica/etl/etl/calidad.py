@@ -36,21 +36,24 @@ DIMENSIONES = ("clinica", "profesional", "servicio")
 @dataclass
 class Validado:
     validas: DataFrame
-    rechazadas: DataFrame   # con la forma de etl_cuarentena (esquemas.CUARENTENA)
+    rechazadas: DataFrame  # con la forma de etl_cuarentena (esquemas.CUARENTENA)
     materializado: DataFrame | None = None
 
 
 @dataclass
 class Preparado:
-    citas: DataFrame        # esquemas.CITA_NORMALIZADA; todavía con duplicados y versiones atrasadas
+    citas: DataFrame  # esquemas.CITA_NORMALIZADA; todavía con duplicados y versiones atrasadas
     clinicas: DataFrame
     profesionales: DataFrame
     servicios: DataFrame
-    cuarentena: DataFrame   # los rechazos de las cuatro entidades
-    materializados: list[DataFrame] = field(default_factory=list)   # quien llamó a preparar los libera (unpersist)
+    cuarentena: DataFrame  # los rechazos de las cuatro entidades
+    materializados: list[DataFrame] = field(
+        default_factory=list
+    )  # quien llamó a preparar los libera (unpersist)
 
 
 # ---------------------------------------------------------------- piezas comunes
+
 
 def _crudo(campo: str) -> str:
     return f"_crudo_{campo}"
@@ -62,7 +65,8 @@ def _alguna(condiciones: list[Column]) -> Column:
 
 def _motivo(reglas: dict[str, Column]) -> Column:
     """El primer motivo de esquemas.MOTIVOS cuya regla se cumple; nulo si ninguna. Una regla que da NULL (por ejemplo,
-    comparar con un campo nulo) no se cumple: ese caso ya lo atrapa una regla anterior, como la de obligatorios."""
+    comparar con un campo nulo) no se cumple: ese caso ya lo atrapa una regla anterior, como la de obligatorios.
+    """
     desconocidos = set(reglas) - set(E.MOTIVOS)
     assert not desconocidos, f"motivos sin orden definido en esquemas.MOTIVOS: {desconocidos}"
     return F.coalesce(*[F.when(reglas[m], F.lit(m)) for m in E.MOTIVOS if m in reglas])
@@ -78,7 +82,8 @@ def _leer(lineas: DataFrame, entidad: str) -> DataFrame:
     esquema = E.CRUDO[entidad]
     campos = esquema.fieldNames()
     df = lineas.select(
-        "lote_id", "registro",
+        "lote_id",
+        "registro",
         F.from_json("registro", esquema).alias("_p"),
         F.json_tuple("registro", *campos).alias(*[_crudo(c) for c in campos]),
     )
@@ -96,7 +101,7 @@ def _leer(lineas: DataFrame, entidad: str) -> DataFrame:
                 texto = F.lower(texto)
             elif nombre == "estado":
                 texto = F.upper(texto)
-            valor = F.when(texto != "", texto)          # "" o solo espacios cuenta como nulo
+            valor = F.when(texto != "", texto)  # "" o solo espacios cuenta como nulo
             if nombre in timestamps:
                 convertido = F.try_to_timestamp(valor, F.lit(E.FORMATO_TS))
                 malformados.append(venia & valor.isNotNull() & convertido.isNull())
@@ -105,13 +110,16 @@ def _leer(lineas: DataFrame, entidad: str) -> DataFrame:
                 malformados.append(venia & leido.isNull())
         else:
             valor = leido
-            malformados.append(venia & leido.isNull())  # p. ej. version "2" (texto) o 2.5: no es un entero
+            malformados.append(
+                venia & leido.isNull()
+            )  # p. ej. version "2" (texto) o 2.5: no es un entero
         columnas.append(valor.alias(nombre))
 
     # get_json_object(..., '$') es nulo si la línea no es JSON válido; además debe ser un objeto, no un arreglo ni null.
     es_objeto = F.ltrim("registro").startswith("{") & F.get_json_object("registro", "$").isNotNull()
     return df.select(
-        "lote_id", "registro",
+        "lote_id",
+        "registro",
         F.col(_crudo(E.CLAVE[entidad])).alias("_clave_cruda"),
         F.coalesce(es_objeto, F.lit(False)).alias("_es_objeto"),
         _alguna(malformados).alias("_malformado"),
@@ -124,11 +132,15 @@ def _reglas_comunes(entidad: str) -> dict[str, Column]:
         "json_invalido": ~F.col("_es_objeto"),
         "formato_invalido": F.col("_malformado"),
         "campo_obligatorio_nulo": _alguna([F.col(c).isNull() for c in E.OBLIGATORIOS[entidad]]),
-        "uuid_invalido": _alguna([F.col(c).isNotNull() & ~F.col(c).rlike(E.PATRON_UUID) for c in E.UUIDS[entidad]]),
+        "uuid_invalido": _alguna(
+            [F.col(c).isNotNull() & ~F.col(c).rlike(E.PATRON_UUID) for c in E.UUIDS[entidad]]
+        ),
     }
 
 
-def _separar(df: DataFrame, entidad: str, columnas_salida: list[str], materializar: bool = False) -> Validado:
+def _separar(
+    df: DataFrame, entidad: str, columnas_salida: list[str], materializar: bool = False
+) -> Validado:
     """Las válidas y las rechazadas salen del mismo DataFrame. Sin materializar, cada una recalcula todo desde el
     texto del lote: el archivo se lee y se interpreta dos veces. Materializado (E2-12, docs/etapa2/13-optimizacion.md),
     una sola. La línea original se guarda solo en las rechazadas, las únicas que la usan: guardarla en todas costaría tanta
@@ -144,13 +156,14 @@ def _separar(df: DataFrame, entidad: str, columnas_salida: list[str], materializ
         # La clave normalizada si se pudo leer; si no, el texto que venía; si ni eso, nula.
         F.coalesce(F.col(E.CLAVE[entidad]), F.col("_clave_cruda")).alias("clave"),
         F.col("_motivo").alias("motivo"),
-        "registro",                                     # la línea original, sin modificar
+        "registro",  # la línea original, sin modificar
         F.current_timestamp().alias("detectado_en"),
     )
     return Validado(validas, rechazadas, materializado)
 
 
 # ---------------------------------------------------------------- dimensiones
+
 
 def zonas_iana(spark: SparkSession) -> list[str]:
     """Las zonas que conoce la JVM de Spark, que es quien hace la conversión. Validar contra esta lista (y no contra la
@@ -167,8 +180,11 @@ def validar_dimension(lineas: DataFrame, entidad: str, zonas: list[str] | None =
         reglas["zona_horaria_invalida"] = ~F.col("zona_horaria").isin(*zonas)
     if entidad == "servicio":
         reglas["duracion_invalida"] = F.col("duracion_minutos") <= 0
-    return _separar(df.withColumn("_motivo", _motivo(reglas)), entidad,
-                    E.DIMENSION_NORMALIZADA[entidad].fieldNames())
+    return _separar(
+        df.withColumn("_motivo", _motivo(reglas)),
+        entidad,
+        E.DIMENSION_NORMALIZADA[entidad].fieldNames(),
+    )
 
 
 def zonas_vigentes(clinicas_validas: DataFrame) -> DataFrame:
@@ -177,6 +193,7 @@ def zonas_vigentes(clinicas_validas: DataFrame) -> DataFrame:
 
 
 # ---------------------------------------------------------------- citas
+
 
 def _clave_fecha(fecha: Column) -> Column:
     return F.date_format(fecha, "yyyyMMdd").cast("int")
@@ -209,9 +226,12 @@ def validar_citas(lineas: DataFrame, zonas: DataFrame, materializar: bool = Fals
     df = (
         _leer(lineas, "cita")
         .join(F.broadcast(zonas), "clinica_id", "left")
-        .withColumn("cerrada_en", F.when(estado == "CANCELADA", F.col("cancelada_en"))
-                                   .when(estado.isin(*E.ESTADOS_CERRADOS) & (F.col("version") > 1),
-                                         F.col("actualizada_en")))
+        .withColumn(
+            "cerrada_en",
+            F.when(estado == "CANCELADA", F.col("cancelada_en")).when(
+                estado.isin(*E.ESTADOS_CERRADOS) & (F.col("version") > 1), F.col("actualizada_en")
+            ),
+        )
         .withColumn("fecha_atencion", F.to_date(_local("inicio")))
         .withColumn("fecha_creacion", F.to_date(_local("creada_en")))
         .withColumn("fecha_cierre", F.to_date(_local("cerrada_en")))
@@ -219,14 +239,25 @@ def validar_citas(lineas: DataFrame, zonas: DataFrame, materializar: bool = Fals
         .withColumn("fecha_creacion_key", _clave_fecha(F.col("fecha_creacion")))
         .withColumn("fecha_cierre_key", F.coalesce(_clave_fecha(F.col("fecha_cierre")), F.lit(-1)))
         .withColumn("anio_mes_atencion", F.date_format(F.col("fecha_atencion"), "yyyy-MM"))
-        .withColumn("anticipacion_horas",
-                    (F.unix_micros(F.col("inicio")) - F.unix_micros(F.col("creada_en"))) / F.lit(3_600_000_000.0))
-        .withColumn("duracion_minutos",
-                    ((F.unix_micros(F.col("fin")) - F.unix_micros(F.col("inicio"))) / F.lit(60_000_000)).cast("int"))
+        .withColumn(
+            "anticipacion_horas",
+            (F.unix_micros(F.col("inicio")) - F.unix_micros(F.col("creada_en")))
+            / F.lit(3_600_000_000.0),
+        )
+        .withColumn(
+            "duracion_minutos",
+            (
+                (F.unix_micros(F.col("fin")) - F.unix_micros(F.col("inicio"))) / F.lit(60_000_000)
+            ).cast("int"),
+        )
     )
 
-    fuera_de_rango = _alguna([(F.col(c) < F.lit(E.FECHA_MIN)) | (F.col(c) > F.lit(E.FECHA_MAX))
-                              for c in ("fecha_atencion", "fecha_creacion", "fecha_cierre")])
+    fuera_de_rango = _alguna(
+        [
+            (F.col(c) < F.lit(E.FECHA_MIN)) | (F.col(c) > F.lit(E.FECHA_MAX))
+            for c in ("fecha_atencion", "fecha_creacion", "fecha_cierre")
+        ]
+    )
     reglas = _reglas_comunes("cita") | {
         "estado_desconocido": ~estado.isin(*E.ESTADOS),
         "version_invalida": F.col("version") < 1,
@@ -236,10 +267,16 @@ def validar_citas(lineas: DataFrame, zonas: DataFrame, materializar: bool = Fals
         "zona_horaria_desconocida": F.col("zona_horaria").isNull(),
         "fecha_fuera_de_rango": fuera_de_rango,
     }
-    return _separar(df.withColumn("_motivo", _motivo(reglas)), "cita", E.CITA_NORMALIZADA.fieldNames(), materializar)
+    return _separar(
+        df.withColumn("_motivo", _motivo(reglas)),
+        "cita",
+        E.CITA_NORMALIZADA.fieldNames(),
+        materializar,
+    )
 
 
 # ---------------------------------------------------------------- todo junto
+
 
 def preparar(lectura: Lectura, materializar: bool = False) -> Preparado:
     """Valida y normaliza las cuatro entidades de los lotes leídos. Las citas toman la zona horaria de las clínicas
@@ -249,9 +286,21 @@ def preparar(lectura: Lectura, materializar: bool = False) -> Preparado:
     `materializar` guarda en caché las citas validadas (`_separar`); entonces quien llama tiene que liberar
     `Preparado.materializados` al terminar. Las dimensiones son pocas filas: no vale la pena."""
     spark = lectura.lineas["cita"].sparkSession
-    dims = {e: validar_dimension(lectura.lineas[e], e, zonas_iana(spark) if e == "clinica" else None)
-            for e in DIMENSIONES}
-    citas = validar_citas(lectura.lineas["cita"], zonas_vigentes(dims["clinica"].validas), materializar)
-    cuarentena = reduce(DataFrame.unionByName, [citas.rechazadas] + [d.rechazadas for d in dims.values()])
-    return Preparado(citas.validas, dims["clinica"].validas, dims["profesional"].validas, dims["servicio"].validas,
-                     cuarentena, [citas.materializado] if citas.materializado is not None else [])
+    dims = {
+        e: validar_dimension(lectura.lineas[e], e, zonas_iana(spark) if e == "clinica" else None)
+        for e in DIMENSIONES
+    }
+    citas = validar_citas(
+        lectura.lineas["cita"], zonas_vigentes(dims["clinica"].validas), materializar
+    )
+    cuarentena = reduce(
+        DataFrame.unionByName, [citas.rechazadas] + [d.rechazadas for d in dims.values()]
+    )
+    return Preparado(
+        citas.validas,
+        dims["clinica"].validas,
+        dims["profesional"].validas,
+        dims["servicio"].validas,
+        cuarentena,
+        [citas.materializado] if citas.materializado is not None else [],
+    )

@@ -11,8 +11,15 @@ import extraccion
 import generar_rendimiento as gr
 from etl.lotes import verificar_lote
 
-PARAMETROS = dict(semilla=7, citas=3000, clinicas=3, profesionales=8, incrementales=4, duplicados=0.05,
-                  atrasadas=0.05)
+PARAMETROS = dict(
+    semilla=7,
+    citas=3000,
+    clinicas=3,
+    profesionales=8,
+    incrementales=4,
+    duplicados=0.05,
+    atrasadas=0.05,
+)
 
 
 def generar(destino, **cambios):
@@ -34,22 +41,26 @@ def conjunto(tmp_path_factory):
 
 # ---------- Reproducible ----------
 
+
 def test_la_misma_semilla_produce_los_mismos_bytes(tmp_path, conjunto):
     destino, _, lotes, _ = conjunto
     generar(tmp_path)
     for lote in lotes:
-        assert (tmp_path / "crudo/lotes" / lote / "_MANIFEST.json").read_bytes() == \
-            (destino / "crudo/lotes" / lote / "_MANIFEST.json").read_bytes()
+        assert (tmp_path / "crudo/lotes" / lote / "_MANIFEST.json").read_bytes() == (
+            destino / "crudo/lotes" / lote / "_MANIFEST.json"
+        ).read_bytes()
 
 
 def test_otra_semilla_produce_otros_datos(tmp_path, conjunto):
     destino, _, lotes, _ = conjunto
     generar(tmp_path, semilla=8)
-    assert (tmp_path / "crudo/lotes" / lotes[0] / "citas.jsonl").read_bytes() != \
-        (destino / "crudo/lotes" / lotes[0] / "citas.jsonl").read_bytes()
+    assert (tmp_path / "crudo/lotes" / lotes[0] / "citas.jsonl").read_bytes() != (
+        destino / "crudo/lotes" / lotes[0] / "citas.jsonl"
+    ).read_bytes()
 
 
 # ---------- Forma: intercambiable con un lote real ----------
+
 
 def test_cada_lote_cumple_la_regla_del_consumidor_del_etl(conjunto):
     destino, _, lotes, _ = conjunto
@@ -63,17 +74,46 @@ def test_cada_lote_cumple_la_regla_del_consumidor_del_etl(conjunto):
 
 def test_las_columnas_son_las_del_extractor_real(conjunto):
     destino, _, lotes, por_lote = conjunto
-    columnas_cita = ["cita_id", "clinica_id", "profesional_id", "servicio_id", "estado", "inicio", "fin", "creada_en",
-                     "cancelada_en", "actualizada_en", "cita_origen_id", "version"]
+    columnas_cita = [
+        "cita_id",
+        "clinica_id",
+        "profesional_id",
+        "servicio_id",
+        "estado",
+        "inicio",
+        "fin",
+        "creada_en",
+        "cancelada_en",
+        "actualizada_en",
+        "cita_origen_id",
+        "version",
+    ]
     assert all(list(c) == columnas_cita for c in por_lote[lotes[0]])
-    assert list(lineas(destino, lotes[0], "clinicas.jsonl")[0]) == ["clinica_id", "nombre", "identificador", "zona_horaria"]
-    assert list(lineas(destino, lotes[0], "profesionales.jsonl")[0]) == \
-        ["profesional_id", "clinica_id", "nombre", "especialidad", "activo"]
-    assert list(lineas(destino, lotes[0], "servicios.jsonl")[0]) == \
-        ["servicio_id", "clinica_id", "nombre", "especialidad", "duracion_minutos", "activo"]
+    assert list(lineas(destino, lotes[0], "clinicas.jsonl")[0]) == [
+        "clinica_id",
+        "nombre",
+        "identificador",
+        "zona_horaria",
+    ]
+    assert list(lineas(destino, lotes[0], "profesionales.jsonl")[0]) == [
+        "profesional_id",
+        "clinica_id",
+        "nombre",
+        "especialidad",
+        "activo",
+    ]
+    assert list(lineas(destino, lotes[0], "servicios.jsonl")[0]) == [
+        "servicio_id",
+        "clinica_id",
+        "nombre",
+        "especialidad",
+        "duracion_minutos",
+        "activo",
+    ]
 
 
 # ---------- Realista: lo que el ETL tiene que resolver ----------
+
 
 def test_tres_clinicas_varias_zonas_y_especialidades(conjunto):
     destino, _, lotes, _ = conjunto
@@ -91,22 +131,35 @@ def test_aparecen_los_cinco_estados(conjunto):
 def test_los_incrementales_cambian_citas_de_lotes_anteriores(conjunto):
     _, _, lotes, por_lote = conjunto
     vistas = {c["cita_id"] for c in por_lote[lotes[0]]}
-    cambiadas = [c for lote in lotes[1:] for c in por_lote[lote] if c["cita_id"] in vistas and c["version"] == 2]
+    cambiadas = [
+        c
+        for lote in lotes[1:]
+        for c in por_lote[lote]
+        if c["cita_id"] in vistas and c["version"] == 2
+    ]
     assert len(cambiadas) > 100
 
 
 def test_hay_duplicados_exactos_dentro_de_un_lote(conjunto):
     _, _, _, por_lote = conjunto
-    repetidas = [n for filas in por_lote.values()
-                 for n in Counter(json.dumps(c, sort_keys=True) for c in filas).values() if n > 1]
+    repetidas = [
+        n
+        for filas in por_lote.values()
+        for n in Counter(json.dumps(c, sort_keys=True) for c in filas).values()
+        if n > 1
+    ]
     assert len(repetidas) > 10
 
 
 def test_hay_versiones_atrasadas(conjunto):
     _, _, lotes, por_lote = conjunto
     v2_en = {c["cita_id"]: lotes.index(l) for l in lotes for c in por_lote[l] if c["version"] == 2}
-    atrasadas = [c for l in lotes for c in por_lote[l]
-                 if c["version"] == 1 and c["cita_id"] in v2_en and lotes.index(l) > v2_en[c["cita_id"]]]
+    atrasadas = [
+        c
+        for l in lotes
+        for c in por_lote[l]
+        if c["version"] == 1 and c["cita_id"] in v2_en and lotes.index(l) > v2_en[c["cita_id"]]
+    ]
     assert len(atrasadas) > 10
 
 
@@ -125,7 +178,7 @@ def test_cada_reprogramada_tiene_su_sucesora_y_la_sucesora_no_se_reprograma(conj
     assert reprogramadas
     for c in reprogramadas:
         [sucesora] = sucesoras[c["cita_id"]]
-        assert sucesora["creada_en"] == c["actualizada_en"]   # la misma transacción (RF10)
+        assert sucesora["creada_en"] == c["actualizada_en"]  # la misma transacción (RF10)
         assert sucesora["estado"] != "REPROGRAMADA"
 
 
@@ -133,10 +186,16 @@ def test_las_fechas_caen_dentro_de_dim_fecha_y_cada_cambio_dentro_de_su_ventana(
     destino, _, lotes, por_lote = conjunto
     v2_ya_vista = set()
     for lote in lotes:
-        ventana = json.loads((destino / "crudo/lotes" / lote / "_MANIFEST.json").read_text())["ventana"]
+        ventana = json.loads((destino / "crudo/lotes" / lote / "_MANIFEST.json").read_text())[
+            "ventana"
+        ]
         for c in por_lote[lote]:
             for campo in ("inicio", "fin", "creada_en"):
-                assert date(2024, 1, 1) <= datetime.fromisoformat(c[campo]).date() <= date(2028, 12, 31)
+                assert (
+                    date(2024, 1, 1)
+                    <= datetime.fromisoformat(c[campo]).date()
+                    <= date(2028, 12, 31)
+                )
             # Nada llega antes de ocurrir: todo cambio es anterior al corte de su lote.
             assert c["actualizada_en"] <= ventana["corte"]
             # Y cae dentro de la ventana, salvo las atrasadas (una v1 cuya v2 ya llegó), que a propósito llegan tarde.
@@ -147,6 +206,7 @@ def test_las_fechas_caen_dentro_de_dim_fecha_y_cada_cambio_dentro_de_su_ventana(
 
 
 # ---------- El ETL real lo acepta ----------
+
 
 def test_el_etl_de_b_lo_lee_sin_rechazos(tmp_path):
     """Intercambiable de verdad: el `transformar` de Persona B lee los lotes generados, no rechaza ninguna línea y
@@ -164,6 +224,7 @@ def test_el_etl_de_b_lo_lee_sin_rechazos(tmp_path):
 
 
 # ---------- Línea de comandos ----------
+
 
 def test_no_pisa_un_conjunto_existente(conjunto, capsys):
     destino, _, _, _ = conjunto

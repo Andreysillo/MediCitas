@@ -37,37 +37,53 @@ def entorno(data_root, tmp_path):
     """El entorno de airflow-scheduler (SPARK_CONF_DIR y DATA_ROOT), con el catálogo en una carpeta temporal."""
     conf = tmp_path / "conf"
     conf.mkdir()
-    (conf / "spark-defaults.conf").write_text(f"""
+    (conf / "spark-defaults.conf").write_text(
+        f"""
 spark.sql.session.timeZone UTC
 spark.ui.enabled false
 spark.sql.warehouse.dir {data_root}/warehouse
 spark.hadoop.javax.jdo.option.ConnectionURL jdbc:derby:;databaseName={tmp_path}/metastore;create=true
 spark.hadoop.datanucleus.schema.autoCreateAll true
 spark.hadoop.hive.metastore.schema.verification false
-""", encoding="utf-8")
+""",
+        encoding="utf-8",
+    )
     return {**os.environ, "SPARK_CONF_DIR": str(conf), "DATA_ROOT": str(data_root)}
 
 
 def _proceso(entorno, carpeta, *argumentos):
-    r = subprocess.run([sys.executable, *argumentos], env=entorno, cwd=carpeta, capture_output=True, text=True)
+    r = subprocess.run(
+        [sys.executable, *argumentos], env=entorno, cwd=carpeta, capture_output=True, text=True
+    )
     assert r.returncode == 0, r.stderr[-3000:]
     return json.loads(r.stdout.strip().splitlines()[-1])
 
 
 def test_consultar_por_nombre_desde_una_sesion_nueva(spark, control, entorno, tmp_path):
     # En una instalación nueva las tablas existen, vacías.
-    assert _proceso(entorno, tmp_path, "-m", "etl", "registrar") == {"estado": "OK", "tablas": sorted(E.TABLAS)}
+    assert _proceso(entorno, tmp_path, "-m", "etl", "registrar") == {
+        "estado": "OK",
+        "tablas": sorted(E.TABLAS),
+    }
     vacio = _proceso(entorno, tmp_path, "-c", SESION_NUEVA)
     assert vacio["filas"] == dict.fromkeys(E.TABLAS, 0)
     # El DDL entregado es exactamente el esquema con que el ETL escribe los archivos.
-    assert vacio["esquemas"] == {t: [[c.name, c.dataType.simpleString()] for c in esquema.fields]
-                                 for t, esquema in E.TABLAS.items()}
+    assert vacio["esquemas"] == {
+        t: [[c.name, c.dataType.simpleString()] for c in esquema.fields]
+        for t, esquema in E.TABLAS.items()
+    }
     assert vacio["tipo"] == ["EXTERNAL"]
 
     # Con datos, registrar de nuevo agrega las particiones que hay en el disco.
     publicar_simulado(spark, control, transformar(spark, control, [LOTE1]))
     _proceso(entorno, tmp_path, "-m", "etl", "registrar")
     lleno = _proceso(entorno, tmp_path, "-c", SESION_NUEVA)
-    assert lleno["filas"]["fact_cita"] == 13                                       # 4.5 del conjunto de control
-    assert lleno["por_clinica"] == [["andina", "2026-11", 1], ["andina", "2026-12", 1], ["norte", "2026-11", 5],
-                                    ["norte", "2026-12", 2], ["sur", "2026-11", 3], ["sur", "2026-12", 1]]
+    assert lleno["filas"]["fact_cita"] == 13  # 4.5 del conjunto de control
+    assert lleno["por_clinica"] == [
+        ["andina", "2026-11", 1],
+        ["andina", "2026-12", 1],
+        ["norte", "2026-11", 5],
+        ["norte", "2026-12", 2],
+        ["sur", "2026-11", 3],
+        ["sur", "2026-12", 1],
+    ]

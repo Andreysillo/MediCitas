@@ -35,7 +35,8 @@ PROGRAMACION = os.getenv("MEDICITAS_DAG_PROGRAMACION", "@hourly")
 
 def lotes_de(salida_json: str) -> str:
     """Filtro de las plantillas: de la línea JSON de `transformar`, la lista de lotes como "L1,L2". Si `transformar`
-    no imprimió un JSON válido, esto falla y la tarea que lo usa queda en rojo, que es lo correcto."""
+    no imprimió un JSON válido, esto falla y la tarea que lo usa queda en rojo, que es lo correcto.
+    """
     return ",".join(json.loads(salida_json)["lotes"])
 
 
@@ -59,14 +60,26 @@ with DAG(
         "execution_timeout": timedelta(minutes=30),
     },
     params={
-        "extraer": Param(True, type="boolean",
-                         description="false: no extrae, solo aplica lotes que ya existen (control o reproceso)"),
-        "lotes": Param([], type="array", items={"type": "string", "pattern": seleccion.PATRON_LOTE.pattern},
-                       description="Lotes a aplicar aunque ya estén aplicados. Vacío: los pendientes"),
-        "desde": Param(None, type=["null", "string"], format="date",
-                       description="Reaplica los lotes con corte desde este día (AAAA-MM-DD, UTC)"),
-        "hasta": Param(None, type=["null", "string"], format="date",
-                       description="... hasta este día, incluido"),
+        "extraer": Param(
+            True,
+            type="boolean",
+            description="false: no extrae, solo aplica lotes que ya existen (control o reproceso)",
+        ),
+        "lotes": Param(
+            [],
+            type="array",
+            items={"type": "string", "pattern": seleccion.PATRON_LOTE.pattern},
+            description="Lotes a aplicar aunque ya estén aplicados. Vacío: los pendientes",
+        ),
+        "desde": Param(
+            None,
+            type=["null", "string"],
+            format="date",
+            description="Reaplica los lotes con corte desde este día (AAAA-MM-DD, UTC)",
+        ),
+        "hasta": Param(
+            None, type=["null", "string"], format="date", description="... hasta este día, incluido"
+        ),
     },
     user_defined_filters={"lotes": lotes_de},
     tags=["medicitas", "etapa2"],
@@ -107,6 +120,8 @@ with DAG(
 
     # Si Superset no responde, la tarea queda en rojo para que se vea; los datos ya están publicados y la caché vence
     # sola en 10 minutos (10-superset.md, sección 5).
-    invalidar_cache = PythonOperator(task_id="invalidar_cache", python_callable=cache_superset.invalidar)
+    invalidar_cache = PythonOperator(
+        task_id="invalidar_cache", python_callable=cache_superset.invalidar
+    )
 
     [recuperar, extraer] >> elegir >> transformar >> validar >> publicar >> invalidar_cache

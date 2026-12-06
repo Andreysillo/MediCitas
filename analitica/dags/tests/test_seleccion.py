@@ -11,7 +11,7 @@ def carpeta(tmp_path):
     for lote in ("L20261125T000000Z", "L20261201T120000Z", "L20261220T000000Z"):
         (tmp_path / lote).mkdir()
         (tmp_path / lote / "_MANIFEST.json").write_text("{}")
-    (tmp_path / "L20261221T000000Z").mkdir()          # sin manifiesto: no es un lote
+    (tmp_path / "L20261221T000000Z").mkdir()  # sin manifiesto: no es un lote
     (tmp_path / "notas").mkdir()
     return tmp_path
 
@@ -21,7 +21,11 @@ def test_sin_parametros_se_aplican_los_pendientes(carpeta):
 
 
 def test_solo_cuentan_los_lotes_con_manifiesto(carpeta):
-    assert seleccion.lotes_listos(carpeta) == ["L20261125T000000Z", "L20261201T120000Z", "L20261220T000000Z"]
+    assert seleccion.lotes_listos(carpeta) == [
+        "L20261125T000000Z",
+        "L20261201T120000Z",
+        "L20261220T000000Z",
+    ]
     assert seleccion.lotes_listos(carpeta / "no-existe") == []
 
 
@@ -36,8 +40,10 @@ def test_un_lote_inexistente_o_sin_manifiesto_es_un_error(carpeta):
 
 
 def test_periodo_con_ambos_dias_incluidos(carpeta):
-    assert seleccion.argumentos(carpeta, desde="2026-12-01", hasta="2026-12-20") == \
-        '--lotes "L20261201T120000Z,L20261220T000000Z"'
+    assert (
+        seleccion.argumentos(carpeta, desde="2026-12-01", hasta="2026-12-20")
+        == '--lotes "L20261201T120000Z,L20261220T000000Z"'
+    )
     assert seleccion.argumentos(carpeta, hasta="2026-11-25") == '--lotes "L20261125T000000Z"'
 
 

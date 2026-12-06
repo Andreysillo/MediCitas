@@ -33,7 +33,9 @@ def _argumentos(argv: list[str] | None) -> argparse.Namespace:
     fases.add_parser("registrar")
     for fase in ("transformar", "validar", "publicar"):
         cuales = fases.add_parser(fase).add_mutually_exclusive_group(required=True)
-        cuales.add_argument("--lotes", type=lambda texto: [lote for lote in texto.split(",") if lote])
+        cuales.add_argument(
+            "--lotes", type=lambda texto: [lote for lote in texto.split(",") if lote]
+        )
         if fase == "transformar":
             cuales.add_argument("--pendientes", action="store_true")
     return parser.parse_args(argv)
@@ -42,18 +44,22 @@ def _argumentos(argv: list[str] | None) -> argparse.Namespace:
 def ejecutar(argv: list[str] | None = None) -> dict:
     args = _argumentos(argv)
     data_root = Path(os.getenv("DATA_ROOT", "/data"))
-    dag_run_id = os.getenv("AIRFLOW_CTX_DAG_RUN_ID")   # la pone Airflow en las tareas
+    dag_run_id = os.getenv("AIRFLOW_CTX_DAG_RUN_ID")  # la pone Airflow en las tareas
 
     # Sin nada que hacer no se arranca Spark: el DAG corre cada hora y cada sesión cuesta segundos y 1 GB de memoria.
     if args.fase == "recuperar" and not rutas.diario(data_root).exists():
         return {"estado": "OK", "accion": "NADA"}
     if getattr(args, "lotes", None) == []:
-        return {"transformar": lambda: transformar(None, data_root, []).resumen,
-                "validar": lambda: validar(None, data_root, []),
-                "publicar": lambda: publicar(None, data_root, [], catalogo.SinCatalogo())}[args.fase]()
+        return {
+            "transformar": lambda: transformar(None, data_root, []).resumen,
+            "validar": lambda: validar(None, data_root, []),
+            "publicar": lambda: publicar(None, data_root, [], catalogo.SinCatalogo()),
+        }[args.fase]()
 
     # SPARK_CONF_DIR solo existe donde hay metastore (compose.yml, airflow-scheduler).
-    con_catalogo = args.fase in ("recuperar", "publicar", "registrar") and bool(os.getenv("SPARK_CONF_DIR"))
+    con_catalogo = args.fase in ("recuperar", "publicar", "registrar") and bool(
+        os.getenv("SPARK_CONF_DIR")
+    )
     spark = crear_sesion(f"medicitas-{args.fase}", hive=con_catalogo)
     try:
         if args.fase == "transformar":

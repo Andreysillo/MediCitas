@@ -17,7 +17,13 @@ BANDERAS = ("es_reservada", "es_atendida", "es_ausente", "es_cancelada", "es_rep
 
 # Sección 4.3: tras el lote 1.
 TRAS_LOTE_1 = {
-    ("C1", "2026-11"): {"ATENDIDA": 1, "AUSENTE": 1, "CANCELADA": 1, "REPROGRAMADA": 1, "RESERVADA": 1},
+    ("C1", "2026-11"): {
+        "ATENDIDA": 1,
+        "AUSENTE": 1,
+        "CANCELADA": 1,
+        "REPROGRAMADA": 1,
+        "RESERVADA": 1,
+    },
     ("C1", "2026-12"): {"RESERVADA": 2},
     ("C2", "2026-11"): {"ATENDIDA": 2, "AUSENTE": 1},
     ("C2", "2026-12"): {"RESERVADA": 1},
@@ -34,10 +40,19 @@ FINAL = {
     ("C3", "2026-12"): {"RESERVADA": 2},
 }
 # Sección 4.2: tras el lote 2 es igual al final, salvo C1 en diciembre (A08 todavía RESERVADA).
-TRAS_LOTE_2 = {**FINAL, ("C1", "2026-12"): {"ATENDIDA": 1, "AUSENTE": 1, "CANCELADA": 1, "RESERVADA": 2}}
+TRAS_LOTE_2 = {
+    **FINAL,
+    ("C1", "2026-12"): {"ATENDIDA": 1, "AUSENTE": 1, "CANCELADA": 1, "RESERVADA": 2},
+}
 # Sección 4.1, indicador d): anticipación promedio de las citas que no están REPROGRAMADAS.
-ANTICIPACION_FINAL = {("C1", "2026-11"): 96.0, ("C1", "2026-12"): 173.6, ("C2", "2026-11"): 56.0,
-                      ("C2", "2026-12"): 252.0, ("C3", "2026-11"): None, ("C3", "2026-12"): 199.0}
+ANTICIPACION_FINAL = {
+    ("C1", "2026-11"): 96.0,
+    ("C1", "2026-12"): 173.6,
+    ("C2", "2026-11"): 56.0,
+    ("C2", "2026-12"): 252.0,
+    ("C3", "2026-11"): None,
+    ("C3", "2026-12"): 199.0,
+}
 
 # Un lote entre el 1 (25 de noviembre) y el 2 (20 de diciembre).
 INTERMEDIO = "L20261201T000000Z"
@@ -62,11 +77,19 @@ def _hecho(spark, raiz):
     """código -> fila del hecho VISIBLE. Comprueba de paso las reglas del contrato 2 (sección 5) que no dependen de
     otras tablas: una fila por cita, exactamente una bandera de estado y ninguna clave nula."""
     filas = spark.read.schema(E.FACT_CITA).parquet(str(rutas.tabla(raiz, "fact_cita"))).collect()
-    assert len({(f.clinica_id, f.cita_id) for f in filas}) == len(filas), "cita repetida en el hecho"
+    assert len({(f.clinica_id, f.cita_id) for f in filas}) == len(
+        filas
+    ), "cita repetida en el hecho"
     for f in filas:
         assert sum(f[b] for b in BANDERAS) == 1, f.cita_id
-        assert None not in (f.clinica_key, f.profesional_key, f.servicio_key, f.fecha_atencion_key,
-                            f.fecha_creacion_key, f.fecha_cierre_key), f.cita_id
+        assert None not in (
+            f.clinica_key,
+            f.profesional_key,
+            f.servicio_key,
+            f.fecha_atencion_key,
+            f.fecha_creacion_key,
+            f.fecha_cierre_key,
+        ), f.cita_id
     return {_codigo(f.cita_id): f for f in filas}
 
 
@@ -82,14 +105,16 @@ def _anticipacion(filas):
     horas = defaultdict(list)
     for f in filas.values():
         clave = (CLINICA[f.clinica_id], f.anio_mes_atencion)
-        horas[clave]                                    # el grupo existe aunque no tenga citas que promediar
+        horas[clave]  # el grupo existe aunque no tenga citas que promediar
         if f.estado != "REPROGRAMADA":
             horas[clave].append(f.anticipacion_horas)
     return {clave: round(sum(h) / len(h), 2) if h else None for clave, h in horas.items()}
 
 
 def _archivos(raiz, mes):
-    return sorted(p.name for p in (rutas.tabla(raiz, "fact_cita") / f"anio_mes_atencion={mes}").iterdir())
+    return sorted(
+        p.name for p in (rutas.tabla(raiz, "fact_cita") / f"anio_mes_atencion={mes}").iterdir()
+    )
 
 
 def test_recorrido_del_conjunto_de_control(spark, control):
@@ -102,16 +127,31 @@ def test_recorrido_del_conjunto_de_control(spark, control):
     t2 = _aplicar(spark, control, [LOTE2])
     assert t2.resumen["particiones"] == [_p("2026-11", 9, False), _p("2026-12", 9, False)]
     filas = _hecho(spark, control)
-    assert len(filas) == 18                                            # 4.5
+    assert len(filas) == 18  # 4.5
     assert _por_estado(filas) == TRAS_LOTE_2
-    assert filas["A10"].profesional_key == 6                           # P6, el miembro inferido
-    assert (filas["A06"].anio_mes_atencion, filas["A06"].fecha_atencion_key) == ("2026-11", 20261130)
+    assert filas["A10"].profesional_key == 6  # P6, el miembro inferido
+    assert (filas["A06"].anio_mes_atencion, filas["A06"].fecha_atencion_key) == (
+        "2026-11",
+        20261130,
+    )
     a05 = filas["A05"]
-    assert (a05.estado, a05.es_atendida, a05.version_aplicada, a05.lote_id) == ("ATENDIDA", 1, 2, LOTE2)
-    assert (a05.fecha_cierre_key, a05.anticipacion_horas, a05.duracion_minutos) == (20261202, 316.0, 30)
+    assert (a05.estado, a05.es_atendida, a05.version_aplicada, a05.lote_id) == (
+        "ATENDIDA",
+        1,
+        2,
+        LOTE2,
+    )
+    assert (a05.fecha_cierre_key, a05.anticipacion_horas, a05.duracion_minutos) == (
+        20261202,
+        316.0,
+        30,
+    )
     assert filas["A10"].fecha_cierre_key == -1
     # Reprogramaciones (sección 3): la original apunta a su sucesora; la nueva, a su origen.
-    assert (filas["A04"].cita_sucesora_id, filas["A05"].cita_origen_id) == (gc.cid("A05"), gc.cid("A04"))
+    assert (filas["A04"].cita_sucesora_id, filas["A05"].cita_origen_id) == (
+        gc.cid("A05"),
+        gc.cid("A04"),
+    )
     assert (filas["A04"].es_por_reprogramacion, filas["A05"].es_por_reprogramacion) == (0, 1)
     assert filas["C01"].cita_sucesora_id == gc.cid("C02")
     noviembre = _archivos(control, "2026-11")
@@ -124,7 +164,7 @@ def test_recorrido_del_conjunto_de_control(spark, control):
     filas = _hecho(spark, control)
     assert _por_estado(filas) == FINAL
     assert _anticipacion(filas) == ANTICIPACION_FINAL
-    assert filas["A05"].version_aplicada == 2                          # la v1 atrasada no revierte
+    assert filas["A05"].version_aplicada == 2  # la v1 atrasada no revierte
 
     # Lote 2 otra vez (CA3): nada que aplicar, ninguna partición que reescribir.
     t4 = transformar(spark, control, [LOTE2])
@@ -142,8 +182,21 @@ def test_cita_que_cambia_de_particion(spark, data_root):
     assert t1.resumen["particiones"] == [_p("2026-11", 1, True), _p("2026-12", 1, True)]
 
     # En Bogotá (UTC-5), las 05:30 UTC del 1 de diciembre son las 00:30 del 1 de diciembre: A06 pasa a diciembre.
-    bogota = [{**c, "zona_horaria": "America/Bogota"} if c["clinica_id"] == gc.C1 else c for c in gc.CLINICAS]
-    a06_v2 = gc.cita("A06", gc.C1, 1, 1, "2026-12-01T05:30", "2026-11-24T05:30", "ATENDIDA", 2, "2026-12-01T06:30")
+    bogota = [
+        {**c, "zona_horaria": "America/Bogota"} if c["clinica_id"] == gc.C1 else c
+        for c in gc.CLINICAS
+    ]
+    a06_v2 = gc.cita(
+        "A06",
+        gc.C1,
+        1,
+        1,
+        "2026-12-01T05:30",
+        "2026-11-24T05:30",
+        "ATENDIDA",
+        2,
+        "2026-12-01T06:30",
+    )
     escribir_lote(data_root, "L20261202T000000Z", [a06_v2], clinicas=bogota)
     t2 = _aplicar(spark, data_root, ["L20261202T000000Z"])
 
@@ -170,10 +223,14 @@ def test_la_sucesora_reescribe_la_particion_de_la_original(spark, control):
     assert t.resumen["particiones"] == [_p("2026-12", 4, False), _p("2027-01", 1, True)]
     despues = _hecho(spark, control)
     assert despues["A07"].cita_sucesora_id == gc.cid("A21")
-    assert (despues["A21"].cita_origen_id, despues["A21"].es_por_reprogramacion) == (gc.cid("A07"), 1)
+    assert (despues["A21"].cita_origen_id, despues["A21"].es_por_reprogramacion) == (
+        gc.cid("A07"),
+        1,
+    )
     assert despues["A07"].asDict() == {**antes["A07"].asDict(), "cita_sucesora_id": gc.cid("A21")}
     assert {c: f for c, f in despues.items() if c not in ("A07", "A21")} == {
-        c: f for c, f in antes.items() if c != "A07"}
+        c: f for c, f in antes.items() if c != "A07"
+    }
 
 
 def test_la_original_que_llega_despues_toma_su_sucesora(spark, data_root):
@@ -182,10 +239,23 @@ def test_la_original_que_llega_despues_toma_su_sucesora(spark, data_root):
     escribir_lote(data_root, "L20261202T000000Z", [a31])
     _aplicar(spark, data_root, ["L20261202T000000Z"])
 
-    a30 = gc.cita("A30", gc.C1, 1, 1, "2026-11-20T15:00", "2026-11-10T15:00", "REPROGRAMADA", 2, "2026-12-01T15:00")
+    a30 = gc.cita(
+        "A30",
+        gc.C1,
+        1,
+        1,
+        "2026-11-20T15:00",
+        "2026-11-10T15:00",
+        "REPROGRAMADA",
+        2,
+        "2026-12-01T15:00",
+    )
     escribir_lote(data_root, "L20261203T000000Z", [a30])
     t = _aplicar(spark, data_root, ["L20261203T000000Z"])
 
     assert t.resumen["particiones"] == [_p("2026-11", 1, True)]
     filas = _hecho(spark, data_root)
-    assert (filas["A30"].cita_sucesora_id, filas["A31"].cita_origen_id) == (gc.cid("A31"), gc.cid("A30"))
+    assert (filas["A30"].cita_sucesora_id, filas["A31"].cita_origen_id) == (
+        gc.cid("A31"),
+        gc.cid("A30"),
+    )

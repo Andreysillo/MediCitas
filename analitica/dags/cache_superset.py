@@ -18,15 +18,32 @@ DATASETS = ("citas_indicadores", "ultima_carga")
 def cuerpo() -> dict:
     # Superset busca cada dataset por base, catálogo, esquema y nombre. Con el conector de Hive, el catálogo del dataset
     # es el esquema: sin "catalog", la búsqueda no encuentra nada y la invalidación no borra nada, en silencio.
-    return {"datasources": [{"datasource_name": nombre, "database_name": BASE_DE_DATOS, "catalog": ESQUEMA,
-                             "schema": ESQUEMA, "datasource_type": "table"} for nombre in DATASETS]}
+    return {
+        "datasources": [
+            {
+                "datasource_name": nombre,
+                "database_name": BASE_DE_DATOS,
+                "catalog": ESQUEMA,
+                "schema": ESQUEMA,
+                "datasource_type": "table",
+            }
+            for nombre in DATASETS
+        ]
+    }
 
 
 def invalidar() -> str:
     url = os.environ["SUPERSET_URL"]
     s = requests.Session()
-    r = s.post(f"{url}/api/v1/security/login", timeout=30, json={
-        "username": "servicio-etl", "password": os.environ["SUPERSET_ETL_PASSWORD"], "provider": "db"})
+    r = s.post(
+        f"{url}/api/v1/security/login",
+        timeout=30,
+        json={
+            "username": "servicio-etl",
+            "password": os.environ["SUPERSET_ETL_PASSWORD"],
+            "provider": "db",
+        },
+    )
     r.raise_for_status()
     s.headers["Authorization"] = f"Bearer {r.json()['access_token']}"
     r = s.get(f"{url}/api/v1/security/csrf_token/", timeout=30)

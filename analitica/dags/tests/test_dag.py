@@ -24,19 +24,31 @@ def dag():
 def renderizar(dag, task_id, params=None, xcom=None):
     """El comando que correría la tarea, con los parámetros por defecto más `params`, y con `xcom` como lo que
     devolvieron las tareas anteriores."""
+
     class TareaFalsa:
         def xcom_pull(self, task_ids):
             return xcom[task_ids]
 
-    contexto = {"params": {**{k: v.value for k, v in dag.params.items()}, **(params or {})}, "ti": TareaFalsa()}
+    contexto = {
+        "params": {**{k: v.value for k, v in dag.params.items()}, **(params or {})},
+        "ti": TareaFalsa(),
+    }
     return dag.get_template_env().from_string(dag.get_task(task_id).bash_command).render(**contexto)
 
 
 # ---------- Forma ----------
 
+
 def test_tareas_y_dependencias(dag):
-    assert sorted(dag.task_ids) == ["elegir_lotes", "extraer", "invalidar_cache", "publicar", "recuperar",
-                                    "transformar", "validar"]
+    assert sorted(dag.task_ids) == [
+        "elegir_lotes",
+        "extraer",
+        "invalidar_cache",
+        "publicar",
+        "recuperar",
+        "transformar",
+        "validar",
+    ]
     # recuperar y extraer, en paralelo; nada se aplica hasta que las dos terminaron.
     assert dag.get_task("recuperar").upstream_task_ids == set()
     assert dag.get_task("extraer").upstream_task_ids == set()
@@ -70,10 +82,16 @@ def test_reintentos_y_limite_de_tiempo(dag):
 
 
 def test_parametros_por_defecto(dag):
-    assert {k: v.value for k, v in dag.params.items()} == {"extraer": True, "lotes": [], "desde": None, "hasta": None}
+    assert {k: v.value for k, v in dag.params.items()} == {
+        "extraer": True,
+        "lotes": [],
+        "desde": None,
+        "hasta": None,
+    }
 
 
 # ---------- Comandos que genera ----------
+
 
 def test_extraer_corre_el_extractor_con_su_rol(dag):
     comando = renderizar(dag, "extraer")
@@ -92,7 +110,9 @@ def test_transformar_recibe_lo_que_eligio_elegir_lotes(dag):
 
 @pytest.mark.parametrize("tarea", ["validar", "publicar"])
 def test_validar_y_publicar_reciben_los_lotes_que_resolvio_transformar(dag, tarea):
-    salida = json.dumps({"estado": "LISTO", "lotes": ["L20261125T000000Z", "L20261220T000000Z"], "leidos": 28})
+    salida = json.dumps(
+        {"estado": "LISTO", "lotes": ["L20261125T000000Z", "L20261220T000000Z"], "leidos": 28}
+    )
     comando = renderizar(dag, tarea, xcom={"transformar": salida})
     assert comando == f'python -m etl {tarea} --lotes "L20261125T000000Z,L20261220T000000Z"'
 

@@ -21,8 +21,7 @@ CONFIG_OBLIGATORIA = {
 def crear_sesion(nombre: str = "medicitas-etl", hive: bool = False) -> SparkSession:
     """`hive=True` conecta la sesión con el Hive Metastore (su dirección viene de analitica/spark/spark-defaults.conf)."""
     constructor = (
-        SparkSession.builder
-        .appName(nombre)
+        SparkSession.builder.appName(nombre)
         .master(os.getenv("SPARK_MASTER", "local[*]"))
         # Los lotes son pequeños: 200 particiones de shuffle (el valor por defecto) solo agregarían tareas vacías.
         .config("spark.sql.shuffle.partitions", os.getenv("SPARK_SHUFFLE_PARTITIONS", "8"))

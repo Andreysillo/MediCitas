@@ -22,15 +22,25 @@ def main() -> int:
     spark = SparkSession.builder.appName("humo-entorno").enableHiveSupport().getOrCreate()
     try:
         spark.sql(f"CREATE DATABASE IF NOT EXISTS {BASE} LOCATION '{RUTA}'")
-        spark.sql(f"CREATE TABLE IF NOT EXISTS {BASE}.t (n INT, mes STRING) USING PARQUET PARTITIONED BY (mes) "
-                  f"LOCATION '{RUTA}/t'")
-        (spark.createDataFrame([(1, "2026-10"), (2, "2026-11")], "n int, mes string")
-         .write.mode("overwrite").partitionBy("mes").parquet(f"{RUTA}/t"))
-        spark.sql(f"ALTER TABLE {BASE}.t ADD IF NOT EXISTS PARTITION (mes='2026-10') PARTITION (mes='2026-11')")
+        spark.sql(
+            f"CREATE TABLE IF NOT EXISTS {BASE}.t (n INT, mes STRING) USING PARQUET PARTITIONED BY (mes) "
+            f"LOCATION '{RUTA}/t'"
+        )
+        (
+            spark.createDataFrame([(1, "2026-10"), (2, "2026-11")], "n int, mes string")
+            .write.mode("overwrite")
+            .partitionBy("mes")
+            .parquet(f"{RUTA}/t")
+        )
+        spark.sql(
+            f"ALTER TABLE {BASE}.t ADD IF NOT EXISTS PARTITION (mes='2026-10') PARTITION (mes='2026-11')"
+        )
 
         cursor = hive.connect(host="spark-thrift", port=10000).cursor()
         cursor.execute(f"REFRESH TABLE {BASE}.t")
-        cursor.execute(f"SELECT current_timezone(), mes, sum(n) FROM {BASE}.t GROUP BY mes ORDER BY mes")
+        cursor.execute(
+            f"SELECT current_timezone(), mes, sum(n) FROM {BASE}.t GROUP BY mes ORDER BY mes"
+        )
         filas = cursor.fetchall()
         esperado = [("UTC", "2026-10", 1), ("UTC", "2026-11", 2)]
         print("Thrift Server respondió:", filas)
@@ -41,7 +51,9 @@ def main() -> int:
         return 0
     finally:
         spark.sql(f"DROP DATABASE IF EXISTS {BASE} CASCADE")
-        shutil.rmtree(RUTA, ignore_errors=True)   # las tablas son externas: el DROP no borra los archivos
+        shutil.rmtree(
+            RUTA, ignore_errors=True
+        )  # las tablas son externas: el DROP no borra los archivos
         spark.stop()
 
 

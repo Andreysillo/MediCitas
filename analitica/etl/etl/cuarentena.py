@@ -33,9 +33,14 @@ def combinar(anterior: DataFrame, rechazos: DataFrame, lotes: list[str]) -> Data
     return anterior.where(~F.col("lote_id").isin(*lotes)).unionByName(rechazos)
 
 
-def preparar(spark: SparkSession, data_root: Path, rechazos: DataFrame, lotes: list[str], destino: Path) -> None:
+def preparar(
+    spark: SparkSession, data_root: Path, rechazos: DataFrame, lotes: list[str], destino: Path
+) -> None:
     """Escribe en `destino` (dentro del staging) la cuarentena completa que quedará visible al publicar."""
     # Un solo archivo: son pocas filas, y muchos archivos diminutos solo harían más lentas las lecturas.
-    (combinar(publicada(spark, data_root), rechazos, lotes)
-     .coalesce(1)
-     .write.mode("overwrite").parquet(str(destino)))
+    (
+        combinar(publicada(spark, data_root), rechazos, lotes)
+        .coalesce(1)
+        .write.mode("overwrite")
+        .parquet(str(destino))
+    )

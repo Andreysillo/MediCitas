@@ -34,7 +34,9 @@ class Catalogo:
         self.data_root = data_root
 
     def crear_tablas(self) -> None:
-        ddl = DDL.read_text(encoding="utf-8").replace("${warehouse}", str(rutas.warehouse(self.data_root)))
+        ddl = DDL.read_text(encoding="utf-8").replace(
+            "${warehouse}", str(rutas.warehouse(self.data_root))
+        )
         for sentencia in ddl.split(";"):
             if sentencia.strip():
                 self.spark.sql(sentencia)
@@ -42,18 +44,23 @@ class Catalogo:
     def sincronizar_particiones(self) -> None:
         for tabla, columna in E.PARTICION.items():
             nombre = f"{rutas.BASE_DE_DATOS}.{tabla}"
-            registradas = {fila[0] for fila in self.spark.sql(f"SHOW PARTITIONS {nombre}").collect()}
+            registradas = {
+                fila[0] for fila in self.spark.sql(f"SHOW PARTITIONS {nombre}").collect()
+            }
             en_disco = {p.name for p in rutas.tabla(self.data_root, tabla).glob(f"{columna}=*")}
-            for accion, particiones in (("ADD IF NOT EXISTS", en_disco - registradas),
-                                        ("DROP IF EXISTS", registradas - en_disco)):
+            for accion, particiones in (
+                ("ADD IF NOT EXISTS", en_disco - registradas),
+                ("DROP IF EXISTS", registradas - en_disco),
+            ):
                 for particion in sorted(particiones):
                     valor = particion.split("=", 1)[1]
                     self.spark.sql(f"ALTER TABLE {nombre} {accion} PARTITION ({columna}='{valor}')")
 
     def refrescar(self, tablas: list[str]) -> None:
         """El Thrift Server es otro proceso y recuerda la lista de archivos de cada tabla. Si no responde, esto falla y
-        la publicación no termina: las consultas siguen bloqueadas en vez de leer una lista vieja."""
-        from pyhive import hive   # solo hace falta donde hay Thrift Server
+        la publicación no termina: las consultas siguen bloqueadas en vez de leer una lista vieja.
+        """
+        from pyhive import hive  # solo hace falta donde hay Thrift Server
 
         conexion = hive.connect(host=os.getenv("SPARK_THRIFT_HOST", "spark-thrift"), port=10000)
         try:
@@ -68,7 +75,9 @@ def registrar(catalogo: Catalogo | SinCatalogo) -> dict:
     """Crea en el metastore lo que falte, sin tocar los archivos. Sirve en una instalación nueva (las tablas existen,
     vacías) y para rehacer el catálogo a partir de los Parquet si se pierde."""
     if isinstance(catalogo, SinCatalogo):
-        raise RuntimeError("no hay metastore para este DATA_ROOT: correr este comando en airflow-scheduler")
+        raise RuntimeError(
+            "no hay metastore para este DATA_ROOT: correr este comando en airflow-scheduler"
+        )
     catalogo.crear_tablas()
     catalogo.sincronizar_particiones()
     return {"estado": "OK", "tablas": sorted(E.TABLAS)}
@@ -80,4 +89,8 @@ def abrir(spark: SparkSession, data_root: Path) -> Catalogo | SinCatalogo:
     if spark.conf.get("spark.sql.catalogImplementation") != "hive":
         return SinCatalogo()
     configurado = spark.conf.get("spark.sql.warehouse.dir").removeprefix("file:")
-    return Catalogo(spark, data_root) if Path(configurado) == Path(data_root) / "warehouse" else SinCatalogo()
+    return (
+        Catalogo(spark, data_root)
+        if Path(configurado) == Path(data_root) / "warehouse"
+        else SinCatalogo()
+    )

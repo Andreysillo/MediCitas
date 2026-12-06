@@ -27,9 +27,14 @@ DASHBOARD = "indicadores"
 # libres sobre el dataset), todo can_write salvo el estado de los filtros, can_read|Dataset y can_read|Database
 # (verían el SQL y la conexión), can_read|RowLevelSecurity, SQL Lab, exportar CSV y ver la consulta de un gráfico.
 PERMISOS_CLINICA = [
-    ("can_read", "Dashboard"), ("can_read", "Chart"), ("can_dashboard", "Superset"),
-    ("can_read", "DashboardFilterStateRestApi"), ("can_write", "DashboardFilterStateRestApi"),
-    ("can_log", "Superset"), ("can_get", "MenuApi"), ("menu_access", "Dashboards"),
+    ("can_read", "Dashboard"),
+    ("can_read", "Chart"),
+    ("can_dashboard", "Superset"),
+    ("can_read", "DashboardFilterStateRestApi"),
+    ("can_write", "DashboardFilterStateRestApi"),
+    ("can_log", "Superset"),
+    ("can_get", "MenuApi"),
+    ("menu_access", "Dashboards"),
     ("can_userinfo", "UserDBModelView"),
     # El token CSRF: la interfaz lo pide para guardar el estado de los filtros. Sin él, además, una escritura prohibida
     # se rechazaría por CSRF (400) y no por permisos (403), y las pruebas no demostrarían nada.
@@ -46,7 +51,9 @@ def _rol(sm, nombre, permisos):
     for permiso, vista in permisos:
         pv = sm.find_permission_view_menu(permiso, vista)
         if pv is None:
-            sys.exit(f"no existe el permiso {permiso} sobre {vista}: ¿cambió la versión de Superset?")
+            sys.exit(
+                f"no existe el permiso {permiso} sobre {vista}: ¿cambió la versión de Superset?"
+            )
         vistas.append(pv)
     rol.permissions = vistas
     return rol
@@ -87,7 +94,11 @@ def main() -> None:
             rol.permissions = rol.permissions + acceso
             roles.append(rol)
 
-            regla = db.session.query(RowLevelSecurityFilter).filter_by(name=f"clinica {clinica}").one_or_none()
+            regla = (
+                db.session.query(RowLevelSecurityFilter)
+                .filter_by(name=f"clinica {clinica}")
+                .one_or_none()
+            )
             if regla is None:
                 regla = RowLevelSecurityFilter(name=f"clinica {clinica}")
                 db.session.add(regla)
@@ -99,11 +110,15 @@ def main() -> None:
 
             _cuenta(sm, f"{clinica}-admin", clinica, "Administración", rol, clave_clinicas)
 
-        _cuenta(sm, "servicio-etl", "Servicio", "ETL", _rol(sm, "servicio_etl", PERMISOS_ETL), clave_etl)
+        _cuenta(
+            sm, "servicio-etl", "Servicio", "ETL", _rol(sm, "servicio_etl", PERMISOS_ETL), clave_etl
+        )
 
         tablero.roles = roles
         db.session.commit()
-        print(f"seguridad lista: {len(roles)} clínicas, reglas RLS en {len(datasets)} datasets, cuenta servicio-etl")
+        print(
+            f"seguridad lista: {len(roles)} clínicas, reglas RLS en {len(datasets)} datasets, cuenta servicio-etl"
+        )
 
 
 if __name__ == "__main__":

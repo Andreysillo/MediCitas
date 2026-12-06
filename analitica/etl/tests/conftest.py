@@ -1,7 +1,7 @@
 """Pruebas del ETL: Spark en modo local, sin warehouse ni metastore. Cada prueba usa una carpeta temporal como DATA_ROOT.
 
 Los lotes de control los escribe el mismo generador que documenta los resultados esperados
-(datos/control/generar_control.py): las pruebas comparan contra lo calculado a mano en
+(analitica/conjunto_control/generar_control.py): las pruebas comparan contra lo calculado a mano en
 docs/etapa2/04-conjunto-control.md, no contra otro cálculo de Spark.
 """
 
@@ -18,9 +18,13 @@ from etl import esquemas as E
 from etl import rutas
 from etl.sesion import crear_sesion
 
-# analitica/etl/tests -> raíz del repositorio. En el contenedor, /opt/analitica/etl/tests -> /opt (con datos/ montado ahí).
-GENERADOR = Path(os.getenv("GENERADOR_CONTROL",
-                           Path(__file__).resolve().parents[3] / "datos" / "control" / "generar_control.py"))
+# analitica/etl/tests -> analitica. En el contenedor, /opt/analitica/etl/tests -> /opt/analitica.
+GENERADOR = Path(
+    os.getenv(
+        "GENERADOR_CONTROL",
+        Path(__file__).resolve().parents[2] / "conjunto_control" / "generar_control.py",
+    )
+)
 
 
 def _importar_generador():
@@ -62,23 +66,47 @@ def linea(fila) -> str:
     return fila if isinstance(fila, str) else json.dumps(fila, ensure_ascii=False)
 
 
-def escribir_lote(data_root: Path, lote: str, citas, clinicas=None, profesionales=None, servicios=None,
-                  carpeta: str = "lotes", **manifiesto) -> Path:
+def escribir_lote(
+    data_root: Path,
+    lote: str,
+    citas,
+    clinicas=None,
+    profesionales=None,
+    servicios=None,
+    carpeta: str = "lotes",
+    **manifiesto
+) -> Path:
     """Un lote con manifiesto correcto en crudo/<carpeta>/<lote>. Las filas pueden ser dict o texto ya armado (para
-    líneas que no son JSON). Lo que se pase en `manifiesto` reemplaza sus campos (para probar manifiestos dañados)."""
+    líneas que no son JSON). Lo que se pase en `manifiesto` reemplaza sus campos (para probar manifiestos dañados).
+    """
     destino = data_root / "crudo" / carpeta / lote
     destino.mkdir(parents=True)
     archivos = []
-    for nombre, filas in (("citas.jsonl", citas),
-                          ("clinicas.jsonl", gc.CLINICAS if clinicas is None else clinicas),
-                          ("profesionales.jsonl", gc.PROFESIONALES if profesionales is None else profesionales),
-                          ("servicios.jsonl", gc.SERVICIOS if servicios is None else servicios)):
+    for nombre, filas in (
+        ("citas.jsonl", citas),
+        ("clinicas.jsonl", gc.CLINICAS if clinicas is None else clinicas),
+        ("profesionales.jsonl", gc.PROFESIONALES if profesionales is None else profesionales),
+        ("servicios.jsonl", gc.SERVICIOS if servicios is None else servicios),
+    ):
         contenido = "".join(linea(f) + "\n" for f in filas).encode("utf-8")
         (destino / nombre).write_bytes(contenido)
-        archivos.append({"nombre": nombre, "registros": len(filas), "sha256": hashlib.sha256(contenido).hexdigest()})
-    datos = {"lote_id": lote, "esquema_version": 1, "tipo": "INCREMENTAL",
-             "ventana": {"desde": "2026-12-01T00:00:00.000000Z", "corte": "2026-12-02T00:00:00.000000Z"},
-             "extraido_en": "2026-12-02T00:00:01.000000Z", "archivos": archivos, "estado": "LISTO", **manifiesto}
+        archivos.append(
+            {
+                "nombre": nombre,
+                "registros": len(filas),
+                "sha256": hashlib.sha256(contenido).hexdigest(),
+            }
+        )
+    datos = {
+        "lote_id": lote,
+        "esquema_version": 1,
+        "tipo": "INCREMENTAL",
+        "ventana": {"desde": "2026-12-01T00:00:00.000000Z", "corte": "2026-12-02T00:00:00.000000Z"},
+        "extraido_en": "2026-12-02T00:00:01.000000Z",
+        "archivos": archivos,
+        "estado": "LISTO",
+        **manifiesto,
+    }
     (destino / "_MANIFEST.json").write_text(json.dumps(datos, indent=2), encoding="utf-8")
     return destino
 
@@ -100,7 +128,9 @@ def publicar_simulado(spark, data_root: Path, transformacion) -> None:
 
     # Las tablas que se reconstruyen completas (cuarentena y dimensiones) se reemplazan por su versión del staging.
     for preparada in transformacion.staging.iterdir():
-        if preparada.is_dir() and (preparada.name == "etl_cuarentena" or preparada.name.startswith("dim_")):
+        if preparada.is_dir() and (
+            preparada.name == "etl_cuarentena" or preparada.name.startswith("dim_")
+        ):
             visible = rutas.tabla(data_root, preparada.name)
             shutil.rmtree(visible, ignore_errors=True)
             shutil.copytree(preparada, visible)
@@ -108,5 +138,7 @@ def publicar_simulado(spark, data_root: Path, transformacion) -> None:
 
 def leer_hecho_simulado(spark, data_root: Path) -> set[tuple]:
     """(cita_id, estado, version_aplicada) de cada fila del hecho publicado."""
-    filas = spark.read.schema(E.FACT_CITA).parquet(str(rutas.tabla(data_root, "fact_cita"))).collect()
+    filas = (
+        spark.read.schema(E.FACT_CITA).parquet(str(rutas.tabla(data_root, "fact_cita"))).collect()
+    )
     return {(f.cita_id, f.estado, f.version_aplicada) for f in filas}

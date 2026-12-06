@@ -20,20 +20,26 @@ B, C, D = "b_ausentismo", "c_cancelacion", "d_anticipacion"
 NOV, DIC, ENE = "2026-11", "2026-12", "2027-01"
 
 # (b ausentismo %, c cancelación %, d anticipación h). None = sin datos.
-FINAL = {                                                        # 4.1
-    ("norte", NOV): (33.33, 25.00, 96.00), ("norte", DIC): (33.33, 20.00, 173.60),
-    ("sur", NOV): (33.33, 0.00, 56.00), ("sur", DIC): (0.00, 50.00, 252.00),
-    ("andina", NOV): (None, None, None), ("andina", DIC): (None, 0.00, 199.00),
+FINAL = {  # 4.1
+    ("norte", NOV): (33.33, 25.00, 96.00),
+    ("norte", DIC): (33.33, 20.00, 173.60),
+    ("sur", NOV): (33.33, 0.00, 56.00),
+    ("sur", DIC): (0.00, 50.00, 252.00),
+    ("andina", NOV): (None, None, None),
+    ("andina", DIC): (None, 0.00, 199.00),
 }
 TRAS_LOTE_2 = {**FINAL, ("norte", DIC): (50.00, 20.00, 173.60)}  # 4.2
-TRAS_LOTE_1 = {                                                  # 4.3
-    ("norte", NOV): (50.00, 25.00, 96.00), ("norte", DIC): (None, 0.00, 314.00),
-    ("sur", NOV): (33.33, 0.00, 56.00), ("sur", DIC): (None, 0.00, 312.00),
-    ("andina", NOV): (None, None, None), ("andina", DIC): (None, 0.00, 302.00),
+TRAS_LOTE_1 = {  # 4.3
+    ("norte", NOV): (50.00, 25.00, 96.00),
+    ("norte", DIC): (None, 0.00, 314.00),
+    ("sur", NOV): (33.33, 0.00, 56.00),
+    ("sur", DIC): (None, 0.00, 312.00),
+    ("andina", NOV): (None, None, None),
+    ("andina", DIC): (None, 0.00, 302.00),
 }
 PERIODO_VACIO = {(clinica, ENE): (None, None, None) for clinica in ("norte", "sur", "andina")}
 
-ESTADOS_FINAL = {                                                # 4.1 a)
+ESTADOS_FINAL = {  # 4.1 a)
     ("norte", NOV): {"ATENDIDA": 2, "AUSENTE": 1, "CANCELADA": 1, "REPROGRAMADA": 1},
     ("norte", DIC): {"ATENDIDA": 2, "AUSENTE": 1, "CANCELADA": 1, "RESERVADA": 1},
     ("sur", NOV): {"ATENDIDA": 2, "AUSENTE": 1},
@@ -42,13 +48,19 @@ ESTADOS_FINAL = {                                                # 4.1 a)
     ("andina", DIC): {"RESERVADA": 2},
 }
 P1, P2, P6 = "Dr. Andrés Solano", "Dra. María Jiménez", "Dra. Laura Méndez"
-POR_PROFESIONAL = {                                              # 4.4
-    (NOV, P1): (33.33, 0.00, 112.00), (NOV, P2): (None, 100.00, 48.00),
-    (DIC, P1): (100.00, 50.00, 180.00), (DIC, P2): (0.00, 0.00, 218.00), (DIC, P6): (None, 0.00, 72.00),
+POR_PROFESIONAL = {  # 4.4
+    (NOV, P1): (33.33, 0.00, 112.00),
+    (NOV, P2): (None, 100.00, 48.00),
+    (DIC, P1): (100.00, 50.00, 180.00),
+    (DIC, P2): (0.00, 0.00, 218.00),
+    (DIC, P6): (None, 0.00, 72.00),
 }
 ESTADOS_POR_PROFESIONAL = {
-    (NOV, P1): {"ATENDIDA": 2, "AUSENTE": 1}, (NOV, P2): {"CANCELADA": 1, "REPROGRAMADA": 1},
-    (DIC, P1): {"AUSENTE": 1, "CANCELADA": 1}, (DIC, P2): {"ATENDIDA": 2}, (DIC, P6): {"RESERVADA": 1},
+    (NOV, P1): {"ATENDIDA": 2, "AUSENTE": 1},
+    (NOV, P2): {"CANCELADA": 1, "REPROGRAMADA": 1},
+    (DIC, P1): {"AUSENTE": 1, "CANCELADA": 1},
+    (DIC, P2): {"ATENDIDA": 2},
+    (DIC, P6): {"RESERVADA": 1},
 }
 
 
@@ -61,7 +73,12 @@ class CatalogoDeSesion(Catalogo):
 
 
 def _consulta(spark, archivo, desde=NOV, hasta=ENE, clinica="todas", desglose="total"):
-    for variable, valor in {"desde": desde, "hasta": hasta, "clinica": clinica, "desglose": desglose}.items():
+    for variable, valor in {
+        "desde": desde,
+        "hasta": hasta,
+        "clinica": clinica,
+        "desglose": desglose,
+    }.items():
         spark.conf.set(variable, valor)
     return spark.sql((CONSULTAS / f"{archivo}.sql").read_text(encoding="utf-8"))
 
@@ -120,27 +137,45 @@ def test_citas_por_estado(spark, tras_cada_lote):
 
 def test_filtro_por_clinica_y_periodo(spark, tras_cada_lote):
     assert _tasas(spark, clinica="sur", desde=DIC, hasta=DIC) == {("sur", DIC): FINAL["sur", DIC]}
-    assert _estados(spark, clinica="sur", desde=DIC, hasta=DIC) == {("sur", DIC): ESTADOS_FINAL["sur", DIC]}
+    assert _estados(spark, clinica="sur", desde=DIC, hasta=DIC) == {
+        ("sur", DIC): ESTADOS_FINAL["sur", DIC]
+    }
 
 
 @pytest.mark.parametrize("archivo", ["a_citas_por_estado", B, C, D])
 def test_solo_lee_las_particiones_del_periodo(spark, tras_cada_lote, archivo):
     for desde, carpetas in ((DIC, 1), (NOV, 2)):
-        plan = _consulta(spark, archivo, desde=desde, hasta=DIC)._jdf.queryExecution().executedPlan().toString()
-        [lectura] = [linea for linea in plan.splitlines() if "FileScan" in linea and "fact_cita" in linea]
+        plan = (
+            _consulta(spark, archivo, desde=desde, hasta=DIC)
+            ._jdf.queryExecution()
+            .executedPlan()
+            .toString()
+        )
+        [lectura] = [
+            linea for linea in plan.splitlines() if "FileScan" in linea and "fact_cita" in linea
+        ]
         assert f"InMemoryFileIndex({carpetas} paths)" in lectura
 
 
 def test_desglose_por_profesional(spark, tras_cada_lote):
-    filtros = {"clave": ("mes", "desglose"), "clinica": "norte", "hasta": DIC, "desglose": "profesional"}
+    filtros = {
+        "clave": ("mes", "desglose"),
+        "clinica": "norte",
+        "hasta": DIC,
+        "desglose": "profesional",
+    }
     assert _tasas(spark, **filtros) == POR_PROFESIONAL
     assert _estados(spark, **filtros) == ESTADOS_POR_PROFESIONAL
 
 
 def test_desglose_por_servicio(spark, tras_cada_lote):
     """En sur cada profesional atiende un solo servicio: B05 (S3, 192 h) y B04 (S4, 312 h), de la sección 2."""
-    assert _tasas(spark, clave=("desglose",), clinica="sur", desde=DIC, hasta=DIC, desglose="servicio") == {
-        ("Consulta general",): (0.00, 0.00, 192.00), ("Consulta dermatológica",): (None, 100.00, 312.00)}
+    assert _tasas(
+        spark, clave=("desglose",), clinica="sur", desde=DIC, hasta=DIC, desglose="servicio"
+    ) == {
+        ("Consulta general",): (0.00, 0.00, 192.00),
+        ("Consulta dermatológica",): (None, 100.00, 312.00),
+    }
 
 
 def test_durante_una_publicacion_no_devuelven_nada(spark, tras_cada_lote):

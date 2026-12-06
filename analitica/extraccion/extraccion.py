@@ -121,7 +121,9 @@ def _guardar_checkpoint(ruta: Path, lote_id: str, corte: str) -> None:
     """Temporal y rename: el punto de control nunca queda a medias, o es el anterior o es el nuevo."""
     ruta.parent.mkdir(parents=True, exist_ok=True)
     temporal = ruta.with_suffix(".tmp")
-    _escribir_durable(temporal, json.dumps({"ultimo_lote_id": lote_id, "ultimo_corte": corte}).encode("utf-8"))
+    _escribir_durable(
+        temporal, json.dumps({"ultimo_lote_id": lote_id, "ultimo_corte": corte}).encode("utf-8")
+    )
     os.replace(temporal, ruta)
     _fsync_carpeta(ruta.parent)
 
@@ -137,14 +139,17 @@ def _leer_del_oltp(dsn: str, desde: str | None) -> tuple[datetime, dict[str, lis
         # La pausa dura hasta el COMMIT con que termina este `with`. Si una transacción larga la demora más que el
         # lock_timeout del rol (2 s), esto falla con LockNotAvailable antes de leer nada.
         corte = con.execute("SELECT extraccion_tomar_corte() AS corte").fetchone()["corte"]
-        filas = {archivo: con.execute(sql, {"desde": desde, "corte": corte}).fetchall()
-                 for archivo, sql in CONSULTAS.items()}
+        filas = {
+            archivo: con.execute(sql, {"desde": desde, "corte": corte}).fetchall()
+            for archivo, sql in CONSULTAS.items()
+        }
     return corte, filas, (time.perf_counter() - inicio_pausa) * 1000
 
 
 def _escribir_jsonl(ruta: Path, filas: Iterable[dict]) -> dict:
     """Escribe una línea por fila y devuelve el resumen del manifiesto: nombre, registros y SHA-256. `filas` puede ser
-    un generador: se escribe a medida que llega, sin tener el lote entero en memoria (el generador de rendimiento)."""
+    un generador: se escribe a medida que llega, sin tener el lote entero en memoria (el generador de rendimiento).
+    """
     sha = hashlib.sha256()
     registros = 0
     with open(ruta, "wb") as f:
@@ -175,8 +180,10 @@ def _validar(carpeta: Path, manifiesto: dict) -> None:
     for archivo in manifiesto["archivos"]:
         registros, sha = _contar_y_resumir(carpeta / archivo["nombre"])
         if registros != archivo["registros"] or sha != archivo["sha256"]:
-            raise RuntimeError(f"{archivo['nombre']} no coincide con el manifiesto: "
-                               f"{registros} registros y sha {sha[:12]} en el disco")
+            raise RuntimeError(
+                f"{archivo['nombre']} no coincide con el manifiesto: "
+                f"{registros} registros y sha {sha[:12]} en el disco"
+            )
 
 
 def preparar_zona(data_root: Path) -> dict[str, Path]:
@@ -188,14 +195,20 @@ def preparar_zona(data_root: Path) -> dict[str, Path]:
     return rutas
 
 
-def escribir_lote(data_root: Path, corte: datetime, desde: str | None, filas: dict[str, Iterable[dict]],
-                  extraido_en: datetime | None = None) -> dict:
+def escribir_lote(
+    data_root: Path,
+    corte: datetime,
+    desde: str | None,
+    filas: dict[str, Iterable[dict]],
+    extraido_en: datetime | None = None,
+) -> dict:
     """Escribe un lote completo con el protocolo del contrato 1 (sección 4) y devuelve su manifiesto: los cuatro
     archivos y el manifiesto en _tmp/, validación releyendo del disco, y un rename a lotes/ que lo hace aparecer de una
     vez. No mueve ningún punto de control: eso le toca a quien llama, y solo después de esto.
 
     La usan el extractor y el generador de rendimiento, así que un lote sintético y uno real tienen la misma forma y
-    pasan por la misma validación: son intercambiables para el ETL por construcción, no por disciplina."""
+    pasan por la misma validación: son intercambiables para el ETL por construcción, no por disciplina.
+    """
     rutas = _rutas(data_root)
     lote_id = "L" + corte.astimezone(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     final = rutas["lotes"] / lote_id
@@ -216,8 +229,10 @@ def escribir_lote(data_root: Path, corte: datetime, desde: str | None, filas: di
         "archivos": archivos,
         "estado": "LISTO",
     }
-    _escribir_durable(carpeta / "_MANIFEST.json",
-                      (json.dumps(manifiesto, ensure_ascii=False, indent=2) + "\n").encode("utf-8"))
+    _escribir_durable(
+        carpeta / "_MANIFEST.json",
+        (json.dumps(manifiesto, ensure_ascii=False, indent=2) + "\n").encode("utf-8"),
+    )
     _validar(carpeta, manifiesto)
 
     # El lote aparece completo en lotes/, de una vez.

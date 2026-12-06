@@ -16,15 +16,23 @@ def lotes_listos(carpeta: Path) -> list[str]:
     """Los lotes de lotes/ que tienen manifiesto, en orden de corte. Sin manifiesto, una carpeta no es un lote."""
     if not carpeta.exists():
         return []
-    return sorted(p.name for p in carpeta.iterdir() if PATRON_LOTE.match(p.name) and (p / "_MANIFEST.json").exists())
+    return sorted(
+        p.name
+        for p in carpeta.iterdir()
+        if PATRON_LOTE.match(p.name) and (p / "_MANIFEST.json").exists()
+    )
 
 
 def _dia_del_corte(lote_id: str) -> date:
     return date(int(lote_id[1:5]), int(lote_id[5:7]), int(lote_id[7:9]))
 
 
-def argumentos(carpeta: Path, lotes: list[str] | None = None, desde: str | None = None,
-               hasta: str | None = None) -> str:
+def argumentos(
+    carpeta: Path,
+    lotes: list[str] | None = None,
+    desde: str | None = None,
+    hasta: str | None = None,
+) -> str:
     """Los argumentos de `transformar`:
       - sin parámetros: `--pendientes` (los decide el ETL, que sabe cuáles ya aplicó);
       - `lotes`: esos, aunque ya se hayan aplicado (para demostrar que repetir no cambia nada);

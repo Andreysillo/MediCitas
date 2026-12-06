@@ -35,24 +35,31 @@ def foto(spark_sql, superset) -> dict:
         """Los títulos de los gráficos, datasets o dashboards que Superset tiene guardados."""
         r = admin.pedir("GET", f"{ruta}/?q=(page_size:100)")
         r.raise_for_status()
-        campo = {"chart": "slice_name", "dataset": "table_name", "dashboard": "dashboard_title"}[ruta]
+        campo = {"chart": "slice_name", "dataset": "table_name", "dashboard": "dashboard_title"}[
+            ruta
+        ]
         return sorted(fila[campo] for fila in r.json()["result"])
 
     resultado = {
         "filas": {t: spark_sql(f"SELECT count(*) FROM medicitas_dw.{t}")[0][0] for t in tablas},
         "particiones": [p for (p,) in spark_sql("SHOW PARTITIONS medicitas_dw.fact_cita")],
-        "hechos": repr(spark_sql("SELECT * FROM medicitas_dw.fact_cita ORDER BY clinica_id, cita_id")),
+        "hechos": repr(
+            spark_sql("SELECT * FROM medicitas_dw.fact_cita ORDER BY clinica_id, cita_id")
+        ),
         "indicadores": repr(sorted(por_spark_sql(spark_sql).items())),
         "superset": {ruta: nombres(ruta) for ruta in ("chart", "dataset", "dashboard")},
         "graficos_admin": {t: sorted(map(repr, datos(admin, t))) for t in GRAFICOS},
         "graficos_norte": {t: sorted(map(repr, datos(norte, t))) for t in GRAFICOS},
         "dashboard_norte": norte.pedir("GET", "dashboard/indicadores").status_code,
     }
-    return json.loads(json.dumps(resultado))   # como queda al leerla del archivo: listas en vez de tuplas
+    return json.loads(
+        json.dumps(resultado)
+    )  # como queda al leerla del archivo: listas en vez de tuplas
 
 
-def test_ca1_antes_de_reiniciar_se_guarda_lo_que_responden_spark_sql_y_superset(lotes_de_control, airflow, spark_sql,
-                                                                                superset):
+def test_ca1_antes_de_reiniciar_se_guarda_lo_que_responden_spark_sql_y_superset(
+    lotes_de_control, airflow, spark_sql, superset
+):
     if spark_sql("SELECT count(*) FROM medicitas_dw.fact_cita") == [(0,)]:
         assert airflow.ejecutar({"extraer": False, "lotes": list(CONTROL)}).estado == "success"
     antes = foto(spark_sql, superset)
@@ -65,5 +72,7 @@ def test_ca1_antes_de_reiniciar_se_guarda_lo_que_responden_spark_sql_y_superset(
 @pytest.mark.tras_reiniciar
 def test_ca1_tras_reiniciar_spark_metastore_y_superset_todo_sigue_igual(spark_sql, superset):
     if not FOTO.exists():
-        pytest.fail("no hay foto de antes del reinicio: esta prueba la lanza pruebas-e2e después de la fase 1")
+        pytest.fail(
+            "no hay foto de antes del reinicio: esta prueba la lanza pruebas-e2e después de la fase 1"
+        )
     assert foto(spark_sql, superset) == json.loads(FOTO.read_text(encoding="utf-8"))

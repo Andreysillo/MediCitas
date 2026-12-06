@@ -34,10 +34,15 @@ def _ruta(base: Path, entrada: dict) -> Path:
 
 def _entradas(data_root: Path, staging: Path, resumen: dict) -> list[dict]:
     """Qué se intercambia: las particiones afectadas del hecho y cada tabla que se preparó completa."""
-    entradas = [{"tabla": hecho.TABLA, "particion": p["particion"], "vacia": p["filas"] == 0}
-                for p in resumen["particiones"]]
-    entradas += [{"tabla": carpeta.name, "particion": None, "vacia": False}
-                 for carpeta in sorted(staging.iterdir()) if carpeta.is_dir() and carpeta.name != hecho.TABLA]
+    entradas = [
+        {"tabla": hecho.TABLA, "particion": p["particion"], "vacia": p["filas"] == 0}
+        for p in resumen["particiones"]
+    ]
+    entradas += [
+        {"tabla": carpeta.name, "particion": None, "vacia": False}
+        for carpeta in sorted(staging.iterdir())
+        if carpeta.is_dir() and carpeta.name != hecho.TABLA
+    ]
     return [{**e, "nueva": not _ruta(rutas.warehouse(data_root), e).exists()} for e in entradas]
 
 
@@ -46,9 +51,11 @@ def _tablas(diario: dict) -> list[str]:
 
 
 def _rutas_de(data_root: Path, diario: dict, entrada: dict) -> tuple[Path, Path, Path]:
-    return (_ruta(rutas.warehouse(data_root), entrada),
-            _ruta(rutas.staging(data_root, diario["lote_id"]), entrada),
-            _ruta(rutas.respaldo_raiz(data_root) / diario["lote_id"], entrada))
+    return (
+        _ruta(rutas.warehouse(data_root), entrada),
+        _ruta(rutas.staging(data_root, diario["lote_id"]), entrada),
+        _ruta(rutas.respaldo_raiz(data_root) / diario["lote_id"], entrada),
+    )
 
 
 def _mover(origen: Path, destino: Path) -> None:
@@ -69,7 +76,9 @@ def _intercambiar(data_root: Path, diario: dict) -> None:
             raise RuntimeError(f"falla simulada tras la entrada {n} (FALLAR_TRAS_ENTRADA)")
 
 
-def _revertir(spark: SparkSession, data_root: Path, catalogo: Catalogo | SinCatalogo, diario: dict) -> dict:
+def _revertir(
+    spark: SparkSession, data_root: Path, catalogo: Catalogo | SinCatalogo, diario: dict
+) -> dict:
     for entrada in reversed(diario["particiones"]):
         visible, preparada, respaldo = _rutas_de(data_root, diario, entrada)
         # Lo visible es lo nuevo solo si ya salió del staging y, además, dejó respaldo o no había nada antes.
@@ -80,30 +89,48 @@ def _revertir(spark: SparkSession, data_root: Path, catalogo: Catalogo | SinCata
 
     catalogo.sincronizar_particiones()
     catalogo.refrescar(_tablas(diario))
-    control.registrar_particiones(spark, data_root, diario["lote_id"], _particiones(diario), control.REVERTIDA)
+    control.registrar_particiones(
+        spark, data_root, diario["lote_id"], _particiones(diario), control.REVERTIDA
+    )
     control.registrar_lotes(spark, data_root, diario["lotes_aplicados"], control.PENDIENTE)
-    control.estado_capa(spark, data_root, control.DISPONIBLE, control.ultima_carga(spark, data_root))
+    control.estado_capa(
+        spark, data_root, control.DISPONIBLE, control.ultima_carga(spark, data_root)
+    )
     catalogo.refrescar(TABLAS_DE_CONTROL)
     shutil.rmtree(rutas.respaldo_raiz(data_root), ignore_errors=True)
     rutas.diario(data_root).unlink()
     return {"estado": "OK", "accion": "REVERTIDA", "lotes": diario["lotes"]}
 
 
-def _completar(spark: SparkSession, data_root: Path, catalogo: Catalogo | SinCatalogo, diario: dict) -> dict:
+def _completar(
+    spark: SparkSession, data_root: Path, catalogo: Catalogo | SinCatalogo, diario: dict
+) -> dict:
     control.registrar_lotes(spark, data_root, diario["lotes_aplicados"], control.APLICADO)
-    control.registrar_particiones(spark, data_root, diario["lote_id"], _particiones(diario), control.PUBLICADA)
+    control.registrar_particiones(
+        spark, data_root, diario["lote_id"], _particiones(diario), control.PUBLICADA
+    )
     # Reprocesar un lote viejo no hace retroceder el "último lote" que muestra el dashboard.
     anterior = control.ultima_carga(spark, data_root) or {"ultimo_lote_id": diario["lote_id"]}
-    control.estado_capa(spark, data_root, control.DISPONIBLE, {
-        "ultimo_lote_id": max(anterior["ultimo_lote_id"], diario["lote_id"]),
-        "completada_en": diario["completada_en"]})
+    control.estado_capa(
+        spark,
+        data_root,
+        control.DISPONIBLE,
+        {
+            "ultimo_lote_id": max(anterior["ultimo_lote_id"], diario["lote_id"]),
+            "completada_en": diario["completada_en"],
+        },
+    )
     catalogo.refrescar(TABLAS_DE_CONTROL)
     shutil.rmtree(rutas.respaldo_raiz(data_root), ignore_errors=True)
     shutil.rmtree(rutas.staging(data_root, diario["lote_id"]), ignore_errors=True)
     rutas.diario(data_root).unlink()
-    return {"estado": "OK", "accion": "COMPLETADA", "lotes": diario["lotes"],
-            "aplicados": sum(f["registros_aplicados"] for f in diario["lotes_aplicados"]),
-            "particiones": _particiones(diario)}
+    return {
+        "estado": "OK",
+        "accion": "COMPLETADA",
+        "lotes": diario["lotes"],
+        "aplicados": sum(f["registros_aplicados"] for f in diario["lotes_aplicados"]),
+        "particiones": _particiones(diario),
+    }
 
 
 def _particiones(diario: dict) -> list[str]:
@@ -119,8 +146,13 @@ def recuperar(spark: SparkSession, data_root: Path, catalogo: Catalogo | SinCata
     return resolver(spark, data_root, catalogo, diario)
 
 
-def publicar(spark: SparkSession, data_root: Path, lotes: list[str], catalogo: Catalogo | SinCatalogo,
-             dag_run_id: str | None = None) -> dict:
+def publicar(
+    spark: SparkSession,
+    data_root: Path,
+    lotes: list[str],
+    catalogo: Catalogo | SinCatalogo,
+    dag_run_id: str | None = None,
+) -> dict:
     lotes = sorted(set(lotes))
     if not lotes:
         return {"estado": "OK", "lotes": [], "aplicados": 0, "particiones": []}
@@ -137,12 +169,18 @@ def publicar(spark: SparkSession, data_root: Path, lotes: list[str], catalogo: C
     # Sin diario, un respaldo es basura de una limpieza interrumpida.
     shutil.rmtree(rutas.respaldo_raiz(data_root), ignore_errors=True)
     catalogo.crear_tablas()
-    diario = {"lote_id": staging.name, "lotes": lotes, "fase": PUBLICANDO,
-              "particiones": _entradas(data_root, staging, resumen),
-              "lotes_aplicados": filas_de_lote(data_root, resumen, dag_run_id)}
+    diario = {
+        "lote_id": staging.name,
+        "lotes": lotes,
+        "fase": PUBLICANDO,
+        "particiones": _entradas(data_root, staging, resumen),
+        "lotes_aplicados": filas_de_lote(data_root, resumen, dag_run_id),
+    }
     rutas.escribir_json(rutas.diario(data_root), diario)
 
-    control.estado_capa(spark, data_root, control.PUBLICANDO, control.ultima_carga(spark, data_root))
+    control.estado_capa(
+        spark, data_root, control.PUBLICANDO, control.ultima_carga(spark, data_root)
+    )
     catalogo.refrescar(["etl_ultima_carga"])
     _intercambiar(data_root, diario)
     catalogo.sincronizar_particiones()

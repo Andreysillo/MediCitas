@@ -32,12 +32,15 @@ def test_sin_manifiesto_no_es_un_lote(data_root):
         verificar_lote(data_root, LOTE)
 
 
-@pytest.mark.parametrize("campo, valor, mensaje", [
-    ("estado", "ESCRIBIENDO", "se esperaba 'LISTO'"),
-    ("esquema_version", 2, "esquema_version 2 desconocida"),
-    ("lote_id", "L20200101T000000Z", "dice ser del lote"),
-    ("tipo", "PARCIAL", "tipo 'PARCIAL'"),
-])
+@pytest.mark.parametrize(
+    "campo, valor, mensaje",
+    [
+        ("estado", "ESCRIBIENDO", "se esperaba 'LISTO'"),
+        ("esquema_version", 2, "esquema_version 2 desconocida"),
+        ("lote_id", "L20200101T000000Z", "dice ser del lote"),
+        ("tipo", "PARCIAL", "tipo 'PARCIAL'"),
+    ],
+)
 def test_manifiesto_que_no_cumple_el_contrato(data_root, campo, valor, mensaje):
     escribir_lote(data_root, LOTE, [_cita()], **{campo: valor})
     with pytest.raises(LoteNoListo, match=mensaje):
@@ -57,7 +60,9 @@ def test_archivo_alterado_con_el_mismo_conteo(data_root):
     """Mismo número de líneas, otro contenido: lo detecta el SHA-256, no el conteo."""
     carpeta = escribir_lote(data_root, LOTE, [_cita()])
     ruta = carpeta / "citas.jsonl"
-    ruta.write_text(ruta.read_text(encoding="utf-8").replace("RESERVADA", "AUSENTE"), encoding="utf-8")
+    ruta.write_text(
+        ruta.read_text(encoding="utf-8").replace("RESERVADA", "AUSENTE"), encoding="utf-8"
+    )
     with pytest.raises(LoteNoListo, match="citas.jsonl no coincide"):
         verificar_lote(data_root, LOTE)
 
@@ -90,7 +95,9 @@ def test_leer_varios_lotes(spark, control):
 
     filas = lectura.lineas["cita"].collect()
     for lote in (LOTE1, LOTE2, LOTE3):
-        en_disco = (carpeta_lotes(control) / lote / "citas.jsonl").read_text(encoding="utf-8").splitlines()
+        en_disco = (
+            (carpeta_lotes(control) / lote / "citas.jsonl").read_text(encoding="utf-8").splitlines()
+        )
         assert sorted(f.registro for f in filas if f.lote_id == lote) == sorted(en_disco)
     assert lectura.lineas["clinica"].count() == 9
     assert lectura.lineas["profesional"].where("lote_id = 'L20261222T000000Z'").count() == 6

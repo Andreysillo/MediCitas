@@ -17,8 +17,20 @@ from conftest import DSN_ADMIN, DSN_EXTRACTOR, cancelar, crear_cita, otro_segund
 import extraccion
 
 # Las columnas exactas del contrato 1. Si apareciera, por ejemplo, paciente_id, la prueba falla (E2-10).
-CAMPOS_CITA = ["cita_id", "clinica_id", "profesional_id", "servicio_id", "estado", "inicio", "fin", "creada_en",
-               "cancelada_en", "actualizada_en", "cita_origen_id", "version"]
+CAMPOS_CITA = [
+    "cita_id",
+    "clinica_id",
+    "profesional_id",
+    "servicio_id",
+    "estado",
+    "inicio",
+    "fin",
+    "creada_en",
+    "cancelada_en",
+    "actualizada_en",
+    "cita_origen_id",
+    "version",
+]
 
 
 def extraer(tmp_path):
@@ -45,7 +57,10 @@ def lotes(tmp_path):
 
 # ---------- Carga inicial y formato (E2-1, E2-3, E2-4) ----------
 
-def test_carga_inicial_trae_la_cita_un_manifiesto_valido_y_mueve_el_checkpoint(tmp_path, admin, clinica):
+
+def test_carga_inicial_trae_la_cita_un_manifiesto_valido_y_mueve_el_checkpoint(
+    tmp_path, admin, clinica
+):
     cita = crear_cita(admin, clinica)
 
     r = extraer(tmp_path)
@@ -70,17 +85,26 @@ def test_carga_inicial_trae_la_cita_un_manifiesto_valido_y_mueve_el_checkpoint(t
     # Las dimensiones vienen completas y con los nombres del contrato.
     clinicas = {c["clinica_id"]: c for c in leer(tmp_path, r["lote_id"], "clinicas.jsonl")}
     assert clinicas[str(clinica["clinica"])]["zona_horaria"] == "America/Costa_Rica"
-    profesionales = {p["profesional_id"]: p for p in leer(tmp_path, r["lote_id"], "profesionales.jsonl")}
+    profesionales = {
+        p["profesional_id"]: p for p in leer(tmp_path, r["lote_id"], "profesionales.jsonl")
+    }
     assert profesionales[str(clinica["profesional"])] == {
-        "profesional_id": str(clinica["profesional"]), "clinica_id": str(clinica["clinica"]),
-        "nombre": "Dra. Prueba", "especialidad": "General", "activo": True}
+        "profesional_id": str(clinica["profesional"]),
+        "clinica_id": str(clinica["clinica"]),
+        "nombre": "Dra. Prueba",
+        "especialidad": "General",
+        "activo": True,
+    }
 
     assert checkpoint(tmp_path) == {"ultimo_lote_id": r["lote_id"], "ultimo_corte": r["corte"]}
 
 
 # ---------- Incremental (E2-2) ----------
 
-def test_una_cita_cancelada_despues_de_un_lote_llega_en_el_siguiente_con_version_2(tmp_path, admin, clinica):
+
+def test_una_cita_cancelada_despues_de_un_lote_llega_en_el_siguiente_con_version_2(
+    tmp_path, admin, clinica
+):
     cancelada = crear_cita(admin, clinica)
     quieta = crear_cita(admin, clinica)
     primero = extraer(tmp_path)
@@ -96,14 +120,19 @@ def test_una_cita_cancelada_despues_de_un_lote_llega_en_el_siguiente_con_version
     assert str(quieta) not in citas
 
 
-def test_el_limite_inferior_es_inclusivo_una_marca_igual_al_corte_se_relee(tmp_path, admin, clinica):
+def test_el_limite_inferior_es_inclusivo_una_marca_igual_al_corte_se_relee(
+    tmp_path, admin, clinica
+):
     en_el_corte = crear_cita(admin, clinica)
-    marca = admin.execute("SELECT actualizada_en FROM cita WHERE id = %s", (en_el_corte,)).fetchone()["actualizada_en"]
+    marca = admin.execute(
+        "SELECT actualizada_en FROM cita WHERE id = %s", (en_el_corte,)
+    ).fetchone()["actualizada_en"]
     # Una cita escrita un microsegundo antes del corte anterior ya estaba en ese lote: no se relee.
     antes = crear_cita(admin, clinica, actualizada_en=marca - timedelta(microseconds=1))
     (tmp_path / "control").mkdir()
     (tmp_path / "control" / "extraccion_checkpoint.json").write_text(
-        json.dumps({"ultimo_lote_id": "L-anterior", "ultimo_corte": extraccion._iso(marca)}))
+        json.dumps({"ultimo_lote_id": "L-anterior", "ultimo_corte": extraccion._iso(marca)})
+    )
 
     r = extraer(tmp_path)
 
@@ -113,6 +142,7 @@ def test_el_limite_inferior_es_inclusivo_una_marca_igual_al_corte_se_relee(tmp_p
 
 
 # ---------- Transacciones concurrentes (E2-2, CA4) ----------
+
 
 def test_una_escritura_en_curso_se_espera_y_entra_en_el_mismo_lote(tmp_path, clinica):
     """La confirmación tardía: la cita se escribe ANTES de que el extractor pida la pausa, pero confirma DESPUÉS.
@@ -148,12 +178,15 @@ def test_una_escritura_durante_la_pausa_espera_y_cae_despues_del_corte(tmp_path,
         extractor.commit()  # suelta la pausa
     hilo.join(timeout=10)
 
-    marca = admin.execute("SELECT actualizada_en FROM cita WHERE id = %s", (resultado["cita"],)).fetchone()["actualizada_en"]
+    marca = admin.execute(
+        "SELECT actualizada_en FROM cita WHERE id = %s", (resultado["cita"],)
+    ).fetchone()["actualizada_en"]
     assert marca > corte
     # Y el lote que empieza en ese corte la trae.
     (tmp_path / "control").mkdir()
     (tmp_path / "control" / "extraccion_checkpoint.json").write_text(
-        json.dumps({"ultimo_lote_id": "L-anterior", "ultimo_corte": extraccion._iso(corte)}))
+        json.dumps({"ultimo_lote_id": "L-anterior", "ultimo_corte": extraccion._iso(corte)})
+    )
     assert str(resultado["cita"]) in citas_del_lote(tmp_path, extraer(tmp_path)["lote_id"])
 
 
@@ -166,13 +199,18 @@ def test_si_la_pausa_no_llega_en_2_segundos_desiste_sin_escribir_nada(tmp_path, 
         espera = time.perf_counter() - inicio
         escritor.rollback()
 
-    assert 1.5 < espera < 4, f"debía rendirse a los 2 s (lock_timeout del rol), tardó {espera:.1f} s"
+    assert (
+        1.5 < espera < 4
+    ), f"debía rendirse a los 2 s (lock_timeout del rol), tardó {espera:.1f} s"
     assert lotes(tmp_path) == [] and checkpoint(tmp_path) is None
 
 
 # ---------- Recuperación (E2-3, CA4) ----------
 
-def test_si_muere_al_escribir_archivos_no_hay_lote_y_el_reintento_repite_la_ventana(tmp_path, admin, clinica, monkeypatch):
+
+def test_si_muere_al_escribir_archivos_no_hay_lote_y_el_reintento_repite_la_ventana(
+    tmp_path, admin, clinica, monkeypatch
+):
     primero = extraer(tmp_path)
     cita = crear_cita(admin, clinica)
     otro_segundo()
@@ -191,20 +229,25 @@ def test_si_muere_al_escribir_archivos_no_hay_lote_y_el_reintento_repite_la_vent
     otro_segundo()
     reintento = extraer(tmp_path)
 
-    assert reintento["desde"] == primero["corte"]   # la misma ventana: nada se saltó
+    assert reintento["desde"] == primero["corte"]  # la misma ventana: nada se saltó
     assert str(cita) in citas_del_lote(tmp_path, reintento["lote_id"])
-    assert not any((tmp_path / "crudo" / "_tmp").iterdir())   # el intento interrumpido se descartó
+    assert not any((tmp_path / "crudo" / "_tmp").iterdir())  # el intento interrumpido se descartó
 
 
 def test_un_lote_que_no_coincide_con_el_disco_no_se_publica(tmp_path, admin, clinica, monkeypatch):
     """Si lo que el extractor cree haber escrito no es lo que quedó en el disco, el lote no aparece en lotes/ y el punto
-    de control no se mueve. Se simula haciendo que el manifiesto anuncie una cita más de las escritas."""
+    de control no se mueve. Se simula haciendo que el manifiesto anuncie una cita más de las escritas.
+    """
     crear_cita(admin, clinica)
     original = extraccion._escribir_jsonl
 
     def con_una_de_mas(ruta, filas):
         resumen = original(ruta, filas)
-        return {**resumen, "registros": resumen["registros"] + 1} if ruta.name == "citas.jsonl" else resumen
+        return (
+            {**resumen, "registros": resumen["registros"] + 1}
+            if ruta.name == "citas.jsonl"
+            else resumen
+        )
 
     monkeypatch.setattr(extraccion, "_escribir_jsonl", con_una_de_mas)
     with pytest.raises(RuntimeError, match="no coincide con el manifiesto"):
@@ -212,7 +255,9 @@ def test_un_lote_que_no_coincide_con_el_disco_no_se_publica(tmp_path, admin, cli
     assert lotes(tmp_path) == [] and checkpoint(tmp_path) is None
 
 
-def test_si_muere_tras_renombrar_el_reintento_relee_la_misma_ventana(tmp_path, admin, clinica, monkeypatch):
+def test_si_muere_tras_renombrar_el_reintento_relee_la_misma_ventana(
+    tmp_path, admin, clinica, monkeypatch
+):
     primero = extraer(tmp_path)
     cita = crear_cita(admin, clinica)
     otro_segundo()
@@ -231,5 +276,8 @@ def test_si_muere_tras_renombrar_el_reintento_relee_la_misma_ventana(tmp_path, a
 
     # Relectura, no pérdida: la cita viene en los dos lotes, con la misma versión, y el ETL la aplica una vez.
     assert reintento["desde"] == primero["corte"]
-    assert citas_del_lote(tmp_path, reintento["lote_id"])[str(cita)] == citas_del_lote(tmp_path, huerfano[0])[str(cita)]
+    assert (
+        citas_del_lote(tmp_path, reintento["lote_id"])[str(cita)]
+        == citas_del_lote(tmp_path, huerfano[0])[str(cita)]
+    )
     assert checkpoint(tmp_path)["ultimo_lote_id"] == reintento["lote_id"]

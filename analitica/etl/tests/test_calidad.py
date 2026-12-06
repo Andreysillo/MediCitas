@@ -21,10 +21,26 @@ LOTE = "L20261202T000000Z"
 def _texto(df):
     """Las citas con sus marcas de tiempo como texto UTC."""
     return df.select(
-        "lote_id", "cita_id", "clinica_id", "estado", "version", "cita_origen_id", "zona_horaria",
-        *[F.date_format(c, "yyyy-MM-dd HH:mm").alias(c) for c in ("inicio", "creada_en", "cerrada_en")],
-        "fecha_atencion", "fecha_creacion", "fecha_cierre", "fecha_atencion_key", "fecha_creacion_key",
-        "fecha_cierre_key", "anio_mes_atencion", "anticipacion_horas", "duracion_minutos",
+        "lote_id",
+        "cita_id",
+        "clinica_id",
+        "estado",
+        "version",
+        "cita_origen_id",
+        "zona_horaria",
+        *[
+            F.date_format(c, "yyyy-MM-dd HH:mm").alias(c)
+            for c in ("inicio", "creada_en", "cerrada_en")
+        ],
+        "fecha_atencion",
+        "fecha_creacion",
+        "fecha_cierre",
+        "fecha_atencion_key",
+        "fecha_creacion_key",
+        "fecha_cierre_key",
+        "anio_mes_atencion",
+        "anticipacion_horas",
+        "duracion_minutos",
     ).collect()
 
 
@@ -34,6 +50,7 @@ def _base(codigo, **cambios):
 
 
 # ---------------------------------------------------------------- conjunto de control
+
 
 @pytest.fixture(scope="module")
 def control_preparado(spark, tmp_path_factory):
@@ -51,16 +68,22 @@ def citas_control(control_preparado):
 
 def test_esquemas_de_salida(control_preparado):
     _, _, p = control_preparado
-    assert [(f.name, f.dataType) for f in p.citas.schema] == [(f.name, f.dataType) for f in CITA_NORMALIZADA]
-    assert [(f.name, f.dataType) for f in p.cuarentena.schema] == [(f.name, f.dataType) for f in CUARENTENA]
+    assert [(f.name, f.dataType) for f in p.citas.schema] == [
+        (f.name, f.dataType) for f in CITA_NORMALIZADA
+    ]
+    assert [(f.name, f.dataType) for f in p.cuarentena.schema] == [
+        (f.name, f.dataType) for f in CUARENTENA
+    ]
 
 
 def test_conteos_por_lote(control_preparado):
     """Sección 4.5: leídos, válidos y rechazados de citas.jsonl en cada lote."""
     _, lectura, p = control_preparado
     validos = {r.lote_id: r["count"] for r in p.citas.groupBy("lote_id").count().collect()}
-    rechazados = {r.lote_id: r["count"]
-                  for r in p.cuarentena.where("entidad = 'cita'").groupBy("lote_id").count().collect()}
+    rechazados = {
+        r.lote_id: r["count"]
+        for r in p.cuarentena.where("entidad = 'cita'").groupBy("lote_id").count().collect()
+    }
     assert lectura.leidos() == {LOTE1: 13, LOTE2: 15, LOTE3: 2}
     assert validos == {LOTE1: 13, LOTE2: 12, LOTE3: 2}
     assert rechazados == {LOTE2: 3}
@@ -69,7 +92,12 @@ def test_conteos_por_lote(control_preparado):
 def test_ninguna_linea_se_pierde(control_preparado):
     """Cada línea leída termina en válidas o en cuarentena (E2-5: no se descarta sin rastro)."""
     _, lectura, p = control_preparado
-    salidas = {"cita": p.citas, "clinica": p.clinicas, "profesional": p.profesionales, "servicio": p.servicios}
+    salidas = {
+        "cita": p.citas,
+        "clinica": p.clinicas,
+        "profesional": p.profesionales,
+        "servicio": p.servicios,
+    }
     for entidad, validas in salidas.items():
         rechazadas = p.cuarentena.where(F.col("entidad") == entidad).count()
         assert lectura.lineas[entidad].count() == validas.count() + rechazadas, entidad
@@ -84,7 +112,9 @@ def test_cuarentena_del_lote_2(control_preparado):
         (gc.cid("Q02"), "fin_antes_de_inicio"),
         (gc.cid("Q03"), "campo_obligatorio_nulo"),
     }
-    en_disco = (carpeta_lotes(raiz) / LOTE2 / "citas.jsonl").read_text(encoding="utf-8").splitlines()
+    en_disco = (
+        (carpeta_lotes(raiz) / LOTE2 / "citas.jsonl").read_text(encoding="utf-8").splitlines()
+    )
     assert sorted(f.registro for f in filas) == sorted(en_disco[-3:])
     assert {(f.lote_id, f.entidad) for f in filas} == {(LOTE2, "cita")}
     assert all(f.detectado_en is not None for f in filas)
@@ -92,11 +122,24 @@ def test_cuarentena_del_lote_2(control_preparado):
 
 # Sección 2 del conjunto de control: mes local (partición) y anticipación en horas de cada cita.
 ESPERADO = {
-    "A01": ("2026-11", 120), "A02": ("2026-11", 48), "A03": ("2026-11", 48), "A04": ("2026-11", 144),
-    "A05": ("2026-12", 316), "A06": ("2026-11", 168), "A07": ("2026-12", 312), "A08": ("2026-12", 120),
-    "A09": ("2026-12", 48), "A10": ("2026-12", 72), "B01": ("2026-11", 48), "B02": ("2026-11", 24),
-    "B03": ("2026-11", 96), "B04": ("2026-12", 312), "B05": ("2026-12", 192), "C01": ("2026-11", 96),
-    "C02": ("2026-12", 302), "C03": ("2026-12", 96),
+    "A01": ("2026-11", 120),
+    "A02": ("2026-11", 48),
+    "A03": ("2026-11", 48),
+    "A04": ("2026-11", 144),
+    "A05": ("2026-12", 316),
+    "A06": ("2026-11", 168),
+    "A07": ("2026-12", 312),
+    "A08": ("2026-12", 120),
+    "A09": ("2026-12", 48),
+    "A10": ("2026-12", 72),
+    "B01": ("2026-11", 48),
+    "B02": ("2026-11", 24),
+    "B03": ("2026-11", 96),
+    "B04": ("2026-12", 312),
+    "B05": ("2026-12", 192),
+    "C01": ("2026-11", 96),
+    "C02": ("2026-12", 302),
+    "C03": ("2026-12", 96),
 }
 
 
@@ -110,7 +153,7 @@ def test_mes_local_y_anticipacion(citas_control):
 def test_zona_horaria_cruza_el_dia_y_el_mes(citas_control):
     """A06: 05:30 UTC del 1 de diciembre es 23:30 del 30 de noviembre en Costa Rica (sección 3, 'Zona horaria')."""
     a06 = next(f for f in citas_control if f.cita_id == gc.cid("A06"))
-    assert a06.inicio == "2026-12-01 05:30"            # el instante se guarda en UTC
+    assert a06.inicio == "2026-12-01 05:30"  # el instante se guarda en UTC
     assert a06.zona_horaria == "America/Costa_Rica"
     assert a06.fecha_atencion == date(2026, 11, 30)
     assert a06.fecha_atencion_key == 20261130
@@ -126,21 +169,32 @@ def test_cada_clinica_usa_su_propia_zona(citas_control):
 
 def test_fecha_de_cierre(citas_control):
     """CANCELADA cierra en cancelada_en; ATENDIDA en su última modificación; RESERVADA no cierra (-1)."""
+
     def de(codigo, lote):
         return next(f for f in citas_control if f.cita_id == gc.cid(codigo) and f.lote_id == lote)
 
     a03 = de("A03", LOTE1)
-    assert (a03.cerrada_en, a03.fecha_cierre, a03.fecha_cierre_key) == ("2026-11-17 10:00", date(2026, 11, 17), 20261117)
+    assert (a03.cerrada_en, a03.fecha_cierre, a03.fecha_cierre_key) == (
+        "2026-11-17 10:00",
+        date(2026, 11, 17),
+        20261117,
+    )
     a01 = de("A01", LOTE1)
     assert (a01.cerrada_en, a01.fecha_cierre_key) == ("2026-11-10 16:00", 20261110)
     a05 = de("A05", LOTE1)
-    assert (a05.estado, a05.cerrada_en, a05.fecha_cierre, a05.fecha_cierre_key) == ("RESERVADA", None, None, -1)
+    assert (a05.estado, a05.cerrada_en, a05.fecha_cierre, a05.fecha_cierre_key) == (
+        "RESERVADA",
+        None,
+        None,
+        -1,
+    )
 
 
 @pytest.mark.parametrize("estado", ["ATENDIDA", "AUSENTE", "REPROGRAMADA"])
 def test_cierre_desconocido_en_citas_anteriores_a_la_012(spark, data_root, estado):
     """Una cita cerrada con versión 1 nunca pasó por el trigger de la 012 (historia previa o semilla): su actualizada_en
-    no es la fecha del desenlace, así que el cierre queda desconocido en vez de inventarse (02, sección 1)."""
+    no es la fecha del desenlace, así que el cierre queda desconocido en vez de inventarse (02, sección 1).
+    """
     escribir_lote(data_root, LOTE, [_base("A91", estado=estado, version=1)])
     [cita] = _texto(preparar(leer_lotes(spark, data_root, [LOTE])).citas)
     assert (cita.cerrada_en, cita.fecha_cierre, cita.fecha_cierre_key) == (None, None, -1)
@@ -175,29 +229,53 @@ def test_dimensiones_de_control(control_preparado):
 # ---------------------------------------------------------------- casos que el control no cubre
 
 CASOS = [
-    ("línea truncada", '{"cita_id": "0a000000-0000-0000-0000-00000000f010", "estado": ', "json_invalido"),
+    (
+        "línea truncada",
+        '{"cita_id": "0a000000-0000-0000-0000-00000000f010", "estado": ',
+        "json_invalido",
+    ),
     ("un arreglo, no un objeto", "[1, 2]", "json_invalido"),
     ("la palabra null", "null", "json_invalido"),
     ("fecha sin T ni Z", _base("Q12", inicio="2026-11-10 15:00:00"), "formato_invalido"),
     ("fecha sin microsegundos", _base("Q13", creada_en="2026-11-05T15:00:00Z"), "formato_invalido"),
     ("version como texto", _base("Q14", version="2"), "formato_invalido"),
     ("version decimal", _base("Q15", version=2.5), "formato_invalido"),
-    ("sin la clave estado", {k: v for k, v in _base("Q16").items() if k != "estado"}, "campo_obligatorio_nulo"),
+    (
+        "sin la clave estado",
+        {k: v for k, v in _base("Q16").items() if k != "estado"},
+        "campo_obligatorio_nulo",
+    ),
     ("profesional en blanco", _base("Q17", profesional_id="   "), "campo_obligatorio_nulo"),
     ("servicio que no es UUID", _base("Q18", servicio_id="consulta-1"), "uuid_invalido"),
     ("estado desconocido", _base("Q19", estado="EN_ESPERA"), "estado_desconocido"),
     ("version cero", _base("Q20", version=0), "version_invalida"),
     ("fin igual a inicio", _base("Q21", fin="2026-11-10T15:00:00.000000Z"), "fin_antes_de_inicio"),
     ("CANCELADA sin cancelada_en", _base("Q22", estado="CANCELADA"), "cancelacion_inconsistente"),
-    ("ATENDIDA con cancelada_en", _base("Q23", estado="ATENDIDA", version=2,
-                                        cancelada_en="2026-11-10T16:00:00.000000Z"), "cancelacion_inconsistente"),
-    ("se reprograma a sí misma", _base("Q24", cita_origen_id=gc.cid("Q24")), "cita_origen_invalida"),
-    ("clínica que no vino en el lote", _base("Q25", clinica_id="0c000000-0000-0000-0000-000000000099"),
-     "zona_horaria_desconocida"),
-    ("atención en 2030", _base("Q26", inicio="2030-01-10T15:00:00.000000Z", fin="2030-01-10T15:30:00.000000Z"),
-     "fecha_fuera_de_rango"),
-    ("dos problemas: gana el primero de MOTIVOS", _base("Q27", estado="EN_ESPERA", clinica_id=None),
-     "campo_obligatorio_nulo"),
+    (
+        "ATENDIDA con cancelada_en",
+        _base("Q23", estado="ATENDIDA", version=2, cancelada_en="2026-11-10T16:00:00.000000Z"),
+        "cancelacion_inconsistente",
+    ),
+    (
+        "se reprograma a sí misma",
+        _base("Q24", cita_origen_id=gc.cid("Q24")),
+        "cita_origen_invalida",
+    ),
+    (
+        "clínica que no vino en el lote",
+        _base("Q25", clinica_id="0c000000-0000-0000-0000-000000000099"),
+        "zona_horaria_desconocida",
+    ),
+    (
+        "atención en 2030",
+        _base("Q26", inicio="2030-01-10T15:00:00.000000Z", fin="2030-01-10T15:30:00.000000Z"),
+        "fecha_fuera_de_rango",
+    ),
+    (
+        "dos problemas: gana el primero de MOTIVOS",
+        _base("Q27", estado="EN_ESPERA", clinica_id=None),
+        "campo_obligatorio_nulo",
+    ),
 ]
 
 
@@ -207,7 +285,9 @@ def casos_preparados(spark, tmp_path_factory):
     valida = _base("A01")
     escribir_lote(raiz, LOTE, [valida] + [fila for _, fila, _ in CASOS])
     p = preparar(leer_lotes(spark, raiz, [LOTE]))
-    return {f.registro: f.motivo for f in p.cuarentena.collect()}, p.citas.select("cita_id").collect()
+    return {f.registro: f.motivo for f in p.cuarentena.collect()}, p.citas.select(
+        "cita_id"
+    ).collect()
 
 
 @pytest.mark.parametrize("descripcion, fila, motivo", CASOS, ids=[c[0] for c in CASOS])
@@ -224,8 +304,13 @@ def test_solo_la_cita_valida_pasa(casos_preparados):
 
 def test_normalizacion_de_texto(spark, data_root):
     """UUID en mayúscula y con espacios, estado en minúscula, texto vacío: se normalizan en vez de rechazarse."""
-    fila = _base("A90", estado=" atendida ", version=2, actualizada_en="2026-11-10T16:00:00.000000Z",
-                 cita_origen_id="")
+    fila = _base(
+        "A90",
+        estado=" atendida ",
+        version=2,
+        actualizada_en="2026-11-10T16:00:00.000000Z",
+        cita_origen_id="",
+    )
     fila["cita_id"] = fila["cita_id"].upper()
     fila["clinica_id"] = f"  {gc.C1.upper()} "
     escribir_lote(data_root, LOTE, [fila])
@@ -245,8 +330,14 @@ def test_el_mismo_instante_cae_en_meses_distintos_segun_la_clinica(spark, data_r
     bogota = {**gc.cita("C91", gc.C3, 5, 5, "2026-12-01T05:30", "2026-11-20T15:00"), **instante}
     escribir_lote(data_root, LOTE, [costa_rica, bogota])
     citas = {f.cita_id: f for f in _texto(preparar(leer_lotes(spark, data_root, [LOTE])).citas)}
-    assert (citas[gc.cid("A91")].fecha_atencion_key, citas[gc.cid("A91")].anio_mes_atencion) == (20261130, "2026-11")
-    assert (citas[gc.cid("C91")].fecha_atencion_key, citas[gc.cid("C91")].anio_mes_atencion) == (20261201, "2026-12")
+    assert (citas[gc.cid("A91")].fecha_atencion_key, citas[gc.cid("A91")].anio_mes_atencion) == (
+        20261130,
+        "2026-11",
+    )
+    assert (citas[gc.cid("C91")].fecha_atencion_key, citas[gc.cid("C91")].anio_mes_atencion) == (
+        20261201,
+        "2026-12",
+    )
 
 
 def test_dimensiones_invalidas(spark, data_root):
@@ -284,4 +375,8 @@ def test_la_zona_vigente_es_la_del_lote_mas_reciente(spark, data_root):
     escribir_lote(data_root, viejo, [a06], [{**c1, "zona_horaria": "America/Bogota"}, *resto])
     escribir_lote(data_root, nuevo, [], [c1, *resto])
     [cita] = _texto(preparar(leer_lotes(spark, data_root, [viejo, nuevo])).citas)
-    assert (cita.lote_id, cita.zona_horaria, cita.anio_mes_atencion) == (viejo, "America/Costa_Rica", "2026-11")
+    assert (cita.lote_id, cita.zona_horaria, cita.anio_mes_atencion) == (
+        viejo,
+        "America/Costa_Rica",
+        "2026-11",
+    )

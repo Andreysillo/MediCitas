@@ -42,7 +42,9 @@ def _tabla(spark, raiz, nombre):
 
 def _capa(spark, raiz):
     """Las filas de etl_ultima_carga: el candado de Superset solo abre con exactamente una, DISPONIBLE."""
-    return [(f.ultimo_lote_id, f.estado_capa) for f in _tabla(spark, raiz, "etl_ultima_carga").collect()]
+    return [
+        (f.ultimo_lote_id, f.estado_capa) for f in _tabla(spark, raiz, "etl_ultima_carga").collect()
+    ]
 
 
 def _estado_lotes(spark, raiz):
@@ -50,14 +52,18 @@ def _estado_lotes(spark, raiz):
 
 
 def _estado_particiones(spark, raiz):
-    return {(f.lote_id, f.particion): f.estado for f in _tabla(spark, raiz, "etl_publicacion").collect()}
+    return {
+        (f.lote_id, f.particion): f.estado for f in _tabla(spark, raiz, "etl_publicacion").collect()
+    }
 
 
 def _foto(raiz):
     """Los bytes de todo lo que leen los indicadores (hecho, dimensiones y cuarentena)."""
-    return {str(p.relative_to(rutas.warehouse(raiz))): hashlib.sha256(p.read_bytes()).hexdigest()
-            for p in rutas.warehouse(raiz).rglob("*.parquet")
-            if p.relative_to(rutas.warehouse(raiz)).parts[0] not in publicacion.TABLAS_DE_CONTROL}
+    return {
+        str(p.relative_to(rutas.warehouse(raiz))): hashlib.sha256(p.read_bytes()).hexdigest()
+        for p in rutas.warehouse(raiz).rglob("*.parquet")
+        if p.relative_to(rutas.warehouse(raiz)).parts[0] not in publicacion.TABLAS_DE_CONTROL
+    }
 
 
 def _limpio(raiz):
@@ -86,12 +92,18 @@ def listo(plantilla, tmp_path):
 
 # ---------------------------------------------------------------- publicar
 
+
 def test_publicar_el_lote_2(spark, listo):
     assert _capa(spark, listo) == [(LOTE1, "DISPONIBLE")]
     assert _estado_particiones(spark, listo)[(LOTE2, NOVIEMBRE)] == "PREPARADA"
     espia = Espia(spark, listo)
     assert publicar(spark, listo, [LOTE2], espia, "corrida-2") == {
-        "estado": "OK", "accion": "COMPLETADA", "lotes": [LOTE2], "aplicados": 9, "particiones": [NOVIEMBRE, DICIEMBRE]}
+        "estado": "OK",
+        "accion": "COMPLETADA",
+        "lotes": [LOTE2],
+        "aplicados": 9,
+        "particiones": [NOVIEMBRE, DICIEMBRE],
+    }
 
     # Las consultas están bloqueadas desde antes del intercambio hasta que el Thrift Server leyó lo nuevo.
     datos = ("dim_clinica", "dim_profesional", "dim_servicio", "etl_cuarentena", "fact_cita")
@@ -106,9 +118,15 @@ def test_publicar_el_lote_2(spark, listo):
     assert _tabla(spark, listo, "fact_cita").count() == 18
     assert _tabla(spark, listo, "etl_cuarentena").count() == 3
     lote = _tabla(spark, listo, "etl_lote").where(F.col("lote_id") == LOTE2).first()
-    assert (lote.tipo, lote.registros_leidos, lote.registros_validos, lote.registros_rechazados,
-            lote.registros_aplicados, lote.estado_aplicacion, lote.dag_run_id) == (
-        "INCREMENTAL", 15, 12, 3, 9, "APLICADO", "corrida-2")
+    assert (
+        lote.tipo,
+        lote.registros_leidos,
+        lote.registros_validos,
+        lote.registros_rechazados,
+        lote.registros_aplicados,
+        lote.estado_aplicacion,
+        lote.dag_run_id,
+    ) == ("INCREMENTAL", 15, 12, 3, 9, "APLICADO", "corrida-2")
     assert None not in (lote.ventana_desde, lote.corte, lote.iniciado_en, lote.terminado_en)
     assert _estado_lotes(spark, listo) == {LOTE1: "APLICADO", LOTE2: "APLICADO"}
     assert set(_estado_particiones(spark, listo).values()) == {"PUBLICADA"}
@@ -129,6 +147,7 @@ def test_reprocesar_un_lote_viejo_no_retrocede_la_ultima_carga(spark, listo):
 
 # ---------------------------------------------------------------- rollback
 
+
 @pytest.mark.parametrize("entrada", [1, ENTRADAS_LOTE_2])
 def test_una_falla_a_mitad_se_revierte(spark, listo, monkeypatch, entrada):
     """CA4: tras la falla las consultas quedan bloqueadas; la recuperación deja los mismos bytes que había antes."""
@@ -144,7 +163,10 @@ def test_una_falla_a_mitad_se_revierte(spark, listo, monkeypatch, entrada):
     assert recuperar(spark, listo, espia)["accion"] == "REVERTIDA"
     assert _foto(listo) == antes
     assert _capa(spark, listo) == [(LOTE1, "DISPONIBLE")]
-    assert espia.llamadas[0] == ("particiones", [(LOTE1, "PUBLICANDO")])     # sigue bloqueado mientras se revierte
+    assert espia.llamadas[0] == (
+        "particiones",
+        [(LOTE1, "PUBLICANDO")],
+    )  # sigue bloqueado mientras se revierte
     assert _estado_lotes(spark, listo) == {LOTE1: "APLICADO", LOTE2: "PENDIENTE"}
     assert _estado_particiones(spark, listo)[(LOTE2, DICIEMBRE)] == "REVERTIDA"
     assert _limpio(listo)
@@ -177,6 +199,7 @@ def test_una_falla_en_la_carga_inicial_no_deja_nada_visible(spark, control, monk
 
 def test_una_falla_despues_de_completar_no_revierte(spark, listo, monkeypatch):
     """Con el diario en COMPLETADA lo nuevo ya está entero: la recuperación termina lo que faltaba."""
+
     def muere(*_):
         raise RuntimeError("muere antes de habilitar las consultas")
 
@@ -193,6 +216,7 @@ def test_una_falla_despues_de_completar_no_revierte(spark, listo, monkeypatch):
 
 # ---------------------------------------------------------------- validar
 
+
 def test_la_validacion_detecta_cada_regla(spark, listo):
     """Un staging dañado a propósito: una regla del contrato 2 (sección 5) por cada daño."""
     staging = rutas.staging(listo, LOTE2)
@@ -200,14 +224,24 @@ def test_la_validacion_detecta_cada_regla(spark, listo):
     assert problemas(spark, listo, staging, resumen) == {}
 
     noviembre = staging / "fact_cita" / NOVIEMBRE
-    filas = spark.read.schema(E.FACT_CITA).parquet(str(staging / "fact_cita")).where("anio_mes_atencion = '2026-11'")
+    filas = (
+        spark.read.schema(E.FACT_CITA)
+        .parquet(str(staging / "fact_cita"))
+        .where("anio_mes_atencion = '2026-11'")
+    )
     es = {c: F.col("cita_id") == gc.cid(c) for c in ("A01", "A02", "A03", "B01", "B02")}
-    danada = (filas.where(~es["A01"])                                                           # desaparece
-              .unionByName(filas.where(es["A02"]))                                              # repetida
-              .withColumn("creada_en", F.when(~es["A03"], F.col("creada_en")))                  # obligatorio nulo
-              .withColumn("es_ausente", F.when(es["B01"], 1).otherwise(F.col("es_ausente")))    # dos banderas
-              .withColumn("servicio_key", F.when(es["B02"], 99).otherwise(F.col("servicio_key")))
-              .withColumn("fecha_atencion_key", F.when(es["B02"], 20990101).otherwise(F.col("fecha_atencion_key"))))
+    danada = (
+        filas.where(~es["A01"])  # desaparece
+        .unionByName(filas.where(es["A02"]))  # repetida
+        .withColumn("creada_en", F.when(~es["A03"], F.col("creada_en")))  # obligatorio nulo
+        .withColumn(
+            "es_ausente", F.when(es["B01"], 1).otherwise(F.col("es_ausente"))
+        )  # dos banderas
+        .withColumn("servicio_key", F.when(es["B02"], 99).otherwise(F.col("servicio_key")))
+        .withColumn(
+            "fecha_atencion_key", F.when(es["B02"], 20990101).otherwise(F.col("fecha_atencion_key"))
+        )
+    )
     danada.drop("anio_mes_atencion").coalesce(1).write.parquet(str(staging / "danada"))
     shutil.rmtree(noviembre)
     (staging / "danada").rename(noviembre)
@@ -245,18 +279,24 @@ def test_no_se_publica_un_staging_sin_validar_ni_de_otros_lotes(spark, listo):
 
 # ---------------------------------------------------------------- los comandos del DAG
 
+
 def test_comandos(spark, listo, monkeypatch):
     """`--pendientes` son los lotes listos que etl_lote no tiene como aplicados, y las fases se pasan la lista."""
     monkeypatch.setenv("DATA_ROOT", str(listo))
     monkeypatch.setattr(comandos, "crear_sesion", lambda *_, **__: spark)
-    monkeypatch.setattr(type(spark), "stop", lambda _: None)       # la sesión es de todas las pruebas
+    monkeypatch.setattr(type(spark), "stop", lambda _: None)  # la sesión es de todas las pruebas
 
     t = comandos.ejecutar(["transformar", "--pendientes"])
     assert t["lotes"] == [LOTE2, LOTE3]
     assert "\n" not in json.dumps(t)
     lista = ",".join(t["lotes"])
-    assert comandos.ejecutar(["validar", "--lotes", lista]) == {"estado": "OK", "lotes": [LOTE2, LOTE3]}
-    assert comandos.ejecutar(["publicar", "--lotes", lista])["aplicados"] == 9      # A08 cambia en los dos
+    assert comandos.ejecutar(["validar", "--lotes", lista]) == {
+        "estado": "OK",
+        "lotes": [LOTE2, LOTE3],
+    }
+    assert (
+        comandos.ejecutar(["publicar", "--lotes", lista])["aplicados"] == 9
+    )  # A08 cambia en los dos
     assert comandos.ejecutar(["transformar", "--pendientes"])["lotes"] == []
 
 
