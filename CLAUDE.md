@@ -35,6 +35,21 @@ modo local, sin clúster. Sin Kafka, Neo4j ni outbox.
 Etapa 1 (OLTP) está en este mismo repositorio; sus migraciones están en `db/migrations/` (`init.sql` está desactualizado,
 ignorarlo). El README tiene versiones, puertos, cuentas y comandos.
 
+Lo que exige el curso está en `docs/enunciado-etapa2.md`. Ante una duda sobre qué es obligatorio, usar la skill
+`seguir-enunciado` (memoria de reglas con cita) en vez de suponer.
+
+## Skills del proyecto (`.claude/skills/`)
+
+| Skill | Para qué |
+|---|---|
+| `seguir-enunciado` | Responder qué exige el enunciado leyendo su memoria de reglas, sin suponer |
+| `codigo-legible` | Partir líneas apretadas sin cambiar el comportamiento ni los comentarios (`verificar.py` lo comprueba) |
+| `ordenar-documentacion` | Decidir qué .md se quedan, se combinan o se borran, sin romper enlaces |
+| `revisar-contenido-docs` | Dejar cada .md con lo justo, con diagramas donde ahorran lectura |
+| `revisar-estructura` | Mapa "si falla X, mirar Y" y propuestas de carpetas con su costo |
+
+Las que mueven o borran archivos proponen primero y esperan aprobación.
+
 ## Invariantes que no se negocian
 
 - Hecho `fact_cita`: snapshot acumulativo, una fila por `(clinica_id, cita_id)`. Estado como columna degenerada más banderas
@@ -61,7 +76,7 @@ ignorarlo). El README tiene versiones, puertos, cuentas y comandos.
 - Fallas inyectadas solo para pruebas (CA4): `FALLAR_TRAS_ENTRADA=<n>` (publicación), `FALLAR_EXTRACCION_EN=archivos|renombrado`.
 - Secretos únicamente por `.env` (fuera del repo); `.env.example` sí se versiona. No entregar `.venv`, volúmenes ni credenciales.
 - **La IA no hace commits.** Propone el mensaje y la lista de archivos para `git add`; el integrante commitea (se evalúa
-  el aporte individual). Formato: `feat:`, `fix:`, `docs:`, `test:` + descripción en español. Un tema por commit.
+  el aporte individual). Formato: `feat:`, `fix:`, `docs:`, `test:`, `refactor:` + descripción en español. Un tema por commit.
 
 ## Cómo se prueba
 
