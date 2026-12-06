@@ -13,12 +13,12 @@ compara.
 
 | Grupo | Comando | Dónde corre | Último resultado |
 |---|---|---|---|
-| Extracción | `docker compose --profile pruebas run --rm pruebas-extraccion` | Contra el OLTP de la pila principal | 2026-12-04: 9 pasan (10 s) |
-| DAG | `docker compose --profile pruebas run --rm pruebas-dags` | Sin servicios | 2026-12-04: 19 pasan (7 s) |
-| ETL | `docker compose --profile pruebas run --rm pruebas-etl` | Spark local, con los lotes de control | 2026-12-05: 102 pasan (~15 min) |
-| Generador de rendimiento | `docker compose --profile pruebas run --rm pruebas-rendimiento` | Spark local | 2026-12-04: 16 pasan (2 min) |
+| Extracción | `docker compose --profile pruebas run --rm pruebas-extraccion` | Contra el OLTP de la pila principal | 2026-12-06: 9 pasan (8 s) |
+| DAG | `docker compose --profile pruebas run --rm pruebas-dags` | Sin servicios | 2026-12-06: 19 pasan (5 s) |
+| ETL | `docker compose --profile pruebas run --rm pruebas-etl` | Spark local, con los lotes de control | 2026-12-06: 102 pasan (15 a 26 min, según la carga de la máquina) |
+| Generador de rendimiento | `docker compose --profile pruebas run --rm pruebas-rendimiento` | Spark local | 2026-12-06: 16 pasan (1 min) |
 | Punta a punta | `.\pruebas-e2e.ps1` o `bash pruebas-e2e.sh` | Pila desechable, que arranca con los volúmenes vacíos | 2026-12-05: 31 pasan, y 1 más tras el reinicio de CA1 (~23 min). Corrida a las 16:50 de Costa Rica: el desenlace de CA2 sí corre |
-| Etapa 1 (regresión) | `docker compose --profile pruebas run --rm pruebas-agenda` (y `-plataforma`, `-auditoria`) | Contra la pila principal | 2026-12-04: 368 + 314 + 125 pasan (~2 min) |
+| Etapa 1 (regresión) | `docker compose --profile pruebas run --rm pruebas-agenda` (y `-plataforma`, `-auditoria`) | Contra la pila principal | 2026-12-06: 368 + 314 + 125 pasan (~1 min) |
 
 `.\pruebas.ps1` (o `bash pruebas.sh`) corre todos los grupos menos el de punta a punta, que necesita su propia pila.
 
