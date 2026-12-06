@@ -5,7 +5,7 @@ description: Hace inventario de todos los .md del repositorio y propone cuáles 
 
 # Ordenar la documentación
 
-Esta skill decide **qué archivos** existen. El contenido de cada uno lo revisa la skill `revisar-contenido-docs`
+Esta skill decide **qué archivos** existen. El contenido de cada uno lo revisa la skill `revisar-contenido-documentacion`
 (correrla después).
 
 ## 1. Inventario

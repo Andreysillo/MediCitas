@@ -39,18 +39,27 @@ React, sacar un manejador en línea a una constante con nombre. Nada más.
 ## Qué NO se cambia
 
 - Comentarios: ni se agregan ni se quitan. Se pueden partir en dos líneas si pasan del ancho, con las mismas palabras.
+- Docstrings de Python: las mismas palabras. Solo pueden cambiar espacios y saltos de línea (black los normaliza).
 - Nombres, orden de las instrucciones, lógica, importaciones, textos visibles al usuario.
 - Archivos generados o aplicados: `db/migrations/` (ya aplicadas), `analitica/superset/exportacion/`,
   `package-lock.json`, `dist/`, `node_modules/`.
 
 ## Procedimiento
 
-1. Una carpeta por pasada (por ejemplo `frontend/src/vistas/` o `analitica/etl/etl/`). Partir del árbol limpio
-   (`git status` sin cambios) para que la verificación compare contra `HEAD`.
-2. Reformatear siguiendo las reglas de arriba.
+Con muchas líneas, a mano no es viable: se usan formateadores, que aplican estas reglas de forma determinista. No se
+agregan al proyecto como dependencia; se instalan solo para correrlos.
+
+1. Partir del árbol limpio (`git status` sin cambios) para que la verificación compare contra `HEAD`. Una carpeta por
+   pasada.
+2. Reformatear:
+   - Python: `python -m black --line-length 100 --skip-string-normalization <carpeta>` (`pip install black`). Los
+     parámetros van en el comando porque `servicios/comun/pyproject.toml` es de un paquete, no del formato.
+   - TS/TSX: `npx prettier@3 --print-width 100 --write "src/**/*.{ts,tsx}"` dentro de `frontend/`. Sus valores por
+     defecto (comillas dobles, punto y coma, 2 espacios) ya son el estilo del proyecto.
+   - Lo que el formateador no hace (sacar un manejador largo a una constante con nombre), a mano.
 3. Verificar que nada cambió de comportamiento:
    - Python: `python .claude/skills/codigo-legible/verificar.py`. Compara cada `.py` modificado con `HEAD`: mismo árbol
-     sintáctico y mismas palabras en los comentarios. Si dice `CAMBIA EL CÓDIGO`, deshacer ese archivo y repetir.
+     sintáctico y mismas palabras en comentarios y docstrings. Si dice `CAMBIA EL CÓDIGO`, deshacer ese archivo.
    - Frontend: `npm run build` dentro de `frontend/` (incluye `tsc --noEmit`) y revisar `git diff` a ojo: solo saltos
      de línea y las constantes extraídas.
 4. Correr las pruebas de esa carpeta (ver "Cómo se prueba" en `CLAUDE.md`).

@@ -1,5 +1,5 @@
 ---
-name: revisar-contenido-docs
+name: revisar-contenido-documentacion
 description: Revisa de forma crítica el contenido de cada .md (o de uno solo) para que tenga lo justo y lo necesario, sin abrumar ni quedarse corto, y agrega diagramas o tablas donde un texto largo explica un flujo. Usar cuando se pida "revisar la documentación", "este doc es muy largo o muy corto", "hacer más claro un .md", o después de ordenar-documentacion.
 ---
 

@@ -1,5 +1,5 @@
 ---
-name: revisar-estructura
+name: revisar-estructura-repo
 description: Evalúa la distribución de carpetas del repositorio para que alguien ajeno al proyecto encuentre rápido dónde vive cada cosa y dónde buscar un error; propone movimientos con su costo y solo mueve lo aprobado, con todas las referencias actualizadas y las pruebas pasando. Usar cuando se pida "revisar la estructura", "ordenar carpetas", "dónde van los scripts" o antes de una entrega.
 ---
 
