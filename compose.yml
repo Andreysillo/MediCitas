@@ -552,7 +552,7 @@ services:
   # Pruebas del ETL de Spark (lectura de lotes, validación, cuarentena, normalización):
   #   docker compose --profile pruebas run --rm pruebas-etl
   # Spark en modo local, igual que en las tareas del DAG. Cada prueba escribe sus lotes en una carpeta temporal, así que
-  # no tocan el volumen de datos. datos/ se monta para usar el mismo generador del conjunto de control.
+  # no tocan el volumen de datos.
   pruebas-etl:
     <<: *airflow
     profiles: [pruebas]
@@ -560,7 +560,6 @@ services:
     command: ["python", "-m", "pytest", "-p", "no:cacheprovider", "-q", "/opt/analitica/etl/tests"]
     volumes:
       - ./analitica:/opt/analitica:ro
-      - ./datos:/opt/datos:ro
     depends_on: {}
 
   # Pruebas del generador de rendimiento (determinista, forma del contrato 1, casos realistas y aceptado por el ETL):
@@ -591,7 +590,6 @@ services:
       SUPERSET_CLINICAS_PASSWORD: ${SUPERSET_CLINICAS_PASSWORD}
     volumes:
       - ./analitica:/opt/analitica:ro
-      - ./datos:/opt/datos:ro
       - datos_analitica:/data
     depends_on: {}
 

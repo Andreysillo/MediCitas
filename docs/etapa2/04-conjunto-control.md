@@ -4,7 +4,7 @@ Este es el conjunto pequeño que se verifica a mano. Son tres lotes crudos que s
 [contrato 1](01-contrato-lote-crudo.md) y se generan con:
 
 ```bash
-python datos/control/generar_control.py datos/control/lotes
+python analitica/conjunto_control/generar_control.py <carpeta>
 ```
 
 Los datos están escritos fila por fila en ese script, y el script solo los serializa: ejecutarlo dos veces produce los

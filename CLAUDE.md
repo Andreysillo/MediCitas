@@ -21,7 +21,7 @@ modo local, sin clúster. Sin Kafka, Neo4j ni outbox.
 | 01 | Contrato del lote crudo (JSONL, manifiesto, escritura atómica) | `analitica/extraccion/` (A) |
 | 02 | Corte consistente, ventana por `actualizada_en`, checkpoint, rol `app_extractor` | `analitica/extraccion/`, `db/migrations/012*` |
 | 03 | Contrato del warehouse `medicitas_dw` (DDL, claves, miembro inferido, validaciones) | `analitica/spark/ddl/`, `analitica/etl/` (B) |
-| 04 | Conjunto de control y resultados esperados (verificados a mano) | `datos/control/generar_control.py` |
+| 04 | Conjunto de control y resultados esperados (verificados a mano) | `analitica/conjunto_control/generar_control.py` |
 | 05 | Publicación por staging, diario, bloqueo, recuperación | `analitica/etl/etl/publicacion.py` (B) |
 | 06 | DAG e interfaz `python -m etl <fase>` (contrato A ↔ B) | `analitica/dags/` (A) |
 | 07 | Transformación: validación, cuarentena, deduplicación | `analitica/etl/` (B) |
@@ -32,8 +32,8 @@ modo local, sin clúster. Sin Kafka, Neo4j ni outbox.
 | 12 | Matriz requisito–prueba–evidencia (actualizarla al agregar una prueba) | todas las pruebas |
 | 13 | Optimización medida (E2-12): una sola lectura del archivo de citas | `analitica/experimento/`, `analitica/etl/etl/calidad.py` (B) |
 
-Etapa 1 (OLTP) está en este mismo repositorio; sus migraciones están en `db/migrations/` (`init.sql` está desactualizado,
-ignorarlo). El README tiene versiones, puertos, cuentas y comandos.
+Etapa 1 (OLTP) está en este mismo repositorio; su esquema son las migraciones de `db/migrations/`. El README tiene
+versiones, puertos, cuentas y comandos.
 
 Lo que exige el curso está en `docs/enunciado-etapa2.md`. Ante una duda sobre qué es obligatorio, usar la skill
 `seguir-enunciado` (memoria de reglas con cita) en vez de suponer.
@@ -45,8 +45,8 @@ Lo que exige el curso está en `docs/enunciado-etapa2.md`. Ante una duda sobre q
 | `seguir-enunciado` | Responder qué exige el enunciado leyendo su memoria de reglas, sin suponer |
 | `codigo-legible` | Partir líneas apretadas sin cambiar el comportamiento ni los comentarios (`verificar.py` lo comprueba) |
 | `ordenar-documentacion` | Decidir qué .md se quedan, se combinan o se borran, sin romper enlaces |
-| `revisar-contenido-docs` | Dejar cada .md con lo justo, con diagramas donde ahorran lectura |
-| `revisar-estructura` | Mapa "si falla X, mirar Y" y propuestas de carpetas con su costo |
+| `revisar-contenido-documentacion` | Dejar cada .md con lo justo, con diagramas donde ahorran lectura |
+| `revisar-estructura-repo` | Mapa "si falla X, mirar Y" y propuestas de carpetas con su costo |
 
 Las que mueven o borran archivos proponen primero y esperan aprobación.
 
@@ -81,7 +81,7 @@ Las que mueven o borran archivos proponen primero y esperan aprobación.
 ## Cómo se prueba
 
 - Todo: `.\pruebas.ps1` o `bash pruebas.sh`. Un grupo: `docker compose --profile pruebas run --rm pruebas-etl` (o
-  `pruebas-dags`, `pruebas-extraccion`, `pruebas-rendimiento`). Las del ETL tardan ~35 min.
+  `pruebas-dags`, `pruebas-extraccion`, `pruebas-rendimiento`). Las del ETL tardan ~15 min.
 - Punta a punta (CA3, CA5, CA6…): `.\pruebas-e2e.ps1` o `bash pruebas-e2e.sh`. Levanta una pila **desechable**
   (`medicitas-pruebas`, warehouse vacío), corre `analitica/e2e/` y la borra; la pila principal se detiene mientras tanto.
   Ayudantes en `analitica/e2e/conftest.py`: `airflow.ejecutar({...})`, `spark_sql(...)`, `superset("norte-admin")`.
