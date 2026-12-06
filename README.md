@@ -28,7 +28,6 @@ indicadores, cada clínica solo con lo suyo. Ver [Etapa 2: plataforma analítica
 | Diseño de datos: ER, diccionario, 3FN, aislamiento transaccional, índices y caché | [docs/diseno-datos.md](docs/diseno-datos.md) |
 | Diseño de seguridad: comparación de multi-tenancy, identidad, roles de base de datos y bitácora | [docs/diseno-seguridad.md](docs/diseno-seguridad.md) |
 | Documento de diseño completo (las dos partes anteriores) en PDF | [docs/MediCitas_Documento de diseno.pdf](docs/MediCitas_Documento%20de%20diseno.pdf) |
-| Modelo lógico: borrador previo, que los dos documentos de diseño amplían | [docs/diseno-modelo-logico.md](docs/diseno-modelo-logico.md) |
 | Base de datos: migraciones, semilla, índices y roles | [db/README.md](db/README.md) |
 | Servicios: reglas comunes, cómo agregar una ruta y las pruebas | [servicios/README.md](servicios/README.md) |
 | Servicio de agenda: reserva, ciclo de vida de la cita y caché | [servicios/agenda/README.md](servicios/agenda/README.md) |
@@ -159,13 +158,19 @@ las pruebas y cuál escribir: [servicios/README.md](servicios/README.md#pruebas)
 
 ## Etapa 2: plataforma analítica
 
+```mermaid
+flowchart LR
+    OLTP[("OLTP<br/>PostgreSQL")]
+    CRUDO[("Lotes crudos JSONL<br/>+ manifiesto<br/>/data/crudo")]
+    DW[("Warehouse Parquet<br/>estrella por mes de atención<br/>catalogado en Hive Metastore")]
+    STS["Spark Thrift Server<br/>Spark SQL"]
+    SUP["Superset<br/>4 indicadores, roles + RLS"]
+    OLTP -- "extracción por lotes<br/>rol de solo lectura, corte + punto de control" --> CRUDO
+    CRUDO -- "PySpark<br/>validación, cuarentena, dedup" --> DW
+    DW --> STS --> SUP
 ```
-OLTP (Postgres) ──extracción por lotes──► lotes crudos JSONL ──PySpark──► warehouse Parquet ──► Spark Thrift Server ──► Superset
-                  (rol de solo lectura,    + manifiesto        validación,   (estrella, por      (Spark SQL)               4 indicadores,
-                   corte + punto de        (/data/crudo)       cuarentena,   mes de atención)                              roles + RLS
-                   control)                                    dedup           catalogado en Hive Metastore
-                              └──────────────────── Airflow orquesta todo (DAG medicitas_etl) ────────────────────┘
-```
+
+Airflow orquesta la extracción y el ETL con el DAG `medicitas_etl`.
 
 Todo vive en [`analitica/`](analitica/) y se levanta con el mismo `docker compose up --build -d` de arriba. El único
 cambio al OLTP de la Etapa 1 es la migración
@@ -187,13 +192,13 @@ trigger que ya protegía la cita, y el rol `app_extractor` de solo lectura (sin 
 | El entorno: Metastore, Thrift Server, versiones y memoria medida | [09-entorno.md](docs/etapa2/09-entorno.md) |
 | Superset: dashboard, seguridad por clínica y caché | [10-superset.md](docs/etapa2/10-superset.md) |
 | Los cuatro indicadores en Spark SQL: fórmulas, "sin datos" y limitaciones | [11-indicadores.md](docs/etapa2/11-indicadores.md) |
-| Qué prueba cubre cada requisito (E2) y criterio de aceptación (CA), y qué falta | [12-matriz-trazabilidad.md](docs/etapa2/12-matriz-trazabilidad.md) |
+| Qué prueba cubre cada requisito (E2) y criterio de aceptación (CA) | [12-matriz-trazabilidad.md](docs/etapa2/12-matriz-trazabilidad.md) |
 | Optimización medida: cuello de botella, dos variantes, resultados y cómo repetirlo | [13-optimizacion.md](docs/etapa2/13-optimizacion.md) |
 
 ### Requisitos y recursos medidos
 
 **Docker necesita 5 GB de RAM.** Con menos, la pila completa más un job de Spark se queda sin memoria
-([09-entorno.md](docs/etapa2/09-entorno.md#5-memoria-medido-el-2026-12-03)). En Windows, en
+([09-entorno.md](docs/etapa2/09-entorno.md#5-memoria-5-gb-para-docker-medido-el-2026-12-03)). En Windows, en
 `%UserProfile%\.wslconfig`:
 
 ```ini
@@ -269,7 +274,7 @@ docker compose exec airflow-scheduler cat /data/control/extraccion_checkpoint.js
 
 **Generar datos:**
 - Conjunto de control (3 lotes escritos a mano, con todos los casos especiales):
-  `python datos/control/generar_control.py <carpeta>` ([04](docs/etapa2/04-conjunto-control.md)).
+  `python analitica/conjunto_control/generar_control.py <carpeta>` ([04](docs/etapa2/04-conjunto-control.md)).
 - Conjunto de rendimiento (volumen y semilla ajustables), en `/data/rendimiento`, aparte de los datos reales
   ([08](docs/etapa2/08-rendimiento.md)):
 
@@ -318,24 +323,10 @@ vacío, que se borra al terminar.
   Sus datos no se tocan.
 - Las pruebas se niegan a correr fuera de esa pila, porque modifican el warehouse.
 - En la pila de pruebas el DAG no tiene programación: solo corren las ejecuciones que lanza cada prueba.
-- [test_conjunto_control.py](analitica/e2e/test_conjunto_control.py) cubre CA3, CA5 y CA6. Aplica los tres lotes de
-  control uno por uno y compara cada estado con las tablas 4.1 a 4.5 del
-  [conjunto de control](docs/etapa2/04-conjunto-control.md). Compara dos cosas: las cuatro consultas Spark SQL y lo que
-  Superset le entrega a cada gráfico del dashboard. Al final repite el lote 2 y comprueba que nada cambia.
-- [test_recorrido_api.py](analitica/e2e/test_recorrido_api.py) cubre CA2. Reserva, cancela y reprograma citas por la API
-  (con el token de Keycloak de `san-rafael-recepcion`) y registra el desenlace de una cita de hoy que ya pasó. Entre un
-  paso y otro corre el DAG extrayendo del OLTP, y comprueba que el hecho tiene la misma cita que respondió la API. La
-  prueba del desenlace se salta si se corre antes de que abran las clínicas (7:00 en Costa Rica).
-- [test_recuperacion.py](analitica/e2e/test_recuperacion.py) cubre CA4 en el ETL. Mata `transformar` a mitad del staging
-  y hace fallar `publicar` a mitad del intercambio. Comprueba que Spark SQL y Superset no devuelven nada mientras tanto,
-  que `recuperar` deja todo como estaba y que el reintento publica el lote una sola vez. La extracción interrumpida la
-  cubren las pruebas del extractor.
-- [test_seguridad.py](analitica/e2e/test_seguridad.py) cubre CA7. Con las cuentas `norte-admin`, `sur-admin` y
-  `andina-admin` intenta ver otra clínica por filtros, SQL inyectado, otro dataset, otro dashboard y la caché de `admin`,
-  y usar SQL Lab o editar la configuración. Ningún camino muestra filas de otra clínica.
-- [test_reinicio.py](analitica/e2e/test_reinicio.py) cubre CA1. Con los datos cargados guarda una foto de lo que responden
-  Spark SQL y Superset. Después el script reinicia el Metastore, el Thrift Server y Superset, y la segunda fase compara la
-  foto con sesiones nuevas. Solo corre con la suite completa, sin argumentos para pytest.
+- Cubren CA1 a CA7 ([analitica/e2e/](analitica/e2e/)). Qué hace cada archivo y qué verifica está en la
+  [matriz requisito–prueba–evidencia](docs/etapa2/12-matriz-trazabilidad.md#2-criterios-de-aceptación).
+- La prueba de CA1 reinicia servicios entre dos fases, así que solo corre con la suite completa (sin argumentos para
+  pytest). La del desenlace de CA2 se salta si se corre antes de que abran las clínicas (7:00 en Costa Rica).
 - Todo tarda unos 25 minutos.
 
 **Limpiar:**
@@ -532,10 +523,28 @@ frontend/      React + Vite; en Docker lo sirve nginx (nginx.conf)
 servicios/     las tres APIs (FastAPI), su infraestructura común y las pruebas compartidas
 db/            migraciones, semilla y pruebas del esquema
 keycloak/      configuración del realm (identidad y roles), importada al arrancar
-analitica/     Etapa 2: extraccion/, etl/ (Spark), dags/ (Airflow), superset/, metastore/, spark/, rendimiento/, db/
-datos/control/ generador del conjunto de control de la Etapa 2
+analitica/     Etapa 2: extraccion/, etl/ (Spark), dags/ (Airflow), superset/, metastore/, spark/, rendimiento/, db/,
+               conjunto_control/ (generador del conjunto de control), e2e/ (pruebas de punta a punta)
 docs/          enunciado, referencia de la API y documentos de diseño (docs/etapa2/: la Etapa 2)
 ```
+
+**Si algo falla, dónde mirar:**
+
+| Si falla... | Mirar |
+|---|---|
+| `docker compose up` se detiene con `falta X en .env` | `.env.example`: copiar la variable que falta |
+| Las migraciones o la semilla | `db/migrations/`, `db/seed/` y `db/aplicar.sh` ([db/](db/README.md)) |
+| Una API responde 401 o 403 sin motivo | `servicios/comun/medicitas_comun/sesion.py` (token), `keycloak/realm-export.json` y el `permisos.py` del servicio |
+| Una reserva, la disponibilidad o la caché de horarios | `servicios/agenda/app/` |
+| El DAG no aparece o una tarea queda en rojo | `analitica/dags/` y el log de la tarea en Airflow (http://localhost:8090) |
+| Un lote crudo o el punto de control | `analitica/extraccion/extraccion.py` y `/data/control/extraccion_checkpoint.json` |
+| Una cita en cuarentena o un hecho mal calculado | `analitica/etl/etl/` (`calidad.py`, `versiones.py`, `hecho.py`) y la tabla `etl_cuarentena` |
+| El dashboard dice "En actualizacion" y no vuelve | Una publicación a medias: `/data/control/publicacion_en_curso.json`; la arregla `python -m etl recuperar` ([05](docs/etapa2/05-publicacion-recuperacion.md)) |
+| Spark SQL no encuentra una tabla | `analitica/spark/ddl/` y `python -m etl registrar` |
+| Un indicador da otra cifra | `analitica/spark/consultas/` y el dataset en `analitica/superset/exportacion/datasets/` |
+| Una cuenta de clínica ve algo que no debe | `analitica/superset/seguridad.py` (roles y RLS) |
+| El dashboard muestra datos viejos | `analitica/dags/cache_superset.py` y `analitica/superset/superset_config.py` |
+| El sistema mata la JVM de Spark | Memoria de Docker: 5 GB ([09](docs/etapa2/09-entorno.md#5-memoria-5-gb-para-docker-medido-el-2026-12-03)) |
 
 ## Declaración de uso de inteligencia artificial
 
@@ -568,6 +577,17 @@ el repositorio trae un archivo que el asistente de cada integrante lee al empeza
 invariantes que no se negocian, las convenciones, cómo se prueba y las trampas ya encontradas. También indica qué
 documento de `docs/etapa2/` corresponde a cada pieza, para que el asistente lea solo ese y no todo el diseño. Así los
 dos asistentes trabajan con las mismas reglas, y un cambio de contrato se hace primero en el documento.
+
+**Skills del proyecto: [.claude/skills/](.claude/skills/).** Son procedimientos escritos que el asistente sigue
+cuando se le pide una tarea repetible. Las que mueven o borran archivos primero proponen y esperan nuestra aprobación.
+
+| Skill | Para qué | Cómo se controla |
+|---|---|---|
+| `seguir-enunciado` | Responder qué exige el enunciado sin suponer | Lee primero `reglas.md`, una memoria de reglas con la cita del enunciado. Si una regla falta, la busca en el enunciado y la agrega con su cita |
+| `codigo-legible` | Partir en varias líneas el código apretado | Usa formateadores (black y prettier). `verificar.py` comprueba que cada `.py` tenga el mismo árbol sintáctico y los mismos comentarios que antes, y después se corren las pruebas |
+| `ordenar-documentacion` | Decidir qué `.md` se quedan, se combinan o se borran | Propone primero y aplica solo lo aprobado, sin romper enlaces. Así se combinó el borrador del modelo lógico con el diseño de datos |
+| `revisar-contenido-documentacion` | Dejar cada `.md` con lo justo, con diagramas donde ahorran lectura | Nosotros elegimos qué cambiar: datos al día, diagramas mermaid y recortes. No aprobamos todo lo que propuso |
+| `revisar-estructura-repo` | Que alguien ajeno al proyecto encuentre rápido dónde vive cada cosa | Propone cada movimiento con su costo. Por ejemplo, el generador del conjunto de control pasó a `analitica/` y se agregó la tabla "Si algo falla, dónde mirar" en [Estructura del repositorio](#estructura-del-repositorio) |
 
 | Uso | Qué hizo la herramienta | Qué hizo el grupo |
 |---|---|---|
