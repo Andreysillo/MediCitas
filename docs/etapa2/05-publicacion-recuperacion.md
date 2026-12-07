@@ -80,9 +80,20 @@ La fuente de verdad de una publicación en curso es un archivo JSON, no una tabl
 }
 ```
 
+**`fase` decide qué hace la recuperación.** Pasar de una a otra es un solo `rename`: ese es el punto sin retorno.
+
+```mermaid
+stateDiagram-v2
+    [*] --> PUBLICANDO: publicar escribe el diario
+    PUBLICANDO --> COMPLETADA: carpetas intercambiadas, metastore y REFRESH listos
+    PUBLICANDO --> Revertido: falla, y recuperar lo deja como estaba
+    COMPLETADA --> Terminado: etl_lote, etl_publicacion, consultas habilitadas
+    Revertido --> [*]: diario borrado
+    Terminado --> [*]: diario borrado
+    note right of COMPLETADA: si algo falla aquí, recuperar termina, no revierte
+```
+
 - Se escribe siempre con archivo temporal y renombrado, así que nunca queda a medias.
-- **`fase` decide qué hace la recuperación.** `PUBLICANDO` se revierte; `COMPLETADA` se termina. Pasar de una a otra es
-  un solo `rename`: ese es el punto sin retorno.
 - `nueva = true` marca una carpeta que no existía antes: revertirla es quitarla, porque no hay respaldo.
 - `vacia = true` marca una partición que se retira (sección 2).
 - `lotes_aplicados` son las filas de `etl_lote`: con ellas se puede terminar una publicación sin el staging.
@@ -216,21 +227,11 @@ enero (partición nueva), y lo interrumpe tres veces:
 Al final el reintento de `publicar`, sin repetir `transformar` ni `validar`, publica el lote una vez: ninguna cita de
 antes desaparece y las tres nuevas aparecen una sola vez.
 
-**A mano, con la pila real**, en `airflow-scheduler` y con los lotes de control en la zona cruda:
+**Para repetirlo a mano** (por ejemplo en la defensa), en `airflow-scheduler` con los lotes de control en la zona cruda:
 
 ```bash
 python -m etl transformar --lotes L20261125T000000Z     # y validar, publicar
 python -m etl transformar --lotes L20261220T000000Z     # y validar
-FALLAR_TRAS_ENTRADA=1 python -m etl publicar --lotes L20261220T000000Z
-python -m etl recuperar
-python -m etl transformar --pendientes                  # y validar, publicar con los lotes que devuelve
+FALLAR_TRAS_ENTRADA=1 python -m etl publicar --lotes L20261220T000000Z     # las consultas quedan sin filas
+python -m etl recuperar                                                    # vuelven las del lote 1 (9 y 4 citas)
 ```
-
-Resultado del 2026-12-04, citas por partición que devuelve el Thrift Server con el candado de la sección 4:
-
-| Momento | 2026-11 | 2026-12 | `etl_ultima_carga` |
-|---|---|---|---|
-| Lote 1 publicado | 9 | 4 | lote 1, `DISPONIBLE` |
-| Falla con noviembre reemplazado y diciembre no | sin filas | sin filas | lote 1, `PUBLICANDO` |
-| Después de `recuperar` | 9 | 4 | lote 1, `DISPONIBLE` |
-| Lotes 2 y 3 publicados | 9 | 9 | lote 3, `DISPONIBLE` |
