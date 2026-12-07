@@ -77,7 +77,7 @@ analítico (Metastore, Thrift Server, Superset) y quién habla con quién: [09](
 ## Entorno y rendimiento (E2-11, §4)
 
 Versiones, puertos, memoria medida (5 GB para Docker) y persistencia tras un reinicio: [09](09-entorno.md). Comandos
-para levantar, cargar, correr el DAG, probar y limpiar: el [README](../../README.md#etapa-2-plataforma-analítica). El
+para levantar, cargar, correr el DAG, probar y limpiar: [16](16-operacion.md). El
 conjunto de rendimiento (300 000 citas base, intercambiable con un lote real): [08](08-rendimiento.md).
 
 ## Pruebas

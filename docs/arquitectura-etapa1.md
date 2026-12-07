@@ -1,0 +1,133 @@
+# Etapa 1: arquitectura y decisiones de diseño
+
+El razonamiento completo, con alternativas y trade-offs, está en [docs/diseno-datos.md](diseno-datos.md) y
+[docs/diseno-seguridad.md](diseno-seguridad.md). Aquí, lo esencial.
+
+## Vista general
+
+El navegador habla con un solo punto, el contenedor `web` (frontend y gateway nginx, puerto 8080). Desde ahí, `/api/<servicio>/`
+llega a la API que corresponde y `/auth/` a Keycloak. Las tres APIs validan los tokens contra las llaves públicas de Keycloak
+(`plataforma` además lo usa para crear cuentas), `agenda` guarda copias de la disponibilidad en Redis, y las tres consultan
+PostgreSQL con SQL parametrizado. El servicio `migraciones` prepara el esquema y la semilla antes de que arranque nada más.
+
+
+## Las citas no se solapan: lo garantiza el motor (I1 e I2)
+
+Un `if` en el código no basta: si dos recepcionistas reservan el mismo espacio a la vez, ambas consultas ven
+el espacio libre y las dos insertan. Por eso la regla vive en PostgreSQL, en
+[db/migrations/004_citas.sql](../db/migrations/004_citas.sql):
+
+```sql
+EXCLUDE USING gist (profesional_id WITH =, tstzrange(inicio, fin, '[)') WITH &&)
+  WHERE (estado IN ('RESERVADA','ATENDIDA','AUSENTE'))
+```
+
+Se lee: "no puede haber dos citas del mismo profesional con rangos de tiempo que se traslapan, mirando solo
+las que ocupan espacio".
+
+- `'[)'` incluye el inicio y excluye el fin, así que 9:00–9:30 y 9:30–10:00 pueden convivir.
+- El `WHERE` hace que cancelar o reprogramar libere el espacio sin borrar la cita (I7).
+- Hay una exclusión gemela para el paciente (I2).
+- Con concurrencia, la segunda transacción espera a la primera y, si chocan, falla con `23P01`; la API lo
+  traduce a **409**.
+
+## Una clínica nunca se mezcla con otra: claves foráneas compuestas (I5)
+
+Cada tabla lleva `clinica_id`. Las claves foráneas incluyen la clínica: `cita (clinica_id, profesional_id)`
+apunta a `profesional (clinica_id, id)`.
+
+Con una clave simple, el motor solo comprobaría que el profesional exista, y una cita de la clínica A podría
+quedar atada a un profesional de la B. Con la compuesta, el profesional debe ser de la **misma** clínica de la
+cita; si no, el motor rechaza (`23503`, que la API traduce a 422).
+
+Esto garantiza que **los datos son coherentes**, no **quién** puede verlos. De eso se encarga la sesión
+(el token de Keycloak dice quién es el usuario, y su clínica sale de la tabla `usuario`) y el código que filtra por ella. Son dos capas: si el código se
+equivoca, las claves compuestas impiden que los datos se mezclen.
+
+## Migraciones: el mismo esquema en todos lados
+
+[db/aplicar.sh](../db/aplicar.sh) aplica los archivos de `db/migrations/` y `db/seed/` en orden, cada uno una
+sola vez (lo anota en `schema_migrations`), completo o nada, y se detiene si algo falla. Lo corre el servicio
+`migraciones` del compose antes de las APIs: así la base de cualquier entorno (la tuya, la del equipo, la del
+servidor) llega al mismo esquema, y ninguna API arranca sobre uno incompleto. Un cambio nuevo es siempre la
+migración siguiente; nunca se edita una ya aplicada.
+
+## Servicios separados, no un monolito
+
+`agenda`, `plataforma` y `auditoria` son contenedores distintos. Si uno cae, los demás siguen: sin `agenda`
+no se puede reservar, pero sí gestionar pacientes o consultar la bitácora. El punto compartido es la base de
+datos: si cae, las tres responden 503 hasta que vuelve. Además, cada persona edita su propia carpeta sin
+pisar a la otra. Los servicios no se llaman entre sí, y cada tabla la escribe un solo servicio
+([servicios/](../servicios/README.md)).
+
+Lo que comparten vive en `comun/`: el arranque de la app (pool de conexiones, errores, logs), la sesión (validación del token) y
+las transacciones. Cada servicio se divide en un módulo por requisito.
+
+![Diagrama de módulos por servicio: auditoría, plataforma, agenda y el paquete común, con las funciones de cada módulo](Media/Diagrama%20de%20modulos.png)
+
+## nginx: servidor del frontend y gateway
+
+El contenedor `web` hace dos cosas: sirve los archivos del frontend y reenvía `/api/<servicio>/` al
+contenedor que corresponde, así el navegador habla con un solo origen.
+
+Por defecto nginx resuelve los nombres de sus destinos al arrancar y **se niega a iniciar** si alguno no
+responde. Aquí el destino va en una variable ([frontend/nginx.conf](../frontend/nginx.conf)), y se resuelve en
+cada solicitud: la página arranca aunque una API esté caída, esa API responde 502 y las demás siguen. Cuando
+vuelve, funciona sin reiniciar nada.
+
+## Identidad: Keycloak, no código propio
+
+Las APIs no implementan login: lo hace Keycloak, que corre como un contenedor más. Su realm (`medicitas`), roles,
+*clients* y usuarios de prueba se importan de [keycloak/realm-export.json](../keycloak/realm-export.json) al arrancar. Cada
+API valida el token contra las llaves del realm y busca al usuario en la base, de donde salen su clínica y su rol. Por qué
+así (y por qué no se valida `aud`): [docs/diseno-seguridad.md](diseno-seguridad.md#2-identidad-delegada-keycloak).
+
+## Caché de disponibilidad (Redis)
+
+RF7 (qué horas libres tiene un profesional) es la consulta que más veces se ejecuta, y calcularla en PostgreSQL cuesta.
+Por eso se sirve desde Redis, que corre en el Compose sin disco y sin puerto publicado. **Redis solo guarda copias**: la verdad
+siempre está en PostgreSQL, y si Redis se apaga, la agenda sigue funcionando desde la base, algo más lenta.
+
+### Cómo pensarla: una pizarra con hojas
+
+Imagina la recepción de la clínica:
+
+- **La agenda oficial es PostgreSQL.** Siempre es correcta, pero contestar "¿qué horas libres tiene la Dra. Méndez el lunes?"
+  obliga a revisar horarios, bloqueos y citas.
+- **Redis es una pizarra con hojas ya resueltas**, por ejemplo: «Dra. Méndez · lunes 16 · Control de 15 min → libres 8:00, 8:15,
+  8:30…». Leer una hoja es casi instantáneo.
+- **Cada hoja es la copia de UNA consulta**. Su título es la *clave*: clínica, profesional, servicio, duración, fecha y un número
+  de edición. Si cualquiera de esos datos cambia, el título es otro y se busca (o se crea) otra hoja.
+- **Cada profesional tiene un letrero con su número de edición.** Reservar, cancelar, reprogramar o cambiar sus horarios o
+  bloqueos sube el letrero (de 7 a 8). Las hojas de la edición 7 siguen en la pizarra, pero nadie las vuelve a buscar: todos
+  piden la 8. Así, **un solo número invalida todas las fechas y servicios de ese profesional**, sin buscar hoja por hoja.
+- **Un conserje tira cada hoja a los 5 minutos** (el *TTL*). No repone nada ni vuelve a una versión anterior: solo la tira, y la
+  siguiente consulta la recalcula. Es una red de seguridad por si un letrero no llegó a subir; no es lo que mantiene correcta
+  la caché.
+
+Un ejemplo, con Ana y Beto que consultan, y Luis que reserva:
+
+| Hora | Qué ocurre | Letrero | Hojas en la pizarra |
+|---|---|---|---|
+| 9:00 | Ana consulta el lunes 16. No hay hoja: se calcula en PostgreSQL y se cuelga la hoja | 7 | edición 7 |
+| 9:01 | Beto consulta lo mismo: lee la hoja, sin calcular | 7 | edición 7 |
+| 9:02 | Luis reserva las 8:00. Primero la cita queda **confirmada** en PostgreSQL; luego sube el letrero; recién entonces se le responde | 8 | edición 7 (invisible) |
+| 9:03 | Ana vuelve a consultar: busca la edición 8, no hay hoja, calcula, ya no ve las 8:00 libres y cuelga la hoja nueva | 8 | edición 7, edición 8 |
+| 9:05 | El conserje tira la hoja de la edición 7 | 8 | edición 8 |
+
+Por eso la caché **no miente** (invariante I8): quien reserva nunca ve su espacio libre al volver a consultar, y no hay que
+esperar a que venza nada. El orden importa: si el letrero subiera *antes* de confirmar la cita, alguien podría colgar una hoja
+nueva sin ver todavía la reserva, y esa hoja falsa se quedaría.
+
+Tres cosas que suelen confundirse:
+
+1. **Cambiar la duración de un servicio no sube el letrero.** La duración está en el título de la hoja, así que las consultas
+   piden hojas nuevas por su cuenta. Por eso `plataforma` puede editar servicios sin saber que existe Redis.
+2. **Si la pizarra se llena,** Redis tira hojas primero y nunca letreros: si un letrero desapareciera, volvería a 0 y podrían
+   reaparecer hojas viejas.
+3. **Redis no guarda nada en disco, a propósito.** Al reiniciarse arranca con la pizarra vacía, y eso siempre es correcto. Un
+   respaldo traería hojas que quizá ya no son verdad.
+
+Con los índices de la base, una hoja ahorra unos 2 ms por consulta; sin ellos, más del doble
+([medición](../servicios/agenda/README.md#qué-se-midió-t34)). Todas las decisiones, la incoherencia que queda y por qué:
+[servicios/agenda/README.md](../servicios/agenda/README.md#caché-de-disponibilidad-rf7-i8).

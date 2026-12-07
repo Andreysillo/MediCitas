@@ -33,6 +33,7 @@ modo local, sin clúster. Sin Kafka, Neo4j ni outbox.
 | 13 | Optimización medida (E2-12): una sola lectura del archivo de citas | `analitica/experimento/`, `analitica/etl/etl/calidad.py` (B) |
 | 14 | Índice para el evaluador: ETL, modelo, particiones, publicación, rendimiento | (B) |
 | 15 | Índice para el evaluador: extracción, corte, DAG, Superset y seguridad | (A) |
+| 16 | Operación: versiones, puertos, cuentas y comandos (DAG, datos, Spark SQL, pruebas, limpieza) | (ambos) |
 
 Etapa 1 (OLTP) está en este mismo repositorio; su esquema son las migraciones de `db/migrations/`. El README tiene
 versiones, puertos, cuentas y comandos.
