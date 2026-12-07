@@ -179,11 +179,13 @@ trigger que ya protegía la cita, y el rol `app_extractor` de solo lectura (sin 
 
 ### Documentación de la Etapa 2
 
+**Por dónde empezar:** dos índices que dicen, tema por tema, dónde está cada exigencia del enunciado: [14-etl-warehouse.md](docs/etapa2/14-etl-warehouse.md) (ETL, modelo, particiones, publicación, rendimiento) y [15-extraccion-dag-superset.md](docs/etapa2/15-extraccion-dag-superset.md) (extracción, corte, DAG, Superset y seguridad).
+
 | Qué buscas | Dónde está |
 |---|---|
 | Formato de los lotes crudos y su manifiesto (contrato 1) | [01-contrato-lote-crudo.md](docs/etapa2/01-contrato-lote-crudo.md) |
 | Extracción incremental: ventana, corte consistente, punto de control | [02-estrategia-corte.md](docs/etapa2/02-estrategia-corte.md) |
-| Modelo dimensional, DDL del warehouse y validaciones (contrato 2) | [03-contrato-warehouse.md](docs/etapa2/03-contrato-warehouse.md) |
+| Modelo dimensional, diccionario y validaciones (contrato 2) | [03-contrato-warehouse.md](docs/etapa2/03-contrato-warehouse.md) |
 | Conjunto de control y resultados esperados, calculados a mano | [04-conjunto-control.md](docs/etapa2/04-conjunto-control.md) |
 | Publicación por particiones y recuperación ante fallas | [05-publicacion-recuperacion.md](docs/etapa2/05-publicacion-recuperacion.md) |
 | El DAG de Airflow: tareas, parámetros, reintentos | [06-dag.md](docs/etapa2/06-dag.md) |
