@@ -8,6 +8,40 @@ description: Revisa de forma crítica el contenido de cada .md (o de uno solo) p
 Un documento sirve si su lector encuentra la respuesta que busca en menos de un minuto. Esta skill revisa el contenido
 de los .md que existen; cuáles existen lo decide `ordenar-documentacion`.
 
+## Principio: que no abrume
+
+Cualquier persona, también alguien ajeno al curso, tiene que poder leerlo de corrido y entenderlo. Lo justo en
+contenido: cada sección dice lo esencial en pocas líneas y enlaza el detalle; nada se explica dos veces. El detalle no
+se borra: se **mueve** al documento de su tema, con los enlaces que apuntaban a él actualizados.
+
+## El README principal: una portada, no un manual
+
+El README es lo primero que se abre. Lleva **solo** estas secciones, en este orden:
+
+1. **Nombre y descripción breve:** qué es el sistema y qué agrega cada etapa, en un párrafo corto o una lista.
+2. **Levantar el sistema:** los 3 comandos y el requisito de memoria. El enunciado pide un README reproducible
+   (`seguir-enunciado` [§7], [E2-11]): esto no se mueve.
+3. **Estructura del repositorio:** el árbol de carpetas y, plegado (`<details>`), el mapa "si falla X, mirar Y".
+4. **Enlaces importantes:** una tabla con las URL (frontend, APIs, Keycloak, Airflow, Superset), con qué cuenta se
+   entra a cada una, los enunciados y dónde está qué prueba cubre cada requisito.
+5. **Una sección por etapa** (OLTP, OLAP), con las mismas subsecciones:
+   - **Documentación:** tabla "qué buscas → dónde está", con un enlace a cada .md del tema.
+   - **Diagrama de arquitectura:** imagen o `mermaid`, con una o dos líneas de lectura.
+   - **Recorrido completo de una cita:** el comando y un resumen de tres líneas; el paso a paso, en la guía.
+   - Solo en la etapa OLAP: **requisitos de RAM** y una tabla con el límite y el uso medido de cada contenedor.
+6. **Declaración de uso de IA:** completa, se queda en el README.
+
+Lo que no está en esa lista va a otro documento, enlazado desde la tabla de Documentación de su etapa:
+
+| Contenido | Dónde vive |
+|---|---|
+| Usuarios de prueba, reservar paso a paso, el script del recorrido, pruebas automáticas, rutas de la API, desarrollo del frontend | `docs/guia-etapa1.md` |
+| Decisiones de arquitectura e invariantes de negocio (I1, I2, I5, migraciones, servicios, gateway, identidad, caché) | `docs/arquitectura-etapa1.md` |
+| Versiones, puertos, cuentas y comandos de la Etapa 2 (DAG, datos, Spark SQL, pruebas, limpieza, persistencia) | `docs/etapa2/16-operacion.md` |
+
+Señal de que el README volvió a crecer: una sección pasa de una pantalla, o tiene un bloque de comandos que no es el de
+levantar ni el del recorrido. Se mueve a su documento y queda una línea con el enlace.
+
 ## Para cada documento
 
 1. **Lector y pregunta.** Escribir en una línea para quién es (evaluador, integrante nuevo, quien opera la pila) y qué
