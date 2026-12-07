@@ -74,9 +74,9 @@ docker compose exec airflow-scheduler python /opt/analitica/rendimiento/generar_
 ```bash
 # Registrar las tablas en Hive Metastore (cada publicación ya lo hace; sirve antes de la primera carga):
 docker compose exec airflow-scheduler python -m etl registrar
-docker compose exec spark-thrift beeline -u jdbc:hive2://localhost:10000 -e "SHOW TABLES IN medicitas_dw"
+docker compose exec -T spark-thrift beeline -u jdbc:hive2://localhost:10000 -e "SHOW TABLES IN medicitas_dw"
 # Un indicador, por clínica y periodo (los cuatro y sus variables: docs/olap/11-indicadores.md):
-docker compose exec spark-thrift beeline -u jdbc:hive2://localhost:10000 --silent=true --hivevar clinica=todas --hivevar desde=2026-11 --hivevar hasta=2026-12 --hivevar desglose=total -f /opt/analitica/spark/consultas/b_ausentismo.sql
+docker compose exec -T spark-thrift beeline -u jdbc:hive2://localhost:10000 --silent=true --hivevar clinica=todas --hivevar desde=2026-11 --hivevar hasta=2026-12 --hivevar desglose=total -f /opt/analitica/spark/consultas/b_ausentismo.sql
 ```
 
 **Comprobar que las piezas se hablan.** Spark registra una tabla en el Metastore y el Thrift Server la consulta:

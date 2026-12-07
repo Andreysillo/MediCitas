@@ -13,7 +13,7 @@ fórmulas que el dashboard ([10](10-superset.md)) y sirven para comprobarlo.
 ## Cómo se ejecutan
 
 ```bash
-docker compose exec spark-thrift beeline -u jdbc:hive2://localhost:10000 --silent=true \
+docker compose exec -T spark-thrift beeline -u jdbc:hive2://localhost:10000 --silent=true \
     --hivevar clinica=todas --hivevar desde=2026-11 --hivevar hasta=2026-12 --hivevar desglose=total \
     -f /opt/analitica/spark/consultas/b_ausentismo.sql
 ```
