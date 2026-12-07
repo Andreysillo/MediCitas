@@ -1,4 +1,4 @@
-# Recorrido de una cita contra la API real, de punta a punta, para la demostracion:   .\recorrido.ps1
+# Recorrido de una cita contra la API real, de punta a punta, para la demostracion:   .\scripts\oltp\recorrido.ps1
 #   -Pausar   espera un Enter entre pasos (para narrar en vivo)       -Base   otra direccion del gateway
 #
 # Muestra, paso a paso y con el codigo HTTP de cada uno: reservar (RF9), el mismo espacio otra vez (409, I1), que el espacio
@@ -123,7 +123,9 @@ Paso "desenlace antes de la hora" $r.Codigo 422 (Mensaje $r.Datos)
 
 # --- 7. Reprogramar (RF10)
 Titulo 7 "Reprogramar a otra hora (RF10): la cita vieja pasa a REPROGRAMADA y nace una nueva" "POST /api/agenda/citas/{id}/reprogramar   (recepcion)"
-$libre = $espacios | Where-Object { $_ -ne $espacios[0] } | Select-Object -First 1
+# Un espacio que empiece cuando ya termino la cita original: si se traslapan, el viejo sigue ocupado y no se ofrece.
+$finOriginal = ([datetimeoffset]$espacios[0]).AddMinutes($activos[$sid].duracion_minutos)
+$libre = $espacios | Where-Object { ([datetimeoffset]$_) -ge $finOriginal } | Select-Object -First 1
 $r = Pedir 'POST' "/api/agenda/citas/$($cita.id)/reprogramar" $recep @{ profesional_id = $pr.id; inicio = $libre }
 Paso "reprogramar" $r.Codigo 201 "nueva cita $($r.Datos.id)  estado $($r.Datos.estado)  inicio $($r.Datos.inicio)"
 $nueva = $r.Datos
@@ -156,7 +158,7 @@ if ($pasada) {
     # de la semilla se vuelven pasadas con el tiempo). En una base recien creada no hay ninguna.
     $omitido = $true
     Write-Host "   OMITIDO: no hay citas pasadas todavia RESERVADAS (base recien creada, o ya se usaron todas)." -ForegroundColor Yellow
-    Write-Host "   El desenlace sobre una cita pasada tambien lo cubren las pruebas: .\pruebas.ps1" -ForegroundColor Yellow
+    Write-Host "   El desenlace sobre una cita pasada tambien lo cubren las pruebas: .\scripts\pruebas.ps1" -ForegroundColor Yellow
 }
 
 Write-Host ""
