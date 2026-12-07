@@ -2,7 +2,7 @@
 
 El enunciado pide dos conjuntos reproducibles: uno pequeño de control, que se verifica a mano
 ([04-conjunto-control.md](04-conjunto-control.md)), y otro **generado por código para medir rendimiento**, con volumen y
-semilla ajustables. Este es el segundo. Lo usa el experimento de optimización de Persona B (E2-12).
+semilla ajustables. Este es el segundo. Lo usa el experimento de optimización (E2-12).
 
 ## 1. Cómo se genera
 
@@ -73,7 +73,7 @@ dentro de `airflow-scheduler`, limitado a 2 GiB.
 | Tamaño en disco | 79,5 MB | **159 MB** |
 | Tiempo del generador | 27 s | **53 s** |
 | RAM máxima del generador | — | **38 MB** (escribe línea a línea) |
-| `transformar` de Persona B sobre todos los lotes | 39,5 s | **46,6 s** |
+| `transformar` sobre todos los lotes | 39,5 s | **46,6 s** |
 | Pico de RAM del contenedor durante `transformar` | 1,96 GiB | **1,98 GiB** |
 
 **Por qué 300 000.** El pico de memoria casi no cambia con el volumen: lo fija Spark, que reserva la memoria de su

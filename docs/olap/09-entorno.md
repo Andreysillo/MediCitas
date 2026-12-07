@@ -145,7 +145,7 @@ Salida esperada: `OK: Spark registra en el metastore y el Thrift Server lo consu
 - Después de `docker compose restart hive-metastore spark-thrift`, la tabla seguía registrada y se podía consultar.
 - El metastore no volvió a crear su esquema.
 
-## 7. Lo que el ETL (Persona B) usa de aquí
+## 7. Lo que el ETL usa de aquí
 
 - **Para el DDL y la publicación:** la sesión necesita `enableHiveSupport()`. Lo demás (dirección del metastore, ruta
   del warehouse y zona) ya viene de `spark-defaults.conf`.

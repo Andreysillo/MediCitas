@@ -3,11 +3,11 @@
 MediCitas no es un monolito: el backend son tres servicios de Python (FastAPI) que se despliegan, se caen y
 se reinician por separado. Cada uno es dueño de un grupo de requisitos.
 
-| Servicio | Responsable | Requisitos | Escribe en |
-|---|---|---|---|
-| `agenda` | Persona A | RF5–RF13, RF20 | `horario_atencion`, `bloqueo_agenda`, `cita` |
-| `plataforma` | Persona B | RF1–RF4, RF14–RF16 | `clinica`, `usuario`, `especialidad`, `servicio`, `profesional`, `profesional_servicio`, `paciente`, `nota_clinica` |
-| `auditoria` | Persona B | RF19, RF21 | nada: solo lee |
+| Servicio | Requisitos | Escribe en |
+|---|---|---|
+| `agenda` | RF5–RF13, RF20 | `horario_atencion`, `bloqueo_agenda`, `cita` |
+| `plataforma` | RF1–RF4, RF14–RF16 | `clinica`, `usuario`, `especialidad`, `servicio`, `profesional`, `profesional_servicio`, `paciente`, `nota_clinica` |
+| `auditoria` | RF19, RF21 | nada: solo lee |
 
 RF17 (autenticación con Keycloak) es común a los tres. RF18 (bitácora) lo cumple el servicio que lee o
 escribe el dato protegido, con un `INSERT` en `registro_auditoria` **dentro de la misma transacción**. Si la

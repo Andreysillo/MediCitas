@@ -89,7 +89,7 @@ docker compose --profile pruebas run --rm pruebas-agenda python -m tests.medir_c
 | RF6: listar bloqueos | 3,88 ms | ~0,1 ms | Ídem |
 | RF5 y RF6: citas reservadas en conflicto | 4,29 ms | ~0,65 ms | `cita_reservadas_por_profesional`: leía 6 867 citas para devolver 86 |
 | RF2 (plataforma): pendientes al dar de baja | 2,25 ms | ~0,12 ms | Ídem |
-| RF20 (B): la agenda de un día de una clínica | 126 ms | ~2,2 ms | `cita_por_clinica_e_inicio` (migración 009): `cita` se leía entera para filtrar por clínica y por día |
+| RF20: la agenda de un día de una clínica | 126 ms | ~2,2 ms | `cita_por_clinica_e_inicio` (migración 009): `cita` se leía entera para filtrar por clínica y por día |
 
 Medianas en la misma computadora; "antes" es el código y el esquema sin T15. Con solo la semilla (unas 2 000 citas) no hay
 diferencia: RF7 tarda unos 1,6 ms y RF8 unos 14 ms con los dos códigos, porque con tablas chicas el motor prefiere leerlas

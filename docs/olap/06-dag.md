@@ -1,7 +1,7 @@
 # DAG de Airflow e interfaz de los jobs (E2-6)
 
 Este documento define cómo Airflow coordina el pipeline y **cómo llama a los jobs de Spark**. Es el contrato entre el
-DAG (Persona A) y el ETL (Persona B), igual que los contratos 1 y 2: mientras los dos lo respeten, cada lado se
+DAG y el ETL, igual que los contratos 1 y 2: mientras los dos lo respeten, cada lado se
 construye y se prueba por separado. Un cambio aquí se acuerda entre ambos.
 
 ## 1. Forma del DAG
@@ -15,15 +15,15 @@ flowchart LR
     elegir_lotes --> transformar --> validar --> publicar --> invalidar_cache
 ```
 
-| Tarea | Dueño | Qué hace | Comando |
+| Tarea | Lado | Qué hace | Comando |
 |---|---|---|---|
-| `recuperar` | B | Si una publicación anterior quedó a medias, la revierte ([05](05-publicacion-recuperacion.md), sección 6) | `python -m etl recuperar` |
-| `extraer` | A | Produce un lote crudo nuevo ([02](02-estrategia-corte.md)). Con `extraer = false` no hace nada | `python -m extraccion` |
-| `elegir_lotes` | A | Decide qué lotes se aplican, según los parámetros (sección 3) | (Python, dentro de Airflow) |
-| `transformar` | B | Lee los lotes, valida campos, manda a cuarentena, deduplica por versión y prepara el staging | `python -m etl transformar ...` |
-| `validar` | B | Comprueba la integridad del staging ([03](03-contrato-warehouse.md), sección 5) antes de tocar lo visible | `python -m etl validar --lotes ...` |
-| `publicar` | B | Intercambia las particiones, actualiza el catálogo y vuelve a habilitar las consultas ([05](05-publicacion-recuperacion.md)) | `python -m etl publicar --lotes ...` |
-| `invalidar_cache` | A | Borra la caché de Superset de los datasets del dashboard, para que la siguiente consulta lea la carga nueva ([10](10-superset.md), sección 5) | (Python, `cache_superset.py`) |
+| `recuperar` | ETL | Si una publicación anterior quedó a medias, la revierte ([05](05-publicacion-recuperacion.md), sección 6) | `python -m etl recuperar` |
+| `extraer` | Extracción | Produce un lote crudo nuevo ([02](02-estrategia-corte.md)). Con `extraer = false` no hace nada | `python -m extraccion` |
+| `elegir_lotes` | DAG | Decide qué lotes se aplican, según los parámetros (sección 3) | (Python, dentro de Airflow) |
+| `transformar` | ETL | Lee los lotes, valida campos, manda a cuarentena, deduplica por versión y prepara el staging | `python -m etl transformar ...` |
+| `validar` | ETL | Comprueba la integridad del staging ([03](03-contrato-warehouse.md), sección 5) antes de tocar lo visible | `python -m etl validar --lotes ...` |
+| `publicar` | ETL | Intercambia las particiones, actualiza el catálogo y vuelve a habilitar las consultas ([05](05-publicacion-recuperacion.md)) | `python -m etl publicar --lotes ...` |
+| `invalidar_cache` | DAG | Borra la caché de Superset de los datasets del dashboard, para que la siguiente consulta lea la carga nueva ([10](10-superset.md), sección 5) | (Python, `cache_superset.py`) |
 
 `recuperar` y `extraer` no dependen entre sí y corren en paralelo: la recuperación solo toca el warehouse y la
 extracción solo lee el OLTP. Así, un problema en el warehouse no frena la extracción (extraer y aplicar son estados

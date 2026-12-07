@@ -124,7 +124,7 @@ zonas distintas, todas sus citas usan la del lote más reciente.
 inferido. Para profesionales y servicios se mantiene, pero una clínica sin zona horaria no permite calcular ni la fecha
 local ni la partición, y usar una zona por defecto ubicaría mal las citas de otras zonas sin avisar. Por eso esas citas
 van a cuarentena con `zona_horaria_desconocida`. En la práctica no debería ocurrir: el extractor lee las clínicas
-después de las citas, en la misma pausa, y el OLTP tiene la llave foránea. Acordado entre los dos integrantes y
+después de las citas, en la misma pausa, y el OLTP tiene la llave foránea. Decidido así y
 reflejado en el contrato 2.
 
 ## 6. Deduplicación por versión entre ejecuciones
