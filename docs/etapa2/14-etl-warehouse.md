@@ -1,9 +1,5 @@
 # ETL y warehouse: dónde está cada tema
 
-Índice para el evaluador de la parte del ETL de Spark y del warehouse. Cada tema que pide la entrega (§7: modelo y
-diccionario, particionamiento, ubicaciones, validaciones, publicación, informe de rendimiento) tiene aquí su respuesta
-corta y el enlace a su detalle.
-
 ## ETL: de los lotes crudos al staging
 
 Cuatro comandos, uno por tarea del DAG: `recuperar`, `transformar`, `validar` y `publicar` (`python -m etl <fase>`,
