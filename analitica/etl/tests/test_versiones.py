@@ -1,6 +1,6 @@
 """Cuarentena con motivo y deduplicación por versión entre ejecuciones (E2-5, E2-8, CA3, CA5).
 
-Los conteos esperados salen de docs/etapa2/04-conjunto-control.md (sección 4.5) y del estado final de cada cita
+Los conteos esperados salen de docs/olap/04-conjunto-control.md (sección 4.5) y del estado final de cada cita
 (sección 2), calculados a mano. Entre ejecuciones, la publicación se reemplaza por `publicar_simulado` (conftest), que
 intercambia las particiones preparadas: lo que se prueba aquí es qué cambios produce la transformación.
 """

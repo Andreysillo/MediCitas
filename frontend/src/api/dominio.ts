@@ -1,5 +1,5 @@
 // Tipos del dominio. Los campos usan los mismos nombres que las columnas del
-// modelo lógico (docs/diseno-datos.md) para que al conectar la API real
+// modelo lógico (docs/oltp/diseno-datos.md) para que al conectar la API real
 // no haya que traducir nada.
 
 export type Uuid = string;

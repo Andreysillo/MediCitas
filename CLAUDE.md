@@ -3,7 +3,7 @@
 Instrucciones para el asistente de IA de los dos integrantes. Curso: Arquitectura e Ingeniería de Datos. Grupo de 2 (Persona A y Persona B). Entrega: sábado 6 de diciembre de 2026, 22:00
 Responde y documenta siempre en español.
 
-**Uso eficiente del contexto:** no leas todo `docs/etapa2/` de entrada. Lee solo el documento de la pieza que vas a tocar
+**Uso eficiente del contexto:** no leas todo `docs/olap/` de entrada. Lee solo el documento de la pieza que vas a tocar
 (tabla de abajo) y el código que esa pieza usa. Si algo no cuadra con un documento, se cambia el documento primero y se
 avisa al otro integrante.
 
@@ -14,7 +14,7 @@ Metastore → Spark Thrift Server (Spark SQL) → Apache Superset (4 indicadores
 Todo levanta con un único `docker compose up --build -d` desde un `.env` preparado desde `.env.example` (E2-11). Spark en
 modo local, sin clúster. Sin Kafka, Neo4j ni outbox.
 
-## Fuente de verdad: `docs/etapa2/`
+## Fuente de verdad: `docs/olap/`
 
 | Doc | Tema | Código |
 |---|---|---|
@@ -38,7 +38,7 @@ modo local, sin clúster. Sin Kafka, Neo4j ni outbox.
 Etapa 1 (OLTP) está en este mismo repositorio; su esquema son las migraciones de `db/migrations/`. El README tiene
 versiones, puertos, cuentas y comandos.
 
-Lo que exige el curso está en `docs/enunciado-etapa2.md`. Ante una duda sobre qué es obligatorio, usar la skill
+Lo que exige el curso está en `docs/olap/enunciado.md`. Ante una duda sobre qué es obligatorio, usar la skill
 `seguir-enunciado` (memoria de reglas con cita) en vez de suponer.
 
 ## Skills del proyecto (`.claude/skills/`)
@@ -83,9 +83,9 @@ Las que mueven o borran archivos proponen primero y esperan aprobación.
 
 ## Cómo se prueba
 
-- Todo: `.\pruebas.ps1` o `bash pruebas.sh`. Un grupo: `docker compose --profile pruebas run --rm pruebas-etl` (o
+- Todo: `.\scripts\pruebas.ps1` o `bash scripts/pruebas.sh`. Un grupo: `docker compose --profile pruebas run --rm pruebas-etl` (o
   `pruebas-dags`, `pruebas-extraccion`, `pruebas-rendimiento`). Las del ETL tardan ~15 min.
-- Punta a punta (CA3, CA5, CA6…): `.\pruebas-e2e.ps1` o `bash pruebas-e2e.sh`. Levanta una pila **desechable**
+- Punta a punta (CA3, CA5, CA6…): `.\scripts\olap\pruebas-e2e.ps1` o `bash scripts/olap/pruebas-e2e.sh`. Levanta una pila **desechable**
   (`medicitas-pruebas`, warehouse vacío), corre `analitica/e2e/` y la borra; la pila principal se detiene mientras tanto.
   Ayudantes en `analitica/e2e/conftest.py`: `airflow.ejecutar({...})`, `spark_sql(...)`, `superset("norte-admin")`.
 - Se compara contra las tablas de 04 (lotes `L20261125T000000Z`, `L20261220T000000Z`, `L20261222T000000Z`), no contra

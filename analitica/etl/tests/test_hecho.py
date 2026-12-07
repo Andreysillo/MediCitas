@@ -1,6 +1,6 @@
 """fact_cita: reconstruir solo las particiones afectadas, incluidas las de citas que cambian de partición (E2-8, CA3).
 
-Los esperados salen de docs/etapa2/04-conjunto-control.md: citas por estado y anticipación de las secciones 4.1, 4.2 y
+Los esperados salen de docs/olap/04-conjunto-control.md: citas por estado y anticipación de las secciones 4.1, 4.2 y
 4.3, y filas del hecho de la sección 4.5, calculados a mano. Entre ejecuciones, `publicar_simulado` (conftest)
 reemplaza en lo visible cada partición preparada, o la retira si quedó vacía.
 """

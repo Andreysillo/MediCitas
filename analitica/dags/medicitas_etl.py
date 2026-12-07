@@ -1,4 +1,4 @@
-"""DAG del pipeline analítico de MediCitas (E2-6). Diseño completo: docs/etapa2/06-dag.md.
+"""DAG del pipeline analítico de MediCitas (E2-6). Diseño completo: docs/olap/06-dag.md.
 
     recuperar ──┐
                 ├──► elegir_lotes ──► transformar ──► validar ──► publicar ──► invalidar_cache
@@ -29,7 +29,7 @@ import seleccion
 LOTES = Path(os.getenv("DATA_ROOT", "/data")) / "crudo" / "lotes"
 
 # Cada hora, salvo que el entorno diga "ninguna": la pila de pruebas de punta a punta solo corre ejecuciones manuales,
-# porque al despausar el DAG Airflow lanzaría enseguida una programada que extrae del OLTP (pruebas-e2e.ps1).
+# porque al despausar el DAG Airflow lanzaría enseguida una programada que extrae del OLTP (scripts/olap/pruebas-e2e.ps1).
 PROGRAMACION = os.getenv("MEDICITAS_DAG_PROGRAMACION", "@hourly")
 
 

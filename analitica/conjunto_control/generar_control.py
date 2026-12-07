@@ -3,7 +3,7 @@
 Uso:  python generar_control.py [carpeta_destino]     (por defecto ./lotes)
 
 Los datos están escritos a mano, fila por fila, para que los resultados esperados de
-docs/etapa2/04-conjunto-control.md se puedan verificar sin ejecutar nada. Este script solo los
+docs/olap/04-conjunto-control.md se puedan verificar sin ejecutar nada. Este script solo los
 serializa y calcula los conteos y SHA-256 del manifiesto. Ejecutarlo dos veces produce los mismos bytes.
 """
 

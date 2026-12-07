@@ -328,7 +328,7 @@ flowchart TD
 docker compose --profile pruebas run --rm pruebas-etl
 ```
 
-También corren desde `pruebas.ps1` y `pruebas.sh`. Usan el mismo generador del conjunto de control y comparan contra
+También corren desde `scripts/pruebas.ps1` y `scripts/pruebas.sh`. Usan el mismo generador del conjunto de control y comparan contra
 los valores calculados a mano en [04-conjunto-control.md](04-conjunto-control.md).
 
 | Archivo | Qué demuestra (secciones de este documento) | CA / E2 |

@@ -6,7 +6,7 @@ offset: 0
 cache_timeout: null
 catalog: medicitas_dw
 schema: medicitas_dw
-sql: "-- Dataset de los cuatro indicadores (docs/etapa2/10-superset.md). Sin datos\
+sql: "-- Dataset de los cuatro indicadores (docs/olap/10-superset.md). Sin datos\
   \ personales: ni pacientes ni notas.\n-- La ultima linea es el candado de publicacion\
   \ (05-publicacion-recuperacion.md, seccion 4): sin exactamente una fila\n-- DISPONIBLE\
   \ en etl_ultima_carga, el dataset no devuelve nada (falla hacia el lado seguro).\n\

@@ -2,7 +2,7 @@
 
 Los lotes de control los escribe el mismo generador que documenta los resultados esperados
 (analitica/conjunto_control/generar_control.py): las pruebas comparan contra lo calculado a mano en
-docs/etapa2/04-conjunto-control.md, no contra otro cálculo de Spark.
+docs/olap/04-conjunto-control.md, no contra otro cálculo de Spark.
 """
 
 import hashlib

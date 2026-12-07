@@ -1,6 +1,6 @@
 # Etapa 1: cómo levantarla, usarla y probarla
 
-Lo que el [README](../README.md) resume en un comando, en detalle.
+Lo que el [README](../../README.md) resume en un comando, en detalle.
 
 ## Levantar el sistema
 
@@ -22,10 +22,10 @@ mensaje `falta X en .env`. Las últimas en agregarse son las de la Etapa 2 (bloq
 | Contenedor | Qué hace |
 |---|---|
 | `db` | PostgreSQL 16. Publicado solo en el equipo local, `127.0.0.1:${PUERTO_BD}` (5423), para pgAdmin o psql |
-| `migraciones` | Aplica el esquema y la semilla nuevos, habilita los roles de cada servicio, y termina ([db/](../db/README.md)) |
+| `migraciones` | Aplica el esquema y la semilla nuevos, habilita los roles de cada servicio, y termina ([db/](../../db/README.md)) |
 | `keycloak` | Proveedor de identidad (RF17). Importa `keycloak/realm-export.json` al arrancar: nada se configura a mano |
 | `redis` | Caché de la disponibilidad (RF7). Sin disco y sin puerto publicado: si se apaga, agenda sigue desde la base |
-| `agenda`, `plataforma`, `auditoria` | Las tres APIs ([servicios/](../servicios/README.md)). Cada una entra a la base con su propio rol |
+| `agenda`, `plataforma`, `auditoria` | Las tres APIs ([servicios/](../../servicios/README.md)). Cada una entra a la base con su propio rol |
 | `web` | El frontend compilado y el gateway hacia las APIs y Keycloak, en http://localhost:8080 |
 
 Comandos útiles:
@@ -54,7 +54,7 @@ Los 18 usuarios son los mismos de la semilla de la base (su `id` en Keycloak es 
 | `san-rafael-laura-mendez` | PROFESIONAL | Clínica San Rafael |
 
 (y lo mismo para `del-valle-*` y `los-robles-*`; la lista completa está en
-[keycloak/realm-export.json](../keycloak/realm-export.json)). Consola de administración de Keycloak:
+[keycloak/realm-export.json](../../keycloak/realm-export.json)). Consola de administración de Keycloak:
 http://localhost:8080/auth/admin (usuario y contraseña de `KEYCLOAK_ADMIN*` en `.env`; no son credenciales de la aplicación).
 
 ### Reservar una cita paso a paso
@@ -83,8 +83,8 @@ del administrador de la clínica. (`grant_type=password` es cómodo para pruebas
 Con el sistema levantado, un script hace el recorrido de una cita contra la API real, mostrando cada paso con su código HTTP:
 
 ```powershell
-.\recorrido.ps1            # PowerShell (Windows)
-.\recorrido.ps1 -Pausar    # espera un Enter entre pasos, para explicarlo en vivo
+.\scripts\oltp\recorrido.ps1            # PowerShell (Windows)
+.\scripts\oltp\recorrido.ps1 -Pausar    # espera un Enter entre pasos, para explicarlo en vivo
 ```
 
 Reserva (RF9), el mismo espacio otra vez (409, I1), que el espacio reservado ya no se ofrece (I8), que no se puede dar el
@@ -100,16 +100,16 @@ devuelve todo al estado inicial.
 **Un solo comando corre todas las pruebas** (unitarias y de integración de los tres servicios), contra la misma base real:
 
 ```bash
-bash pruebas.sh     # Linux, macOS o Git Bash
+bash scripts/pruebas.sh     # Linux, macOS o Git Bash
 ```
 
 ```powershell
-.\pruebas.ps1       # PowerShell (Windows)
+.\scripts\pruebas.ps1       # PowerShell (Windows)
 ```
 
-En Windows no uses `bash` desde PowerShell: abre el bash de WSL, que no tiene Docker. Usa `.\pruebas.ps1`, o ejecuta
-`pruebas.sh` desde Git Bash. Si PowerShell bloquea el script, corre
-`powershell -ExecutionPolicy Bypass -File .\pruebas.ps1`.
+En Windows no uses `bash` desde PowerShell: abre el bash de WSL, que no tiene Docker. Usa `.\scripts\pruebas.ps1`, o ejecuta
+`scripts/pruebas.sh` desde Git Bash. Si PowerShell bloquea el script, corre
+`powershell -ExecutionPolicy Bypass -File .\scripts\pruebas.ps1`.
 
 No hay que preparar datos: las pruebas arman los suyos. Si un servicio falla, igual se corren los demás y el script termina
 con error; si pasan los tres, termina bien (tarda un par de minutos la primera vez, porque construye las imágenes).
@@ -120,11 +120,11 @@ Para correr un solo servicio:
 docker compose --profile pruebas run --rm pruebas-agenda        # o pruebas-plataforma, pruebas-auditoria
 ```
 
-Qué prueba cubre cada requisito funcional e invariante: [docs/informe-pruebas.md](informe-pruebas.md). Cómo se organizan
-las pruebas y cuál escribir: [servicios/README.md](../servicios/README.md#pruebas).
+Qué prueba cubre cada requisito funcional e invariante: [docs/oltp/informe-pruebas.md](informe-pruebas.md). Cómo se organizan
+las pruebas y cuál escribir: [servicios/README.md](../../servicios/README.md#pruebas).
 ## Rutas de la API
 
-**Rutas de las API documentadas: [docs/api.md](api.md)**, con cada ruta, su cuerpo, sus roles y sus errores.
+**Rutas de las API documentadas: [docs/oltp/api.md](api.md)**, con cada ruta, su cuerpo, sus roles y sus errores.
 La referencia interactiva, generada desde el código, está en cada servicio:
 
 | Servicio | Prefijo (por el gateway) | Referencia interactiva | Qué cubre |

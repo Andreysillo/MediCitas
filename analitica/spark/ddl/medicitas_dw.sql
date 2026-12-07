@@ -1,4 +1,4 @@
--- DDL del warehouse (E2-7, docs/etapa2/03-contrato-warehouse.md). Lo ejecuta el ETL: python -m etl registrar, y tambien
+-- DDL del warehouse (E2-7, docs/olap/03-contrato-warehouse.md). Lo ejecuta el ETL: python -m etl registrar, y tambien
 -- cada publicacion. Repetirlo no cambia nada.
 -- Las tablas son externas (LOCATION explicito): borrar una del catalogo no borra sus archivos Parquet.
 -- ${warehouse} es la carpeta de la base, /data/warehouse/medicitas_dw.db

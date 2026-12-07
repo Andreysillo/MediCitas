@@ -1,5 +1,5 @@
 -- 012: lo que necesita la extracción incremental de la Etapa 2 (E2-1, E2-2, E2-10).
--- Diseño completo y por qué: docs/etapa2/02-estrategia-corte.md.
+-- Diseño completo y por qué: docs/olap/02-estrategia-corte.md.
 --
 --   1. `cita.version` y `cita.actualizada_en`: qué citas cambiaron desde el último lote, y en qué orden.
 --   2. El trigger de 007 las mantiene en la misma transacción que cambia la cita.
@@ -25,7 +25,7 @@ ALTER TABLE cita ENABLE TRIGGER cita_protegida;
 
 -- clock_timestamp() y NO now(): now() es la hora en que EMPEZÓ la transacción, y una reserva que empezó antes de un
 -- corte pero confirmó después quedaría con una marca anterior al corte y ningún lote la leería
--- (docs/etapa2/02-estrategia-corte.md, sección 3).
+-- (docs/olap/02-estrategia-corte.md, sección 3).
 ALTER TABLE cita
     ALTER COLUMN actualizada_en SET NOT NULL,
     ALTER COLUMN actualizada_en SET DEFAULT clock_timestamp();
@@ -93,7 +93,7 @@ ALTER ROLE app_extractor SET lock_timeout = '2s';
 
 GRANT EXECUTE ON FUNCTION extraccion_tomar_corte() TO app_extractor;
 
--- SELECT por columna: lo que el lote necesita (docs/etapa2/01-contrato-lote-crudo.md) y nada más. Sin acceso a
+-- SELECT por columna: lo que el lote necesita (docs/olap/01-contrato-lote-crudo.md) y nada más. Sin acceso a
 -- paciente, nota_clinica, registro_auditoria, ni a paciente_id, motivo_cancelacion, creada_por o cancelada_por de cita:
 -- la capa analítica no puede copiar lo que la cuenta que la alimenta no puede leer (E2-10).
 GRANT SELECT (id, clinica_id, profesional_id, servicio_id, estado, inicio, fin, creada_en,

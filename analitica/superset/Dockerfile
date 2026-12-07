@@ -1,4 +1,4 @@
-# Superset de MediCitas (docs/etapa2/09-entorno.md). La imagen oficial viene sin controladores de bases de datos.
+# Superset de MediCitas (docs/olap/09-entorno.md). La imagen oficial viene sin controladores de bases de datos.
 FROM apache/superset:4.1.2
 
 USER root

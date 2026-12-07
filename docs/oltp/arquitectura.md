@@ -1,7 +1,7 @@
 # Etapa 1: arquitectura y decisiones de diseño
 
-El razonamiento completo, con alternativas y trade-offs, está en [docs/diseno-datos.md](diseno-datos.md) y
-[docs/diseno-seguridad.md](diseno-seguridad.md). Aquí, lo esencial.
+El razonamiento completo, con alternativas y trade-offs, está en [docs/oltp/diseno-datos.md](diseno-datos.md) y
+[docs/oltp/diseno-seguridad.md](diseno-seguridad.md). Aquí, lo esencial.
 
 ## Vista general
 
@@ -15,7 +15,7 @@ PostgreSQL con SQL parametrizado. El servicio `migraciones` prepara el esquema y
 
 Un `if` en el código no basta: si dos recepcionistas reservan el mismo espacio a la vez, ambas consultas ven
 el espacio libre y las dos insertan. Por eso la regla vive en PostgreSQL, en
-[db/migrations/004_citas.sql](../db/migrations/004_citas.sql):
+[db/migrations/004_citas.sql](../../db/migrations/004_citas.sql):
 
 ```sql
 EXCLUDE USING gist (profesional_id WITH =, tstzrange(inicio, fin, '[)') WITH &&)
@@ -46,7 +46,7 @@ equivoca, las claves compuestas impiden que los datos se mezclen.
 
 ## Migraciones: el mismo esquema en todos lados
 
-[db/aplicar.sh](../db/aplicar.sh) aplica los archivos de `db/migrations/` y `db/seed/` en orden, cada uno una
+[db/aplicar.sh](../../db/aplicar.sh) aplica los archivos de `db/migrations/` y `db/seed/` en orden, cada uno una
 sola vez (lo anota en `schema_migrations`), completo o nada, y se detiene si algo falla. Lo corre el servicio
 `migraciones` del compose antes de las APIs: así la base de cualquier entorno (la tuya, la del equipo, la del
 servidor) llega al mismo esquema, y ninguna API arranca sobre uno incompleto. Un cambio nuevo es siempre la
@@ -58,7 +58,7 @@ migración siguiente; nunca se edita una ya aplicada.
 no se puede reservar, pero sí gestionar pacientes o consultar la bitácora. El punto compartido es la base de
 datos: si cae, las tres responden 503 hasta que vuelve. Además, cada persona edita su propia carpeta sin
 pisar a la otra. Los servicios no se llaman entre sí, y cada tabla la escribe un solo servicio
-([servicios/](../servicios/README.md)).
+([servicios/](../../servicios/README.md)).
 
 Lo que comparten vive en `comun/`: el arranque de la app (pool de conexiones, errores, logs), la sesión (validación del token) y
 las transacciones. Cada servicio se divide en un módulo por requisito.
@@ -71,16 +71,16 @@ El contenedor `web` hace dos cosas: sirve los archivos del frontend y reenvía `
 contenedor que corresponde, así el navegador habla con un solo origen.
 
 Por defecto nginx resuelve los nombres de sus destinos al arrancar y **se niega a iniciar** si alguno no
-responde. Aquí el destino va en una variable ([frontend/nginx.conf](../frontend/nginx.conf)), y se resuelve en
+responde. Aquí el destino va en una variable ([frontend/nginx.conf](../../frontend/nginx.conf)), y se resuelve en
 cada solicitud: la página arranca aunque una API esté caída, esa API responde 502 y las demás siguen. Cuando
 vuelve, funciona sin reiniciar nada.
 
 ## Identidad: Keycloak, no código propio
 
 Las APIs no implementan login: lo hace Keycloak, que corre como un contenedor más. Su realm (`medicitas`), roles,
-*clients* y usuarios de prueba se importan de [keycloak/realm-export.json](../keycloak/realm-export.json) al arrancar. Cada
+*clients* y usuarios de prueba se importan de [keycloak/realm-export.json](../../keycloak/realm-export.json) al arrancar. Cada
 API valida el token contra las llaves del realm y busca al usuario en la base, de donde salen su clínica y su rol. Por qué
-así (y por qué no se valida `aud`): [docs/diseno-seguridad.md](diseno-seguridad.md#2-identidad-delegada-keycloak).
+así (y por qué no se valida `aud`): [docs/oltp/diseno-seguridad.md](diseno-seguridad.md#2-identidad-delegada-keycloak).
 
 ## Caché de disponibilidad (Redis)
 
@@ -129,5 +129,5 @@ Tres cosas que suelen confundirse:
    respaldo traería hojas que quizá ya no son verdad.
 
 Con los índices de la base, una hoja ahorra unos 2 ms por consulta; sin ellos, más del doble
-([medición](../servicios/agenda/README.md#qué-se-midió-t34)). Todas las decisiones, la incoherencia que queda y por qué:
-[servicios/agenda/README.md](../servicios/agenda/README.md#caché-de-disponibilidad-rf7-i8).
+([medición](../../servicios/agenda/README.md#qué-se-midió-t34)). Todas las decisiones, la incoherencia que queda y por qué:
+[servicios/agenda/README.md](../../servicios/agenda/README.md#caché-de-disponibilidad-rf7-i8).

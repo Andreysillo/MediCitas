@@ -35,9 +35,9 @@ Lo que no está en esa lista va a otro documento, enlazado desde la tabla de Doc
 
 | Contenido | Dónde vive |
 |---|---|
-| Usuarios de prueba, reservar paso a paso, el script del recorrido, pruebas automáticas, rutas de la API, desarrollo del frontend | `docs/guia-etapa1.md` |
-| Decisiones de arquitectura e invariantes de negocio (I1, I2, I5, migraciones, servicios, gateway, identidad, caché) | `docs/arquitectura-etapa1.md` |
-| Versiones, puertos, cuentas y comandos de la Etapa 2 (DAG, datos, Spark SQL, pruebas, limpieza, persistencia) | `docs/etapa2/16-operacion.md` |
+| Usuarios de prueba, reservar paso a paso, el script del recorrido, pruebas automáticas, rutas de la API, desarrollo del frontend | `docs/oltp/guia.md` |
+| Decisiones de arquitectura e invariantes de negocio (I1, I2, I5, migraciones, servicios, gateway, identidad, caché) | `docs/oltp/arquitectura.md` |
+| Versiones, puertos, cuentas y comandos de la Etapa 2 (DAG, datos, Spark SQL, pruebas, limpieza, persistencia) | `docs/olap/16-operacion.md` |
 
 Señal de que el README volvió a crecer: una sección pasa de una pantalla, o tiene un bloque de comandos que no es el de
 levantar ni el del recorrido. Se mueve a su documento y queda una línea con el enlace.

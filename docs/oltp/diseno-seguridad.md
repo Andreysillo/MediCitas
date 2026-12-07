@@ -70,7 +70,7 @@ Detalles que importan:
 
 ### 1.4 Cómo se demuestra
 
-- [servicios/pruebas_comunes/aislamiento.py](../servicios/pruebas_comunes/aislamiento.py) (T26): arma dos clínicas iguales, una
+- [servicios/pruebas_comunes/aislamiento.py](../../servicios/pruebas_comunes/aislamiento.py) (T26): arma dos clínicas iguales, una
   con un "canario" en cada texto. Desde cada rol de la clínica contraria, y como administrador de plataforma, ataca **cada ruta** con
   ids ajenos, ids mezclados, `clinica_id` inyectado y la cabecera `X-Clinica-Id`. Exige respuestas idénticas a las de ids
   inventados, que el canario no aparezca y que una huella (`md5`) de cada tabla de la víctima no cambie.
@@ -84,7 +84,7 @@ Compose. El trabajo propio es configurar el proveedor y **validar contra él** l
 
 ### 2.1 El realm
 
-[keycloak/realm-export.json](../keycloak/realm-export.json) está versionado y se importa solo al arrancar
+[keycloak/realm-export.json](../../keycloak/realm-export.json) está versionado y se importa solo al arrancar
 (`start-dev --import-realm`): nada se configura a mano en la consola.
 
 | Elemento | Valor | Por qué |
@@ -98,7 +98,7 @@ Compose. El trabajo propio es configurar el proveedor y **validar contra él** l
 
 ### 2.2 Qué se valida en cada solicitud
 
-[servicios/comun/medicitas_comun/sesion.py](../servicios/comun/medicitas_comun/sesion.py), un solo punto de entrada para los
+[servicios/comun/medicitas_comun/sesion.py](../../servicios/comun/medicitas_comun/sesion.py), un solo punto de entrada para los
 tres servicios:
 
 1. **Token:** la firma (`RS256`) contra las llaves públicas del realm (JWKS), el emisor (`iss`), que no esté vencido y que sea un
@@ -153,7 +153,7 @@ razonamiento:
 
 ### 2.5 Cómo se demuestra
 
-[servicios/pruebas_comunes/permisos.py](../servicios/pruebas_comunes/permisos.py) (T29) firma tokens con una llave propia y prueba
+[servicios/pruebas_comunes/permisos.py](../../servicios/pruebas_comunes/permisos.py) (T29) firma tokens con una llave propia y prueba
 401 (sin cabecera, otro esquema, texto basura, otra firma, vencido, otro emisor, `id_token`, sin `sub`, `sub` desconocido,
 `alg: none`), 403 (rol equivocado, dado de baja) y 503 (llaves inalcanzables), más la matriz de permisos completa ruta por ruta
 y rol por rol. Las unitarias (T33) prueban la misma lógica de decisión sin base de datos, y que la cabecera `X-Usuario-Id` no
@@ -161,7 +161,7 @@ suplanta a nadie en modo `keycloak`.
 
 ## 3. Roles de base de datos con menor privilegio
 
-Cada servicio se conecta con **su propio rol** ([011_roles.sql](../db/migrations/011_roles.sql)). Ninguno es superusuario ni
+Cada servicio se conecta con **su propio rol** ([011_roles.sql](../../db/migrations/011_roles.sql)). Ninguno es superusuario ni
 dueño de las tablas (siguen siendo de `POSTGRES_USER`, que solo usan las migraciones). Si un servicio se compromete, o una
 inyección SQL llega a él, el daño queda limitado a lo que ese servicio necesita.
 
@@ -215,8 +215,8 @@ alcanza, así que hay **dos barreras independientes**:
 
 | Barrera | Dónde | Qué impide | Qué no impide |
 |---|---|---|---|
-| **1. Privilegios** | [011_roles.sql](../db/migrations/011_roles.sql) | `app_plataforma` solo tiene `INSERT`; `app_auditoria` solo `SELECT`; `app_agenda` no ve la tabla | Al dueño de la tabla o a un superusuario |
-| **2. Trigger** | [010_bitacora_solo_agregar.sql](../db/migrations/010_bitacora_solo_agregar.sql) | Rechaza `UPDATE`, `DELETE` y `TRUNCATE` **sea quien sea**, dueño y superusuario incluidos, también `TRUNCATE ... CASCADE` desde otra tabla | Quien sea dueño puede desactivar el trigger con `ALTER TABLE ... DISABLE TRIGGER` o borrar la tabla |
+| **1. Privilegios** | [011_roles.sql](../../db/migrations/011_roles.sql) | `app_plataforma` solo tiene `INSERT`; `app_auditoria` solo `SELECT`; `app_agenda` no ve la tabla | Al dueño de la tabla o a un superusuario |
+| **2. Trigger** | [010_bitacora_solo_agregar.sql](../../db/migrations/010_bitacora_solo_agregar.sql) | Rechaza `UPDATE`, `DELETE` y `TRUNCATE` **sea quien sea**, dueño y superusuario incluidos, también `TRUNCATE ... CASCADE` desde otra tabla | Quien sea dueño puede desactivar el trigger con `ALTER TABLE ... DISABLE TRIGGER` o borrar la tabla |
 
 Las dos barreras se cubren mutuamente: los privilegios detienen a la aplicación aunque alguien desactivara el trigger, y el trigger
 detiene incluso a quien tenga los privilegios. Lo que ninguna evita, DDL por un dueño, queda cerrado porque **los servicios no se
@@ -225,7 +225,7 @@ cuál lo frenó.
 
 ### 4.3 Cómo se demuestra
 
-- [db/pruebas/restricciones.sql](../db/pruebas/restricciones.sql): `UPDATE`, `DELETE`, `TRUNCATE` y `TRUNCATE usuario CASCADE` sobre
+- [db/pruebas/restricciones.sql](../../db/pruebas/restricciones.sql): `UPDATE`, `DELETE`, `TRUNCATE` y `TRUNCATE usuario CASCADE` sobre
   la bitácora fallan con `42501`.
 - `servicios/agenda/tests/test_invariantes_i3_i6.py` (T30): lo mismo a través de la API, y que el rol de la aplicación no tiene el
   privilegio.

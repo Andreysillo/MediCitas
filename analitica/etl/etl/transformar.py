@@ -26,7 +26,7 @@ from etl.versiones import cambios, clasificar, versiones_aplicadas
 
 METRICAS = "metricas.json"
 
-# E2-12 (docs/etapa2/13-optimizacion.md): interpretar el archivo de citas una sola vez y sacar de ahí las válidas y las
+# E2-12 (docs/olap/13-optimizacion.md): interpretar el archivo de citas una sola vez y sacar de ahí las válidas y las
 # rechazadas. En False reproduce la versión inicial, que lo interpretaba dos veces; solo el experimento lo cambia.
 MATERIALIZAR_CITAS = True
 

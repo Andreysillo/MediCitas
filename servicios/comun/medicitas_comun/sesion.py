@@ -50,7 +50,7 @@ def _sub_del_token(autorizacion: str | None) -> str:
 
     No se exige `aud`: el realm es exclusivo de MediCitas (lo versiona este repositorio), así que cualquier
     token que el realm firme proviene de uno de sus propios clients; no hay otra audiencia de la que
-    protegerse. Es una decisión documentada, no un descuido (ver docs/diseno-seguridad.md, «Identidad
+    protegerse. Es una decisión documentada, no un descuido (ver docs/oltp/diseno-seguridad.md, «Identidad
     delegada»); si el realm llegara a compartirse con otra aplicación, aquí es donde se agregaría la
     validación de `aud` o `azp`.
     """

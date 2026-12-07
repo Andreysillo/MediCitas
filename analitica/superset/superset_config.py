@@ -1,4 +1,4 @@
-"""Configuración de Superset (docs/etapa2/09-entorno.md y 10-superset.md). Los secretos vienen del entorno (.env),
+"""Configuración de Superset (docs/olap/09-entorno.md y 10-superset.md). Los secretos vienen del entorno (.env),
 nunca del repositorio."""
 
 import os

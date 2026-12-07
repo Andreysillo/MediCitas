@@ -96,7 +96,7 @@ volumen con `--citas`.
 
 ## 5. Pruebas
 
-`docker compose --profile pruebas run --rm pruebas-rendimiento` (también desde `pruebas.ps1` y `pruebas.sh`):
+`docker compose --profile pruebas run --rm pruebas-rendimiento` (también desde `scripts/pruebas.ps1` y `scripts/pruebas.sh`):
 
 | Prueba | Qué verifica |
 |---|---|

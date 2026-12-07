@@ -1,4 +1,4 @@
-"""Prueba de humo del entorno analítico (docs/etapa2/09-entorno.md): que las piezas se hablan entre sí.
+"""Prueba de humo del entorno analítico (docs/olap/09-entorno.md): que las piezas se hablan entre sí.
 
     Spark (ETL) ──registra──► Hive Metastore ◄──consulta── Spark Thrift Server ◄── pyhive (Superset y la publicación)
 

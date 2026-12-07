@@ -142,7 +142,7 @@ def _separar(
     df: DataFrame, entidad: str, columnas_salida: list[str], materializar: bool = False
 ) -> Validado:
     """Las válidas y las rechazadas salen del mismo DataFrame. Sin materializar, cada una recalcula todo desde el
-    texto del lote: el archivo se lee y se interpreta dos veces. Materializado (E2-12, docs/etapa2/13-optimizacion.md),
+    texto del lote: el archivo se lee y se interpreta dos veces. Materializado (E2-12, docs/olap/13-optimizacion.md),
     una sola. La línea original se guarda solo en las rechazadas, las únicas que la usan: guardarla en todas costaría tanta
     memoria como el archivo entero."""
     materializado = None

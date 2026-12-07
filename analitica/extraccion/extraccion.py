@@ -4,7 +4,7 @@ Uso:  python -m extraccion          (DATABASE_URL con el rol app_extractor; DATA
 
 Cada ejecución produce UN lote crudo con las citas nuevas o modificadas desde el último lote, más la instantánea
 completa de clínicas, profesionales y servicios. El formato es el del contrato 1
-(docs/etapa2/01-contrato-lote-crudo.md) y la elección de las citas la explica docs/etapa2/02-estrategia-corte.md.
+(docs/olap/01-contrato-lote-crudo.md) y la elección de las citas la explica docs/olap/02-estrategia-corte.md.
 
 Orden de una ejecución, y por qué ninguna falla pierde cambios:
   1. Borrar _tmp/: lo que haya ahí es un intento anterior interrumpido, nunca un lote.

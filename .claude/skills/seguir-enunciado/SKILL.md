@@ -11,9 +11,9 @@ archivo), una regla por línea y con su cita, para no inventar requisitos, pesos
 ## Fuentes, en este orden
 
 1. `reglas.md`: la memoria. Leerla siempre primero.
-2. `docs/enunciado-etapa2.md` (Etapa 2) o `docs/enunciado.md` (Etapa 1): el texto completo. Buscar con grep por el
+2. `docs/olap/enunciado.md` (Etapa 2) o `docs/oltp/enunciado.md` (Etapa 1): el texto completo. Buscar con grep por el
    código (`E2-8`, `CA4`, `R5`, `RF12`) en vez de leerlo entero.
-3. Las decisiones del grupo **no** son el enunciado: están en `CLAUDE.md` y en `docs/etapa2/`. Si se citan, decir que
+3. Las decisiones del grupo **no** son el enunciado: están en `CLAUDE.md` y en `docs/olap/`. Si se citan, decir que
    son decisión del grupo.
 
 ## Procedimiento
@@ -29,7 +29,7 @@ archivo), una regla por línea y con su cita, para no inventar requisitos, pesos
 ## Reglas de la memoria
 
 - Una regla por línea: `- [código] lo que exige, en palabras del enunciado`. Sin interpretación; las interpretaciones
-  van marcadas `(decisión del grupo, ver docs/etapa2/NN)`.
+  van marcadas `(decisión del grupo, ver docs/olap/NN)`.
 - Nada de datos institucionales ni personales (docente, universidad, plataformas de entrega): el repositorio es público.
-- Si el enunciado cambia (aviso del curso), se cambia primero `docs/enunciado-etapa2.md` y luego la regla, en el mismo
+- Si el enunciado cambia (aviso del curso), se cambia primero `docs/olap/enunciado.md` y luego la regla, en el mismo
   commit (`docs:`).

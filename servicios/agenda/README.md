@@ -1,7 +1,7 @@
 # Servicio de agenda
 
 Horarios, bloqueos, disponibilidad y el ciclo de vida de la cita. Documentación interactiva de las
-rutas: http://localhost:8080/api/agenda/docs. Pruebas: ver la [guía de la Etapa 1](../../docs/guia-etapa1.md#pruebas-automáticas).
+rutas: http://localhost:8080/api/agenda/docs. Pruebas: ver la [guía de la Etapa 1](../../docs/oltp/guia.md#pruebas-automáticas).
 
 ## Rutas
 

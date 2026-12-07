@@ -10,7 +10,7 @@ aparte, en [diseno-seguridad.md](diseno-seguridad.md). Aquí solo aparece lo que
 documento refleja lo que finalmente se construyó (migraciones 001 a 011).
 
 Las afirmaciones de este documento remiten a su prueba o a su medición. Los comandos para repetirlas están en
-[db/README.md](../db/README.md) y [servicios/agenda/README.md](../servicios/agenda/README.md).
+[db/README.md](../../db/README.md) y [servicios/agenda/README.md](../../servicios/agenda/README.md).
 
 
 ## Contenido
@@ -41,7 +41,7 @@ Las afirmaciones de este documento remiten a su prueba o a su medición. Los com
 ## 2. Diagrama entidad-relación
 
 Las restricciones no caben en el diagrama: están en el diccionario (sección 3) y en las migraciones de
-[db/migrations/](../db/migrations/).
+[db/migrations/](../../db/migrations/).
 
 ```mermaid
 erDiagram
@@ -465,17 +465,17 @@ CHECK y se comparte con Keycloak.
 
 | Invariante | Mecanismo | ¿Lo exige el motor? | Prueba principal |
 |---|---|---|---|
-| I1: un profesional sin citas vigentes solapadas | Exclusión `cita_sin_solape_profesional`. Bloqueo de fila sobre el profesional para ordenar la espera | **Sí** | `test_ocho_clientes_compiten_por_el_ultimo_espacio_y_gana_uno_I1` ([servicios/agenda/tests/test_concurrencia.py](../servicios/agenda/tests/test_concurrencia.py)) |
+| I1: un profesional sin citas vigentes solapadas | Exclusión `cita_sin_solape_profesional`. Bloqueo de fila sobre el profesional para ordenar la espera | **Sí** | `test_ocho_clientes_compiten_por_el_ultimo_espacio_y_gana_uno_I1` ([servicios/agenda/tests/test_concurrencia.py](../../servicios/agenda/tests/test_concurrencia.py)) |
 | I2: un paciente sin citas vigentes solapadas | Exclusión `cita_sin_solape_paciente`; la clínica la fija la clave compuesta | **Sí** | `test_un_paciente_no_puede_estar_en_dos_consultas_a_la_vez_I2` |
 | I3: la cita cae en el horario y fuera de bloqueos | `cabe_en_horario` y la búsqueda de bloqueos, dentro de la transacción, después de tomar el bloqueo de fila del profesional, que también toman quienes crean bloqueos o cambian horarios | **No**: lógica transaccional | `test_un_bloqueo_y_una_reserva_simultaneos_nunca_dejan_una_cita_dentro_del_bloqueo_sin_avisar_I3` y la de quitar un horario |
 | I4: la duración la decide el servicio | `fin` calculado al reservar (5.2) y el trigger `cita_protegida` que impide editarlo | **Sí**, después de insertar | `test_la_duracion_se_conserva_aunque_el_servicio_haya_cambiado_I4`, `test_el_motor_rechaza_editar_la_duracion_I4` |
-| I5: ninguna clínica ve datos de otra | Claves foráneas compuestas; la clínica sale de la sesión, nunca de la solicitud | **Sí** para escrituras; las lecturas dependen del filtro de la aplicación | Barrido de todas las rutas de los tres servicios ([servicios/pruebas_comunes/aislamiento.py](../servicios/pruebas_comunes/aislamiento.py)) |
+| I5: ninguna clínica ve datos de otra | Claves foráneas compuestas; la clínica sale de la sesión, nunca de la solicitud | **Sí** para escrituras; las lecturas dependen del filtro de la aplicación | Barrido de todas las rutas de los tres servicios ([servicios/pruebas_comunes/aislamiento.py](../../servicios/pruebas_comunes/aislamiento.py)) |
 | I6: bitácora sin modificación ni borrado | Trigger de la migración 010 y privilegios de la migración 011 | **Sí** | `test_el_motor_rechaza_modificar_o_borrar_la_bitacora_I6`, `test_ningun_rol_de_la_aplicacion_puede_modificar_ni_borrar_la_bitacora_I6` |
 | I7: cancelar o reprogramar libera el espacio | CANCELADA y REPROGRAMADA quedan fuera del `WHERE` de las exclusiones; la caché se invalida tras el COMMIT | **Sí** en la base; la visibilidad depende de la caché (I8) | `test_reprogramar_libera_el_espacio_viejo_y_ocupa_el_nuevo_I7`, `test_cancelar_devuelve_el_espacio_de_inmediato` |
-| I8: la disponibilidad no contradice la base | Clave versionada por profesional, invalidación tras el COMMIT y antes de la respuesta | **No**: política de caché (sección 9) | `test_i8_reservar_y_volver_a_consultar_muestra_el_espacio_tomado` ([servicios/agenda/tests/test_cache.py](../servicios/agenda/tests/test_cache.py)) |
+| I8: la disponibilidad no contradice la base | Clave versionada por profesional, invalidación tras el COMMIT y antes de la respuesta | **No**: política de caché (sección 9) | `test_i8_reservar_y_volver_a_consultar_muestra_el_espacio_tomado` ([servicios/agenda/tests/test_cache.py](../../servicios/agenda/tests/test_cache.py)) |
 
 Las restricciones también se prueban directamente contra el motor, sin la API, en
-[db/pruebas/restricciones.sql](../db/pruebas/restricciones.sql). Las pruebas se validaron plantando errores a propósito en el
+[db/pruebas/restricciones.sql](../../db/pruebas/restricciones.sql). Las pruebas se validaron plantando errores a propósito en el
 código (mutaciones) y comprobando que alguna fallara.
 
 ## 7. Transacciones, aislamiento y concurrencia
@@ -490,7 +490,7 @@ inferior a SERIALIZABLE.
 ### 7.2 Nivel elegido: READ COMMITTED, fijado de forma explícita
 
 Cada conexión del pool se abre con `default_transaction_isolation = read committed`
-([servicios/comun/medicitas_comun/app.py](../servicios/comun/medicitas_comun/app.py)), y una prueba comprueba que es el nivel activo
+([servicios/comun/medicitas_comun/app.py](../../servicios/comun/medicitas_comun/app.py)), y una prueba comprueba que es el nivel activo
 (`test_el_nivel_de_aislamiento_activo_es_read_committed`).
 
 **Qué configura la herramienta por omisión.** No se usa ORM. psycopg 3 abre una transacción implícita con la primera sentencia
@@ -509,7 +509,7 @@ igual, de forma explícita, para que un cambio en la configuración del servidor
 
 ### 7.3 Cómo se resuelve la reserva
 
-Una sola transacción ([servicios/agenda/app/reserva.py](../servicios/agenda/app/reserva.py)):
+Una sola transacción ([servicios/agenda/app/reserva.py](../../servicios/agenda/app/reserva.py)):
 
 1. `SELECT … FOR NO KEY UPDATE` sobre la fila del profesional y luego sobre la del paciente, siempre en ese orden.
 2. Validar que existen en la clínica de la sesión (I5) y que están activos, y que el profesional atiende el servicio.
@@ -553,7 +553,7 @@ Son dos fallos distintos y se tratan distinto:
 |---|---|---|
 | Qué es | El espacio de verdad está ocupado | Dos transacciones se esperan mutuamente: cada una tiene un bloqueo que la otra necesita |
 | Error del motor | `23P01` (exclusión) | `40P01`; PostgreSQL detecta el ciclo y cancela una de las dos |
-| Respuesta | 409, sin reintentar: reintentar daría lo mismo | La API reintenta hasta 3 veces con una espera al azar creciente (`reintentar_si_deadlock` en [servicios/comun/medicitas_comun/transacciones.py](../servicios/comun/medicitas_comun/transacciones.py)). Si persiste, 503 con `Retry-After: 1` |
+| Respuesta | 409, sin reintentar: reintentar daría lo mismo | La API reintenta hasta 3 veces con una espera al azar creciente (`reintentar_si_deadlock` en [servicios/comun/medicitas_comun/transacciones.py](../../servicios/comun/medicitas_comun/transacciones.py)). Si persiste, 503 con `Retry-After: 1` |
 
 **Cómo se previenen los deadlocks:** todas las operaciones toman los bloqueos en el mismo orden global: profesional de destino,
 paciente, cita. Si todos piden los recursos en el mismo orden, no se puede formar un ciclo de espera.
@@ -583,9 +583,9 @@ Ambos ajustes se aplican a las conexiones de las APIs, no a toda la base.
 
 Con los datos semilla (unas 2 000 citas) los planes muestran recorridos secuenciales, y es la decisión correcta: con tablas
 chicas leerlas enteras es más barato que usar un índice. Por eso los índices se midieron con
-[db/pruebas/historial_sintetico.sql](../db/pruebas/historial_sintetico.sql), que agrega dos años de historial y 2 000 clínicas
+[db/pruebas/historial_sintetico.sql](../../db/pruebas/historial_sintetico.sql), que agrega dos años de historial y 2 000 clínicas
 (unas 83 mil citas y 50 mil bloqueos), como en un SaaS con muchos clientes. El script
-[servicios/agenda/tests/medir_consultas.py](../servicios/agenda/tests/medir_consultas.py) corre el mismo SQL que la API 50 veces y con `--plan` muestra
+[servicios/agenda/tests/medir_consultas.py](../../servicios/agenda/tests/medir_consultas.py) corre el mismo SQL que la API 50 veces y con `--plan` muestra
 el plan de cada consulta.
 
 ### 8.2 RF7, la consulta que más se ejecuta
@@ -686,7 +686,7 @@ espera del socket); con él, unos 280 ms (`test_redis_colgado_no_retrasa_mas_que
 ### 9.5 Antes y después
 
 Una solicitud de RF7 contra la API real con el historial sintético, medianas
-([servicios/agenda/tests/medir_cache.py](../servicios/agenda/tests/medir_cache.py)):
+([servicios/agenda/tests/medir_cache.py](../../servicios/agenda/tests/medir_cache.py)):
 
 | | Sin caché | Con la copia en Redis | Con caché, sin copia |
 |---|---|---|---|

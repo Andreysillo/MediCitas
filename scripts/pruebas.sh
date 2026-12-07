@@ -1,5 +1,5 @@
 #!/bin/sh
-# Corre TODAS las pruebas del proyecto con un solo comando:   bash pruebas.sh
+# Corre TODAS las pruebas del proyecto con un solo comando:   bash scripts/pruebas.sh
 #
 # Ejecuta, una tras otra, las unitarias y las de integración de los tres servicios y de la Etapa 2 (extractor y DAG) contra la
 # base real del compose (cada uno tiene su servicio de pruebas en el perfil `pruebas`). Las pruebas arman sus propios datos: no hay que
@@ -9,7 +9,7 @@
 # Termina con 0 solo si pasaron todos.
 
 set -u
-cd "$(dirname "$0")"   # que funcione desde cualquier carpeta
+cd "$(dirname "$0")/.."   # que funcione desde cualquier carpeta
 
 fallidos=""
 for servicio in agenda plataforma auditoria extraccion dags etl rendimiento; do

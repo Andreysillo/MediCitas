@@ -1,5 +1,5 @@
-# Pruebas de punta a punta de la Etapa 2 en una pila DESECHABLE, en PowerShell:   .\pruebas-e2e.ps1
-# (si PowerShell bloquea el script:   powershell -ExecutionPolicy Bypass -File .\pruebas-e2e.ps1)
+# Pruebas de punta a punta de la Etapa 2 en una pila DESECHABLE, en PowerShell:   .\scripts\olap\pruebas-e2e.ps1
+# (si PowerShell bloquea el script:   powershell -ExecutionPolicy Bypass -File .\scripts\olap\pruebas-e2e.ps1)
 #
 #   1. Detiene la pila principal, si esta encendida (no caben dos en la memoria). Sus datos no se tocan.
 #   2. Levanta otra copia completa, proyecto "medicitas-pruebas", con volumenes propios: warehouse vacio, otro catalogo,
@@ -7,14 +7,14 @@
 #   3. Corre las pruebas de analitica/e2e dentro de esa pila (servicio pruebas-e2e).
 #   4. Borra la pila de pruebas con sus volumenes y vuelve a encender la principal.
 #
-# Equivalente: pruebas-e2e.sh. Si cambia uno, hay que cambiar el otro.
+# Equivalente: scripts/olap/pruebas-e2e.sh. Si cambia uno, hay que cambiar el otro.
 #   -Conservar     deja la pila de pruebas encendida para mirarla (http://localhost:18088); despues:
 #                  docker compose -p medicitas-pruebas down -v ; docker compose start
-#   el resto de argumentos va a pytest, por ejemplo:  .\pruebas-e2e.ps1 -k ca6
+#   el resto de argumentos va a pytest, por ejemplo:  .\scripts\olap\pruebas-e2e.ps1 -k ca6
 
 param([switch]$Conservar, [Parameter(ValueFromRemainingArguments = $true)][string[]]$Pytest)
 
-Set-Location $PSScriptRoot
+Set-Location (Split-Path (Split-Path $PSScriptRoot))
 $proyecto = 'medicitas-pruebas'
 $principal = docker compose ps -q
 $variables = @{ PUERTO_WEB = '18080'; PUERTO_KEYCLOAK = '18081'; PUERTO_BD = '15423'; PUERTO_AIRFLOW = '18090';

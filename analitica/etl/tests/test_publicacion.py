@@ -1,7 +1,7 @@
 """Publicación: validación del staging, bloqueo, registro y rollback (E2-7, E2-8, CA4).
 
 Sin metastore: `Espia` anota qué se le pide al catálogo y en qué estado estaba la capa en ese momento. El recorrido con el
-Hive Metastore y el Thrift Server reales está en docs/etapa2/05-publicacion-recuperacion.md, sección 7.
+Hive Metastore y el Thrift Server reales está en docs/olap/05-publicacion-recuperacion.md, sección 7.
 """
 
 import hashlib

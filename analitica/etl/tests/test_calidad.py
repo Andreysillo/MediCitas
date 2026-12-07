@@ -1,6 +1,6 @@
 """Validación de campos, cuarentena con motivo y normalización de fechas y zonas horarias (E2-5, CA5).
 
-Los valores esperados salen de docs/etapa2/04-conjunto-control.md (calculados a mano), no de otra consulta de Spark.
+Los valores esperados salen de docs/olap/04-conjunto-control.md (calculados a mano), no de otra consulta de Spark.
 Las marcas de tiempo se comparan como texto formateado por Spark en la sesión UTC: así la prueba no depende de la zona
 horaria del proceso de Python que recibe los resultados.
 """

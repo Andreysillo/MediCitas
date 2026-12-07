@@ -33,7 +33,7 @@ referencias que hay que actualizar; buscarlas con grep del nombre de la carpeta 
 
 - `compose.yml` (volúmenes, `build.context`, `command`), los `Dockerfile` (`COPY`);
 - importaciones de Python y TS, `conftest.py` y rutas en las pruebas;
-- los scripts de la raíz (`pruebas*.ps1`, `pruebas*.sh`, `recorrido.ps1`);
+- los scripts de la raíz (`pruebas*.ps1`, `pruebas*.sh`, `scripts/oltp/recorrido.ps1`);
 - README, `CLAUDE.md` (tabla de documentos y "Cómo se prueba") y los .md de `docs/`.
 
 Los scripts de la raíz se evalúan aquí como un caso más: quedarse en la raíz (son lo que el evaluador corre primero) o
@@ -49,6 +49,6 @@ preferir los hallazgos que solo cambian documentación (por ejemplo, la tabla "s
 
 1. `git mv` (conserva la historia del archivo y la autoría).
 2. Actualizar todas las referencias encontradas en el paso 2; grep del nombre viejo debe dar cero resultados.
-3. Correr todas las pruebas (`pruebas.ps1` y `pruebas-e2e.ps1`) y levantar la pila principal con
+3. Correr todas las pruebas (`scripts/pruebas.ps1` y `scripts/olap/pruebas-e2e.ps1`) y levantar la pila principal con
    `docker compose up --build -d`.
 4. Proponer un commit por movimiento: `refactor: mover <qué> a <dónde>`. La IA no commitea.

@@ -1,4 +1,4 @@
-"""Experimento de optimización medida (E2-12). Informe: docs/etapa2/13-optimizacion.md.
+"""Experimento de optimización medida (E2-12). Informe: docs/olap/13-optimizacion.md.
 
 Qué se compara: la fase `transformar` del ETL en dos variantes, con los mismos datos, la misma máquina y la misma
 configuración de Spark que el DAG (spark-defaults.conf: driver de 768 MB, modo local):

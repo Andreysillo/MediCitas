@@ -1,4 +1,4 @@
-"""Roles, cuentas y reglas RLS de Superset (E2-10; docs/etapa2/10-superset.md, sección 4). Lo corre superset-init después
+"""Roles, cuentas y reglas RLS de Superset (E2-10; docs/olap/10-superset.md, sección 4). Lo corre superset-init después
 de importar el dashboard, en cada `docker compose up`: es idempotente (crea lo que falta y deja lo demás igual que aquí).
 
 - Un rol por clínica, `clinica_<identificador>`, con lo MÍNIMO para ver el dashboard: sin SQL Lab, sin explorar, sin
@@ -18,7 +18,7 @@ import sys
 from superset.app import create_app
 
 # Las clínicas de la semilla del OLTP (los mismos identificadores que los admins de Keycloak) y las del conjunto de
-# control (docs/etapa2/04-conjunto-control.md).
+# control (docs/olap/04-conjunto-control.md).
 CLINICAS = ["san-rafael", "del-valle", "los-robles", "norte", "sur", "andina"]
 DATASETS = ["citas_indicadores", "ultima_carga"]
 DASHBOARD = "indicadores"

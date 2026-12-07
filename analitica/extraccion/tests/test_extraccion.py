@@ -1,6 +1,6 @@
 """Pruebas del extractor contra la base real (E2-1, E2-2, E2-3, E2-4, E2-10; CA2 y CA4).
 
-Cada caso de la tabla de docs/etapa2/02-estrategia-corte.md (sección 7) tiene aquí su prueba. El resultado esperado
+Cada caso de la tabla de docs/olap/02-estrategia-corte.md (sección 7) tiene aquí su prueba. El resultado esperado
 sale del contrato y de la estrategia, no de volver a ejecutar el extractor: se lee el lote del disco y se compara.
 """
 

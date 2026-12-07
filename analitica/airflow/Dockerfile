@@ -1,5 +1,5 @@
 # Imagen de Airflow de MediCitas: Airflow + Java + PySpark. Las tareas corren Spark en modo local dentro del contenedor
-# (docs/etapa2/06-dag.md, sección 6): el enunciado pide Spark local, sin clúster.
+# (docs/olap/06-dag.md, sección 6): el enunciado pide Spark local, sin clúster.
 #
 # El código (DAG, extractor y ETL) no se copia aquí: el compose monta analitica/ en /opt/analitica, de solo lectura.
 FROM apache/airflow:2.10.5-python3.12

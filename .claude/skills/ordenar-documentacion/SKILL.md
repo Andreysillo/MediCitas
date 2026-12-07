@@ -16,7 +16,7 @@ Listar cada `.md` versionado (`git ls-files '*.md'`) en una tabla:
 |---|---|---|---|---|
 
 "Quién lo enlaza" sale de un grep del **nombre del archivo y de su número** en todo el repo, no solo en los .md: el
-código cita documentos en sus comentarios (`docs/etapa2/04`, `06-dag.md, sección 4`), igual que `CLAUDE.md` y el README.
+código cita documentos en sus comentarios (`docs/olap/04`, `06-dag.md, sección 4`), igual que `CLAUDE.md` y el README.
 
 ## 2. Clasificar
 
@@ -37,7 +37,7 @@ que actualizar. **No mover ni borrar nada sin aprobación**: las decisiones de d
 
 1. Al combinar, mover el contenido (no resumirlo) y dejar en el destino una sección con el título del documento viejo.
 2. Actualizar cada referencia encontrada en el inventario: enlaces Markdown, comentarios del código, la tabla de
-   documentos de `CLAUDE.md` y el README. Si cambia la numeración de `docs/etapa2/`, actualizar también los
+   documentos de `CLAUDE.md` y el README. Si cambia la numeración de `docs/olap/`, actualizar también los
    comentarios que citan "doc NN".
 3. Comprobar que no quedó ningún enlace roto: grep del nombre viejo en todo el repo debe dar cero resultados, y cada
    enlace `](ruta.md)` de los .md tocados debe apuntar a un archivo existente.

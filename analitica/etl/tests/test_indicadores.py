@@ -1,6 +1,6 @@
 """Las cuatro consultas Spark SQL de los indicadores (E2-9, CA6): analitica/spark/consultas/*.sql.
 
-Los esperados son los de docs/etapa2/04-conjunto-control.md (4.1 a 4.4), calculados a mano. Se ejecutan los archivos tal
+Los esperados son los de docs/olap/04-conjunto-control.md (4.1 a 4.4), calculados a mano. Se ejecutan los archivos tal
 como se entregan, contra las tablas registradas por nombre en el catálogo de la sesión.
 """
 

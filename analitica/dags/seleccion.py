@@ -1,4 +1,4 @@
-"""Qué lotes aplica una ejecución del DAG, según sus parámetros (docs/etapa2/06-dag.md, sección 3).
+"""Qué lotes aplica una ejecución del DAG, según sus parámetros (docs/olap/06-dag.md, sección 3).
 
 Devuelve los argumentos que recibe `python -m etl transformar`. No depende de Airflow ni de Spark: solo mira qué lotes
 listos hay en el disco, así se prueba sin levantar nada.

@@ -9,8 +9,8 @@ Un solo comando corre todas (unitarias e integración de los tres servicios), co
 preparar datos: cada prueba arma los suyos.
 
 ```bash
-bash pruebas.sh        # Linux, macOS o Git Bash
-.\pruebas.ps1          # PowerShell (Windows)
+bash scripts/pruebas.sh        # Linux, macOS o Git Bash
+.\scripts\pruebas.ps1          # PowerShell (Windows)
 ```
 
 | Qué | Comando |
@@ -19,7 +19,7 @@ bash pruebas.sh        # Linux, macOS o Git Bash
 | Solo las unitarias, sin base ni Redis | `docker compose --profile pruebas run --rm --no-deps pruebas-agenda python -m pytest tests/unitarias` |
 | **La prueba de carrera (I1), con detalle** | `docker compose --profile pruebas run --rm pruebas-agenda python -m pytest tests/test_concurrencia.py -v` |
 | Restricciones del esquema, directo en la base | `docker compose exec -T db sh -c 'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < db/pruebas/restricciones.sql` |
-| Recorrido de una cita contra la API real | `.\recorrido.ps1` |
+| Recorrido de una cita contra la API real | `.\scripts\oltp\recorrido.ps1` |
 
 Resultado de la última corrida completa: **agenda 368, plataforma 314 y auditoría 125 pruebas, todas pasan (807)**. Las
 pruebas compartidas (`servicios/pruebas_comunes/`) se copian a cada servicio, así que están incluidas en esas cifras.
@@ -80,7 +80,7 @@ tres aspectos; aquí se anota lo propio de cada requisito.
 
 | RF | Qué se prueba | Archivo y pruebas principales |
 |---|---|---|
-| RF17 Autenticación y autorización | **Token:** sin cabecera, otro esquema, basura, otra firma, vencido, otro emisor, `id_token`, sin `sub`, `sub` desconocido y `alg: none` dan 401; usuario dado de baja y rol equivocado, 403; llaves inalcanzables, 503. **Matriz:** cada ruta con cada rol | `servicios/pruebas_comunes/permisos.py` (usada por `test_permisos.py` de cada servicio), `pruebas_comunes/unitarias/test_sesion_token_tenant.py`; extremo a extremo con Keycloak real: `recorrido.ps1` |
+| RF17 Autenticación y autorización | **Token:** sin cabecera, otro esquema, basura, otra firma, vencido, otro emisor, `id_token`, sin `sub`, `sub` desconocido y `alg: none` dan 401; usuario dado de baja y rol equivocado, 403; llaves inalcanzables, 503. **Matriz:** cada ruta con cada rol | `servicios/pruebas_comunes/permisos.py` (usada por `test_permisos.py` de cada servicio), `pruebas_comunes/unitarias/test_sesion_token_tenant.py`; extremo a extremo con Keycloak real: `scripts/oltp/recorrido.ps1` |
 | RF18 Bitácora de lecturas y escrituras | Cada lectura y escritura de nota clínica y de contacto de paciente deja su fila, en la misma transacción | `plataforma/tests/test_notas_historial.py`: `test_nota_queda_en_la_bitacora`; `plataforma/tests/unitarias/test_permisos_y_bitacora.py` (cada ruta registra la acción correcta sobre el paciente correcto) |
 | RF19 Consulta de la bitácora | Solo el administrador de la clínica; filtros por usuario, paciente y rango de fechas en hora local; nunca la de otra clínica | `auditoria/tests/test_bitacora.py`: `test_filtra_por_usuario`, `test_filtra_por_paciente_por_nombre_o_identificacion`, `test_rango_de_fechas_usa_el_dia_local_e_incluye_ambos_extremos`, `test_no_muestra_la_bitacora_de_otra_clinica` |
 | RF21 Citas por estado | Cuenta por estado en un rango, extremos en día local, rango inválido es 422, rango de un año se acepta | `auditoria/tests/test_reportes.py` |
@@ -118,7 +118,7 @@ Los índices se justifican con el plan de ejecución y la caché con una compara
 computadora, con un ruido de hasta ±30 % entre corridas; las pruebas de carga corresponden a la Etapa 2.
 
 **Caché de RF7** (una solicitud contra la API real, con 83 mil citas y 50 mil bloqueos sintéticos,
-[`medir_cache.py`](../servicios/agenda/tests/medir_cache.py)):
+[`medir_cache.py`](../../servicios/agenda/tests/medir_cache.py)):
 
 | Una solicitud de RF7 | Sin caché | Con la copia en Redis | Con caché, sin copia |
 |---|---|---|---|
@@ -137,7 +137,7 @@ las decisiones están en [diseno-datos.md](diseno-datos.md), secciones 8 y 9.
   verifican las dos barreras contra la aplicación; los servicios no se conectan como dueño.
 - **El frontend no se prueba:** es una demostración con datos en memoria que no llama a las APIs.
 - **Keycloak real:** las pruebas automáticas usan tokens firmados con una llave propia (así se prueban vencido, otra firma,
-  `alg: none`). El flujo con el Keycloak real lo ejercita `recorrido.ps1`.
+  `alg: none`). El flujo con el Keycloak real lo ejercita `scripts/oltp/recorrido.ps1`.
 - **Pruebas de carga y de rendimiento sostenido:** corresponden a la Etapa 2. Solo hay las mediciones de la sección 5.
 - **Historial del paciente (RF16) y bitácora (RF19) sin índices medidos con volumen:** se prueban por corrección, no por
   rendimiento.

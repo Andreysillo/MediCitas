@@ -1,6 +1,6 @@
 # Reglas del enunciado de la Etapa 2 (memoria)
 
-Extraídas de `docs/enunciado-etapa2.md`. Cada línea cita su código. Si algo no está aquí, se busca allá; si tampoco
+Extraídas de `docs/olap/enunciado.md`. Cada línea cita su código. Si algo no está aquí, se busca allá; si tampoco
 está allá, el enunciado no lo dice.
 
 ## Alcance y arquitectura [§2]

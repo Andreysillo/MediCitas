@@ -1,7 +1,7 @@
 -- Indicador d) Anticipacion promedio = horas entre la creacion de la cita y su atencion programada.
 -- Las REPROGRAMADAS no cuentan. La cita nueva que nace de una reprogramacion usa su propia fecha de creacion.
 -- Si no queda ninguna cita el resultado es NULL (sin datos), no 0.
--- Variables: clinica, desde, hasta y desglose (docs/etapa2/11-indicadores.md).
+-- Variables: clinica, desde, hasta y desglose (docs/olap/11-indicadores.md).
 SELECT
     c.identificador AS clinica,
     m.anio_mes      AS mes,

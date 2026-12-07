@@ -6,9 +6,9 @@ real (analitica/extraccion/tests/test_extraccion.py). Aquí, lo que sigue: el ET
 Preparación: el warehouse con los lotes de control (los deja test_conjunto_control.py; si este archivo se corre solo, los
 aplica con el DAG) y un lote nuevo, escrito con el mismo generador, que agrega una cita en cada una de dos particiones
 que ya existen (2026-11 y 2026-12) y una en una partición nueva (2027-01). Las fases corren con los mismos comandos que
-llama el DAG (`python -m etl ...`, docs/etapa2/06-dag.md), desde este contenedor: así cada falla cae justo donde se quiere.
+llama el DAG (`python -m etl ...`, docs/olap/06-dag.md), desde este contenedor: así cada falla cae justo donde se quiere.
 `FALLAR_TRAS_ENTRADA=<n>` hace que la publicación termine con error tras mover la entrada n de su diario
-(docs/etapa2/05-publicacion-recuperacion.md, sección 7).
+(docs/olap/05-publicacion-recuperacion.md, sección 7).
 
 Resultado esperado: mientras una publicación está a medias, las cuatro consultas Spark SQL y todos los gráficos de
 Superset devuelven cero filas, y la última carga dice "En actualizacion". Al recuperar, Spark SQL y Superset responden

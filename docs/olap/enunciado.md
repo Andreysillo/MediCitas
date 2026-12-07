@@ -1,7 +1,7 @@
 # Proyecto semestral · Etapa 2 (15 %): plataforma analítica OLAP de MediCitas
 
 Transcripción del enunciado del curso, sin datos institucionales. El enunciado de la Etapa 1 está en
-[enunciado.md](enunciado.md). Las decisiones del grupo no van aquí: están en `docs/etapa2/` y en el `CLAUDE.md`.
+[enunciado.md](../oltp/enunciado.md). Las decisiones del grupo no van aquí: están en `docs/olap/`.
 
 **Instrucciones.** Esta etapa se desarrolla en tres semanas, sobre el mismo sistema y repositorio de la Etapa 1. Se
 trabaja en grupos de dos o tres personas; los grupos de tres incluyen el módulo SCD tipo 2, que no otorga puntos extra.

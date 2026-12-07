@@ -3,7 +3,7 @@ cuarentena con su motivo.
 
 Hay dos niveles de esquema:
 
-1. **Esquema de lectura** (`CRUDO`): los tipos JSON del contrato 1 (docs/etapa2/01-contrato-lote-crudo.md). Las marcas
+1. **Esquema de lectura** (`CRUDO`): los tipos JSON del contrato 1 (docs/olap/01-contrato-lote-crudo.md). Las marcas
    de tiempo se leen como texto y se convierten después con un formato fijo (`FORMATO_TS`), para que una fecha mal
    escrita sea un motivo de cuarentena (`formato_invalido`) y no un nulo silencioso ni una interpretación tolerante.
 2. **Esquema de salida** (`CITA_NORMALIZADA` y las dimensiones): tipos de Spark ya convertidos, con los campos que se

@@ -6,5 +6,5 @@ Módulos:
 - `lotes`: la regla del consumidor (solo se lee un lote listo y verificado) y la lectura de sus archivos.
 - `calidad`: validación de campos, cuarentena con motivo y normalización de fechas y zonas horarias (E2-5).
 
-Diseño: docs/etapa2/07-transformacion.md.
+Diseño: docs/olap/07-transformacion.md.
 """

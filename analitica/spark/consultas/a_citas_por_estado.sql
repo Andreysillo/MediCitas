@@ -1,6 +1,6 @@
 -- Indicador a) Cantidad de citas por estado y mes de atencion.
 -- REPROGRAMADA es un estado propio, separado de CANCELADA. Un mes sin citas no tiene filas.
--- Variables: clinica, desde, hasta y desglose (docs/etapa2/11-indicadores.md).
+-- Variables: clinica, desde, hasta y desglose (docs/olap/11-indicadores.md).
 SELECT
     c.identificador     AS clinica,
     f.anio_mes_atencion AS mes,

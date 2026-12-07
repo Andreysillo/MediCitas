@@ -15,7 +15,7 @@ resume y agrega lo que no se ve allí: los roles, las reglas y el porqué de cad
 **Base.** Todo pasa por el gateway: `http://localhost:8080`. Las APIs no publican puertos propios.
 
 **Autenticación.** Cada solicitud lleva `Authorization: Bearer <token>`. El token lo emite Keycloak; cómo pedirlo está en
-la [guía de la Etapa 1](guia-etapa1.md#usuarios-de-prueba). La clínica y el rol salen del usuario dueño del token, **nunca de la
+la [guía de la Etapa 1](guia.md#usuarios-de-prueba). La clínica y el rol salen del usuario dueño del token, **nunca de la
 solicitud**: enviar un `clinica_id` no sirve de nada (I5).
 
 **Roles.** `ADM_PLATAFORMA` (plataforma), `ADM_CLINICA` (administrador de clínica), `RECEPCION` y `PROFESIONAL`.
@@ -175,7 +175,7 @@ Vacaciones o permisos. Retira la disponibilidad desde ya, pero **no cancela cita
 Las horas a las que puede **empezar** una cita de ese servicio con ese profesional, en esa fecha. Tiene en cuenta el
 horario, la duración del servicio, los bloqueos, las citas vigentes y lo que ya pasó. Se ofrece un inicio cada 15
 minutos. Se sirve desde la caché Redis, que nunca contradice a la base
-([cómo](../servicios/agenda/README.md#caché-de-disponibilidad-rf7-i8)).
+([cómo](../../servicios/agenda/README.md#caché-de-disponibilidad-rf7-i8)).
 
 | Parámetro | Tipo | Regla |
 |---|---|---|

@@ -1,14 +1,14 @@
-# Corre TODAS las pruebas del proyecto con un solo comando, en PowerShell:   .\pruebas.ps1
-# (si PowerShell bloquea el script:   powershell -ExecutionPolicy Bypass -File .\pruebas.ps1)
+# Corre TODAS las pruebas del proyecto con un solo comando, en PowerShell:   .\scripts\pruebas.ps1
+# (si PowerShell bloquea el script:   powershell -ExecutionPolicy Bypass -File .\scripts\pruebas.ps1)
 #
-# Es el equivalente de pruebas.sh: mismas pruebas, mismo orden y mismo resultado. Si cambia la lista de servicios, hay que
+# Es el equivalente de scripts/pruebas.sh: mismas pruebas, mismo orden y mismo resultado. Si cambia la lista de servicios, hay que
 # cambiarla en los dos archivos.
 #
 # Ejecuta, una tras otra, las unitarias y las de integracion de los tres servicios y de la Etapa 2 (extractor y DAG), contra la
 # base real del compose.
 # Si un grupo falla, igual se corren los demas y el script termina con error. Termina con 0 solo si pasaron todos.
 
-Set-Location $PSScriptRoot   # que funcione desde cualquier carpeta
+Set-Location (Split-Path $PSScriptRoot)   # que funcione desde cualquier carpeta
 
 $fallidos = @()
 foreach ($servicio in 'agenda', 'plataforma', 'auditoria', 'extraccion', 'dags', 'etl', 'rendimiento') {

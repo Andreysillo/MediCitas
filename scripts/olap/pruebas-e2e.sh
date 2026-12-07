@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Pruebas de punta a punta de la Etapa 2 en una pila DESECHABLE:   bash pruebas-e2e.sh
+# Pruebas de punta a punta de la Etapa 2 en una pila DESECHABLE:   bash scripts/olap/pruebas-e2e.sh
 #
 #   1. Detiene la pila principal, si está encendida (no caben dos en la memoria). Sus datos no se tocan.
 #   2. Levanta otra copia completa, proyecto "medicitas-pruebas", con volúmenes propios: warehouse vacío, otro catálogo,
@@ -7,12 +7,12 @@
 #   3. Corre las pruebas de analitica/e2e dentro de esa pila (servicio pruebas-e2e).
 #   4. Borra la pila de pruebas con sus volúmenes y vuelve a encender la principal.
 #
-# Equivalente: pruebas-e2e.ps1. Si cambia uno, hay que cambiar el otro.
+# Equivalente: scripts/olap/pruebas-e2e.ps1. Si cambia uno, hay que cambiar el otro.
 #   --conservar    deja la pila de pruebas encendida para mirarla (http://localhost:18088); después:
 #                  docker compose -p medicitas-pruebas down -v ; docker compose start
-#   el resto de argumentos va a pytest, por ejemplo:  bash pruebas-e2e.sh -k ca6
+#   el resto de argumentos va a pytest, por ejemplo:  bash scripts/olap/pruebas-e2e.sh -k ca6
 
-cd "$(dirname "$0")"
+cd "$(dirname "$0")/../.."
 # En Git Bash (Windows), sin esto /opt/analitica/e2e llega a Docker como C:/Program Files/Git/opt/analitica/e2e.
 export MSYS_NO_PATHCONV=1
 proyecto=medicitas-pruebas

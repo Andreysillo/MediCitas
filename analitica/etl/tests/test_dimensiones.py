@@ -1,6 +1,6 @@
 """Dimensiones con claves sustitutas estables (SCD tipo 1) y política de dimensiones faltantes (E2-7, contrato 2).
 
-Esperados de docs/etapa2/04-conjunto-control.md: sección 3 ("Miembro inferido": P6) y sección 4.5 (filas reales de
+Esperados de docs/olap/04-conjunto-control.md: sección 3 ("Miembro inferido": P6) y sección 4.5 (filas reales de
 dim_profesional: 5, 6 y 6). Entre ejecuciones, `publicar_simulado` (conftest) hace visibles las dimensiones del staging.
 """
 

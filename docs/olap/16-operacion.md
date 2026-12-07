@@ -73,7 +73,7 @@ docker compose exec airflow-scheduler python /opt/analitica/rendimiento/generar_
 # Registrar las tablas en Hive Metastore (cada publicación ya lo hace; sirve antes de la primera carga):
 docker compose exec airflow-scheduler python -m etl registrar
 docker compose exec spark-thrift beeline -u jdbc:hive2://localhost:10000 -e "SHOW TABLES IN medicitas_dw"
-# Un indicador, por clínica y periodo (los cuatro y sus variables: docs/etapa2/11-indicadores.md):
+# Un indicador, por clínica y periodo (los cuatro y sus variables: docs/olap/11-indicadores.md):
 docker compose exec spark-thrift beeline -u jdbc:hive2://localhost:10000 --silent=true --hivevar clinica=todas --hivevar desde=2026-11 --hivevar hasta=2026-12 --hivevar desglose=total -f /opt/analitica/spark/consultas/b_ausentismo.sql
 ```
 
@@ -84,22 +84,22 @@ docker compose exec airflow-scheduler python /opt/analitica/spark/humo_entorno.p
 ```
 
 **Repetir el experimento de optimización (E2-12)**, en un contenedor aparte, con la pila apagada para no meter ruido
-(~30 min con 5 repeticiones). Deja cada corrida en `docs/etapa2/experimento/resultados.json`
+(~30 min con 5 repeticiones). Deja cada corrida en `docs/olap/experimento/resultados.json`
 ([13](13-optimizacion.md)):
 
 ```bash
 docker compose run --rm --entrypoint python -v ./docs/etapa2/experimento:/resultados pruebas-rendimiento /opt/analitica/experimento/medir.py --repeticiones 5 --salida /resultados
 ```
 
-**Pruebas.** `.\pruebas.ps1` (o `bash pruebas.sh`) también corre las de la Etapa 2: extractor, DAG, ETL y generador.
+**Pruebas.** `.\scripts\pruebas.ps1` (o `bash scripts/pruebas.sh`) también corre las de la Etapa 2: extractor, DAG, ETL y generador.
 Cada grupo por separado: `docker compose --profile pruebas run --rm pruebas-extraccion` (o `pruebas-dags`,
 `pruebas-etl`, `pruebas-rendimiento`).
 
 **Pruebas de punta a punta** (aplican los lotes de control con el DAG real y revisan el warehouse y Superset):
 
 ```powershell
-.\pruebas-e2e.ps1              # o: bash pruebas-e2e.sh
-.\pruebas-e2e.ps1 -Conservar   # deja la pila de pruebas encendida para mirarla (Superset en http://localhost:18088)
+.\scripts\olap\pruebas-e2e.ps1              # o: bash scripts/olap/pruebas-e2e.sh
+.\scripts\olap\pruebas-e2e.ps1 -Conservar   # deja la pila de pruebas encendida para mirarla (Superset en http://localhost:18088)
 ```
 
 Corren en una **pila desechable**: otro proyecto de compose (`medicitas-pruebas`) con volúmenes propios y el warehouse

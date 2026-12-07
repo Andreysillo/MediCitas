@@ -1,4 +1,4 @@
-"""Generador del conjunto de RENDIMIENTO de la Etapa 2 (§4 del enunciado, E2-12). Diseño: docs/etapa2/08-rendimiento.md.
+"""Generador del conjunto de RENDIMIENTO de la Etapa 2 (§4 del enunciado, E2-12). Diseño: docs/olap/08-rendimiento.md.
 
 Uso (dentro del contenedor de Airflow, donde están PySpark y el extractor):
 

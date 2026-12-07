@@ -107,7 +107,7 @@ python -m etl publicar    --lotes "L1,L2,..."
   pide extraer al levantar el sistema (E2-11), y se activa con `airflow dags unpause medicitas_etl` o desde la web.
   La programación sale de `MEDICITAS_DAG_PROGRAMACION` (por defecto `@hourly`). La pila de pruebas de punta a punta
   la pone en `ninguna`: al despausar el DAG, Airflow lanzaría enseguida una ejecución programada que extrae del OLTP y
-  ensuciaría las pruebas, que solo usan ejecuciones manuales (`pruebas-e2e.ps1`).
+  ensuciaría las pruebas, que solo usan ejecuciones manuales (`scripts/olap/pruebas-e2e.ps1`).
 - **Sin solapes.** `max_active_runs = 1` y `catchup = False`: nunca dos ejecuciones a la vez, y al activarlo no se
   ponen al día las horas que estuvo apagado (cada ejecución ya aplica todo lo pendiente).
 - **Reintentos.** Dos por tarea, a los 30 s. Cubren, por ejemplo, la pausa que no llegó en 2 s
@@ -140,7 +140,7 @@ python -m etl publicar    --lotes "L1,L2,..."
 
 ## 7. Pruebas
 
-`docker compose --profile pruebas run --rm pruebas-dags` (también desde `pruebas.ps1` y `pruebas.sh`):
+`docker compose --profile pruebas run --rm pruebas-dags` (también desde `scripts/pruebas.ps1` y `scripts/pruebas.sh`):
 
 - El DAG carga sin errores, con las tareas y dependencias de la sección 1.
 - Una sola ejecución activa, sin `catchup`, con reintentos y límite de tiempo.

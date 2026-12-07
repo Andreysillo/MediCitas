@@ -3,7 +3,7 @@
 Preparación: el warehouse con los lotes de control (los que dejó test_conjunto_control.py; si se corre solo, los aplica
 con el DAG). Se toma una foto de lo que responden Spark SQL y Superset y se guarda en el volumen de datos.
 
-Las dos pruebas corren en dos fases que lanza pruebas-e2e.ps1 (o .sh), porque reiniciar servicios es cosa de Docker y
+Las dos pruebas corren en dos fases que lanza scripts/olap/pruebas-e2e.ps1 (o .sh), porque reiniciar servicios es cosa de Docker y
 este contenedor no tiene acceso a Docker:
   1. con todas las demás pruebas: `test_ca1_antes_de_reiniciar_...` guarda la foto;
   2. el script reinicia hive-metastore, spark-thrift y superset SIN volver a correr registrar-warehouse ni superset-init:

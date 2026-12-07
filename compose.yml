@@ -28,7 +28,7 @@ x-api: &api
       limits:
         memory: 256M
 
-# Lo que comparten los servicios de Airflow (Etapa 2, docs/etapa2/06-dag.md). Una sola imagen para todos.
+# Lo que comparten los servicios de Airflow (Etapa 2, docs/olap/06-dag.md). Una sola imagen para todos.
 x-airflow: &airflow
   build: ./analitica/airflow
   image: medicitas-airflow
@@ -44,7 +44,7 @@ x-airflow: &airflow
     # La API REST acepta usuario y contraseña (además de la sesión del navegador): la usan las pruebas de punta a punta
     # para disparar el DAG. Sigue detrás del puerto 127.0.0.1 y del usuario admin.
     AIRFLOW__API__AUTH_BACKENDS: airflow.api.auth.backend.basic_auth,airflow.api.auth.backend.session
-    # "ninguna" solo en la pila de pruebas de punta a punta (pruebas-e2e.ps1); por defecto, cada hora.
+    # "ninguna" solo en la pila de pruebas de punta a punta (scripts/olap/pruebas-e2e.ps1); por defecto, cada hora.
     MEDICITAS_DAG_PROGRAMACION: ${MEDICITAS_DAG_PROGRAMACION:-@hourly}
     # El código se monta de solo lectura: el DAG, el extractor y el ETL que corren son siempre los del repositorio.
     PYTHONPATH: /opt/analitica/dags:/opt/analitica/extraccion:/opt/analitica/etl:/opt/analitica/rendimiento
@@ -386,7 +386,7 @@ services:
         limits:
           memory: 1G
 
-  # Hive Metastore (docs/etapa2/09-entorno.md): el catálogo del warehouse, persistente en la base `metastore` de
+  # Hive Metastore (docs/olap/09-entorno.md): el catálogo del warehouse, persistente en la base `metastore` de
   # db-analitica. Spark (ETL y Thrift Server) le pregunta dónde está cada tabla y partición. Sin puerto publicado.
   hive-metastore:
     build: ./analitica/metastore
@@ -449,7 +449,7 @@ services:
           memory: 1G
 
   # Trabajo de una vez, en cada `up`: registra en el Hive Metastore las tablas del warehouse con el comando del ETL
-  # (docs/etapa2/03-contrato-warehouse.md). En una instalación nueva quedan vacías: sin esto, la base medicitas_dw no
+  # (docs/olap/03-contrato-warehouse.md). En una instalación nueva quedan vacías: sin esto, la base medicitas_dw no
   # existe hasta la primera publicación y el dashboard muestra un error en vez de "sin datos". Repetirlo no cambia nada
   # y no toca los Parquet.
   registrar-warehouse:
@@ -472,7 +472,7 @@ services:
         limits:
           memory: 1536M   # el driver de Spark (768m, spark-defaults.conf) más la JVM y Python
 
-  # Trabajo de una vez (docs/etapa2/10-superset.md, sección 2), en cada `up`:
+  # Trabajo de una vez (docs/olap/10-superset.md, sección 2), en cada `up`:
   #   1. migra la base de Superset y crea el administrador del .env si no existe;
   #   2. importa la exportación versionada (conexión, datasets, gráficos y dashboard): el repositorio manda, así que
   #      un cambio hecho a mano en la interfaz se pisa en el siguiente `up`;
@@ -564,7 +564,7 @@ services:
 
   # Pruebas del generador de rendimiento (determinista, forma del contrato 1, casos realistas y aceptado por el ETL):
   #   docker compose --profile pruebas run --rm pruebas-rendimiento
-  # Generar el conjunto de verdad (lotes en /data/rendimiento, aparte de los reales; ver docs/etapa2/08-rendimiento.md):
+  # Generar el conjunto de verdad (lotes en /data/rendimiento, aparte de los reales; ver docs/olap/08-rendimiento.md):
   #   docker compose exec airflow-scheduler python /opt/analitica/rendimiento/generar_rendimiento.py
   pruebas-rendimiento:
     <<: *airflow
@@ -576,7 +576,7 @@ services:
     depends_on: {}
 
   # Pruebas de punta a punta (CA3, CA5, CA6...). NO se corren contra la pila principal: modifican el warehouse. Las
-  # lanza pruebas-e2e.ps1 (o pruebas-e2e.sh) dentro de una pila DESECHABLE (proyecto medicitas-pruebas, volúmenes
+  # lanza scripts/olap/pruebas-e2e.ps1 (o scripts/olap/pruebas-e2e.sh) dentro de una pila DESECHABLE (proyecto medicitas-pruebas, volúmenes
   # propios), y se niegan a correr si no reciben MEDICITAS_PILA=pruebas.
   pruebas-e2e:
     <<: *airflow

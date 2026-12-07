@@ -1,12 +1,12 @@
 """Pruebas de punta a punta de la Etapa 2 (CA3, CA5, CA6 y las de Persona B que necesiten la pila completa).
 
-Corren DENTRO de una pila desechable (pruebas-e2e.ps1 o pruebas-e2e.sh): otro proyecto de compose, con sus propios
+Corren DENTRO de una pila desechable (scripts/olap/pruebas-e2e.ps1 o scripts/olap/pruebas-e2e.sh): otro proyecto de compose, con sus propios
 volúmenes, que empieza con el warehouse vacío y se borra al terminar. Así cada prueba puede aplicar los lotes de control
 uno por uno con el DAG real y mirar el antes y el después, sin tocar los datos de la pila principal.
 
 Lo que ofrece este archivo a las pruebas:
 
-    lotes_de_control         los 3 lotes del conjunto de control (docs/etapa2/04), escritos en /data/crudo/lotes
+    lotes_de_control         los 3 lotes del conjunto de control (docs/olap/04), escritos en /data/crudo/lotes
     airflow.ejecutar(conf)   dispara una ejecución del DAG con esos parámetros y espera a que termine
     spark_sql(sql)           consulta el warehouse por el Spark Thrift Server, como Superset
     superset(usuario)        una sesión de Superset de esa cuenta; .consultar(dataset, ...) pasa por su RLS y su caché
@@ -28,8 +28,8 @@ from pyhive import hive
 # Estas pruebas cambian el warehouse: contra la pila principal borrarían o mezclarían datos reales.
 if os.environ.get("MEDICITAS_PILA") != "pruebas":
     pytest.exit(
-        "Las pruebas de punta a punta solo corren en la pila desechable: usar .\\pruebas-e2e.ps1 "
-        "(o bash pruebas-e2e.sh).",
+        "Las pruebas de punta a punta solo corren en la pila desechable: usar .\\scripts\\olap\\pruebas-e2e.ps1 "
+        "(o bash scripts/olap/pruebas-e2e.sh).",
         returncode=2,
     )
 

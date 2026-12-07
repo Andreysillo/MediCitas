@@ -1,4 +1,4 @@
-"""Pruebas de `elegir_lotes` (docs/etapa2/06-dag.md, sección 3), con una carpeta de lotes falsa: no necesitan nada más."""
+"""Pruebas de `elegir_lotes` (docs/olap/06-dag.md, sección 3), con una carpeta de lotes falsa: no necesitan nada más."""
 
 import pytest
 

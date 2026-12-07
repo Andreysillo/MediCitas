@@ -1,4 +1,4 @@
-"""CA3, CA5 y CA6 con el conjunto de control, de punta a punta (docs/etapa2/04-conjunto-control.md).
+"""CA3, CA5 y CA6 con el conjunto de control, de punta a punta (docs/olap/04-conjunto-control.md).
 
 Preparación: la pila desechable, con el warehouse vacío. Cada lote entra por el DAG real (`extraer = false`); los
 resultados se leen por el Thrift Server con las consultas de analitica/spark/consultas y por Superset con la definición
@@ -133,7 +133,7 @@ def carga(lotes_de_control, airflow):
 def consulta(
     spark_sql, archivo: str, desde="2026-11", hasta="2026-12", desglose="total"
 ) -> list[tuple]:
-    """Una de las cuatro consultas de los indicadores, con sus variables (docs/etapa2/11-indicadores.md)."""
+    """Una de las cuatro consultas de los indicadores, con sus variables (docs/olap/11-indicadores.md)."""
     sql = (CONSULTAS / archivo).read_text(encoding="utf-8")
     for variable, valor in {
         "clinica": "todas",

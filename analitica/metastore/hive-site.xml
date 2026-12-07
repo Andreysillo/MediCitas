@@ -1,5 +1,5 @@
 <?xml version="1.0"?>
-<!-- Configuración del Hive Metastore (docs/etapa2/09-entorno.md). La contraseña viene del entorno (${env.…}): nunca
+<!-- Configuración del Hive Metastore (docs/olap/09-entorno.md). La contraseña viene del entorno (${env.…}): nunca
      se escribe en el repositorio. -->
 <configuration>
     <!-- El catálogo se guarda en su propia base de db-analitica: sobrevive a reinicios (catálogo persistente). -->

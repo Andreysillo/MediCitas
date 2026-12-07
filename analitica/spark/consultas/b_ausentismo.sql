@@ -1,6 +1,6 @@
 -- Indicador b) Tasa de ausentismo = ausentes / (atendidas + ausentes).
 -- Sin citas atendidas ni ausentes el resultado es NULL (sin datos), no 0.
--- Variables: clinica, desde, hasta y desglose (docs/etapa2/11-indicadores.md).
+-- Variables: clinica, desde, hasta y desglose (docs/olap/11-indicadores.md).
 SELECT
     c.identificador AS clinica,
     m.anio_mes      AS mes,

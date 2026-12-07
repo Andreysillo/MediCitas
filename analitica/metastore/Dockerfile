@@ -1,4 +1,4 @@
-# Hive Metastore de MediCitas (docs/etapa2/09-entorno.md): el catálogo del warehouse. Guarda qué tablas hay, con qué
+# Hive Metastore de MediCitas (docs/olap/09-entorno.md): el catálogo del warehouse. Guarda qué tablas hay, con qué
 # columnas, en qué carpeta y con qué particiones; los datos siguen en Parquet, en /data/warehouse.
 #
 # 3.1.3: la versión más nueva de metastore que Spark 3.5 soporta oficialmente.

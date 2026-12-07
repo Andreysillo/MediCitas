@@ -1,6 +1,6 @@
 # Base de datos
 
-PostgreSQL 16. El esquema sigue [docs/diseno-datos.md](../docs/diseno-datos.md).
+PostgreSQL 16. El esquema sigue [docs/oltp/diseno-datos.md](../docs/oltp/diseno-datos.md).
 
 ```
 db/
@@ -25,7 +25,7 @@ db/
 | `009_indice_agenda_del_dia.sql` | Índice `cita (clinica_id, inicio)` para la agenda del día (RF20) y el conteo por estado (RF21) |
 | `010_bitacora_solo_agregar.sql` | Trigger que rechaza `UPDATE`, `DELETE` y `TRUNCATE` sobre `registro_auditoria` (I6, primera barrera) |
 | `011_roles.sql` | Roles `app_agenda`, `app_plataforma` y `app_auditoria` con sus permisos mínimos (T19, segunda barrera de I6); ver «Roles de base de datos» |
-| `012_extraccion_incremental.sql` | Etapa 2: `cita.version` y `cita.actualizada_en` (las mantiene el trigger de 007), la función `extraccion_tomar_corte()` y el rol `app_extractor`; ver [docs/etapa2/02-estrategia-corte.md](../docs/etapa2/02-estrategia-corte.md) |
+| `012_extraccion_incremental.sql` | Etapa 2: `cita.version` y `cita.actualizada_en` (las mantiene el trigger de 007), la función `extraccion_tomar_corte()` y el rol `app_extractor`; ver [docs/olap/02-estrategia-corte.md](../docs/olap/02-estrategia-corte.md) |
 
 Reglas para cambiar el esquema:
 - Un cambio nuevo es **la migración siguiente** (`008_...sql`). Nunca se edita una migración que ya se
