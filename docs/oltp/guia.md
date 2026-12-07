@@ -1,18 +1,12 @@
 # Etapa 1: cómo levantarla, usarla y probarla
 
-Lo que el [README](../../README.md) resume en un comando, en detalle.
+Para quien va a levantar, usar o probar la Etapa 1: qué contenedores hay, con qué usuarios se entra, cómo reservar una
+cita a mano o con el script, y cómo correr las pruebas.
 
 ## Levantar el sistema
 
-Requisito: Docker Desktop (o Docker con Compose) **encendido**.
-
-```bash
-cp .env.example .env          # la primera vez; después, cambiar las contraseñas
-docker compose up -d --build  # construye y levanta todo; la primera vez tarda unos minutos
-docker compose ps             # todo "healthy"; "migraciones" en "Exited (0)"
-```
-
-Cuando termine, el sistema está en **http://localhost:8080**.
+Los tres comandos están en el [README](../../README.md#levantar-el-sistema). Cuando terminan, el sistema está en
+**http://localhost:8080**.
 
 Si ya tenías un `.env` de antes, compáralo con `.env.example`: cada variable nueva que falte detiene el compose con un
 mensaje `falta X en .env`. Las últimas en agregarse son las de la Etapa 2 (bloque "Etapa 2" del `.env.example`); antes,
@@ -33,6 +27,7 @@ Comandos útiles:
 - `docker compose logs -f agenda`: logs en JSON de un servicio.
 - `docker compose down`: apaga todo y conserva los datos. `down -v`: también borra la base.
 - `docker compose --profile herramientas up -d`: agrega pgAdmin en http://localhost:5050.
+
 ## Probar el sistema
 
 **El frontend (http://localhost:8080) es una demostración con datos en memoria: no llama a las APIs.** Sirve para ver
@@ -70,7 +65,7 @@ curl -s http://localhost:8080/api/plataforma/servicios      -H "Authorization: B
 curl -s http://localhost:8080/api/plataforma/profesionales  -H "Authorization: Bearer $TOKEN"
 
 # 3. Espacios libres (RF7) y reserva (RF9), con un paciente de GET /api/plataforma/pacientes
-curl -s "http://localhost:8080/api/agenda/profesionales/<profesional_id>/disponibilidad?servicio_id=<servicio_id>&fecha=2026-11-20"   -H "Authorization: Bearer $TOKEN"
+curl -s "http://localhost:8080/api/agenda/profesionales/<profesional_id>/disponibilidad?servicio_id=<servicio_id>&fecha=<AAAA-MM-DD>"   -H "Authorization: Bearer $TOKEN"
 curl -s -X POST http://localhost:8080/api/agenda/citas -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json"   -d '{"paciente_id":"<paciente_id>","profesional_id":"<profesional_id>","servicio_id":"<servicio_id>","inicio":"<un espacio del paso 3>"}'
 ```
 
@@ -120,11 +115,12 @@ Para correr un solo servicio:
 docker compose --profile pruebas run --rm pruebas-agenda        # o pruebas-plataforma, pruebas-auditoria
 ```
 
-Qué prueba cubre cada requisito funcional e invariante: [docs/oltp/informe-pruebas.md](informe-pruebas.md). Cómo se organizan
+Qué prueba cubre cada requisito funcional e invariante: el [informe de pruebas](informe-pruebas.md). Cómo se organizan
 las pruebas y cuál escribir: [servicios/README.md](../../servicios/README.md#pruebas).
+
 ## Rutas de la API
 
-**Rutas de las API documentadas: [docs/oltp/api.md](api.md)**, con cada ruta, su cuerpo, sus roles y sus errores.
+**Rutas de las API documentadas: [api.md](api.md)**, con cada ruta, su cuerpo, sus roles y sus errores.
 La referencia interactiva, generada desde el código, está en cada servicio:
 
 | Servicio | Prefijo (por el gateway) | Referencia interactiva | Qué cubre |

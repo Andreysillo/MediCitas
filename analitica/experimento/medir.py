@@ -21,7 +21,7 @@ si las dos variantes no producen exactamente lo mismo, el experimento falla.
 Uso (todo en un contenedor desechable; no toca los volúmenes de la pila ni necesita que esté encendida). `--entrypoint
 python` salta la entrada de la imagen de Airflow, que esperaría a su base de datos:
 
-    docker compose run --rm --entrypoint python -v ./docs/etapa2/experimento:/resultados pruebas-rendimiento \\
+    docker compose run --rm --entrypoint python -v ./docs/olap/experimento:/resultados pruebas-rendimiento \\
         /opt/analitica/experimento/medir.py --salida /resultados
 """
 

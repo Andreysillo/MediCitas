@@ -1,5 +1,8 @@
 # ETL y warehouse: dónde está cada tema
 
+Índice para el evaluador: cada exigencia del ETL y el warehouse, en una línea y con el enlace a su detalle. La otra
+mitad (extracción, corte, DAG, Superset y seguridad) es [15](15-extraccion-dag-superset.md).
+
 ## ETL: de los lotes crudos al staging
 
 Cuatro comandos, uno por tarea del DAG: `recuperar`, `transformar`, `validar` y `publicar` (`python -m etl <fase>`,

@@ -54,7 +54,7 @@ solo en las rechazadas: guardarla en todas costaría tanta memoria como el archi
 | Máquina | Intel Core i5-13420H (12 hilos), 7,7 GB de RAM, Windows 11, Docker Desktop (WSL 2) con 8 CPU visibles. Con la pila de MediCitas apagada. Si el equipo se suspende a mitad, las corridas salen más lentas: hay que mantenerlo despierto y conectado a la corriente |
 
 ```bash
-docker compose run --rm --entrypoint python -v ./docs/etapa2/experimento:/resultados pruebas-rendimiento \
+docker compose run --rm --entrypoint python -v ./docs/olap/experimento:/resultados pruebas-rendimiento \
     /opt/analitica/experimento/medir.py --salida /resultados          # por defecto 3 repeticiones; aquí se usaron 5
 ```
 

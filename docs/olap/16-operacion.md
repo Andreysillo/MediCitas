@@ -1,6 +1,8 @@
 # Operación de la Etapa 2: versiones, cuentas y comandos
 
-Los requisitos de memoria y qué pide cada contenedor están en el [README](../../README.md#requisitos-de-ram-y-lo-que-piden-los-contenedores).
+Para quien opera la Etapa 2: con qué versiones y cuentas, y los comandos para correr el DAG, generar datos, consultar
+el warehouse, probar y limpiar. La memoria que pide cada contenedor está en el
+[README](../../README.md#requisitos-de-ram-y-lo-que-piden-los-contenedores).
 
 ## Versiones y puertos
 
@@ -88,7 +90,7 @@ docker compose exec airflow-scheduler python /opt/analitica/spark/humo_entorno.p
 ([13](13-optimizacion.md)):
 
 ```bash
-docker compose run --rm --entrypoint python -v ./docs/etapa2/experimento:/resultados pruebas-rendimiento /opt/analitica/experimento/medir.py --repeticiones 5 --salida /resultados
+docker compose run --rm --entrypoint python -v ./docs/olap/experimento:/resultados pruebas-rendimiento /opt/analitica/experimento/medir.py --repeticiones 5 --salida /resultados
 ```
 
 **Pruebas.** `.\scripts\pruebas.ps1` (o `bash scripts/pruebas.sh`) también corre las de la Etapa 2: extractor, DAG, ETL y generador.
@@ -111,8 +113,9 @@ vacío, que se borra al terminar.
 - Cubren CA1 a CA7 ([analitica/e2e/](../../analitica/e2e/)). Qué hace cada archivo y qué verifica está en la
   [matriz requisito–prueba–evidencia](12-matriz-trazabilidad.md#2-criterios-de-aceptación).
 - La prueba de CA1 reinicia servicios entre dos fases, así que solo corre con la suite completa (sin argumentos para
-  pytest). La del desenlace de CA2 se salta si se corre antes de que abran las clínicas (7:00 en Costa Rica).
-- Todo tarda unos 25 minutos.
+  pytest). La del desenlace de CA2 se salta si no hay una cita de hoy que ya empezó: antes de las 7:00 de Costa Rica o en fin
+  de semana (la semilla no agenda citas sábado ni domingo).
+- Todo tarda unos 25 minutos (24 min la última vez, el 2026-12-06).
 
 **Limpiar:**
 - `docker compose down` apaga todo y **conserva** los datos.
