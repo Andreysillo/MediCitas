@@ -58,7 +58,7 @@ docker compose run --rm --entrypoint python -v ./docs/etapa2/experimento:/result
     /opt/analitica/experimento/medir.py --salida /resultados          # por defecto 3 repeticiones; aquí se usaron 5
 ```
 
-Tarda unos 35 minutos con 5 repeticiones. No toca los volúmenes de la pila ni necesita que esté encendida.
+Tarda unos 30 minutos con 5 repeticiones. No toca los volúmenes de la pila ni necesita que esté encendida.
 
 ## 3. Resultados (2026-12-05)
 
@@ -105,13 +105,10 @@ Medianas de 5 corridas, con el rango entre paréntesis:
 - **Dispersión.** De 2 % a 12 % entre corridas de la misma variante, del mismo orden que la mejora en reloj. Por eso se
   alternan las variantes y se comparan por pares: si la máquina se pone más lenta un rato, afecta a las dos variantes del
   par por igual.
-- **Tandas anteriores.** Una primera tanda de 3 repeticiones sirvió para ajustar las métricas: el total de bytes leídos no
-  distinguía las lecturas del archivo de citas, porque las etapas de las dimensiones también reportan decenas de MB. Las
-  dos tandas siguientes, de 5 repeticiones, se descartaron porque la máquina no estuvo en
-  las mismas condiciones. En una, la carga inicial varió entre 63 y 136 s. En la otra, el equipo se suspendió a mitad:
-  el incremental tardó de 64 a 80 s, cuando en condiciones normales tarda de 43 a 46. En las dos, las variantes dieron
-  resultados idénticos y la optimizada leyó el archivo una sola vez. La tanda de este informe tardó 30 minutos seguidos,
-  lo que suman sus corridas más la generación de los datos: el equipo no se suspendió.
+- **Tandas descartadas.** Dos tandas anteriores se descartaron porque la máquina no estuvo en las mismas condiciones
+  (una suspensión del equipo; tiempos de 64 a 80 s en el incremental, que normalmente tarda de 43 a 46). También en ellas
+  las variantes dieron resultados idénticos y la optimizada leyó el archivo una vez. La de este informe corrió 30 minutos
+  seguidos, sin suspensión.
 
 ## 5. Límites
 

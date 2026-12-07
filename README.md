@@ -299,7 +299,7 @@ docker compose exec airflow-scheduler python /opt/analitica/spark/humo_entorno.p
 ```
 
 **Repetir el experimento de optimización (E2-12)**, en un contenedor aparte, con la pila apagada para no meter ruido
-(~35 min con 5 repeticiones). Deja cada corrida en `docs/etapa2/experimento/resultados.json`
+(~30 min con 5 repeticiones). Deja cada corrida en `docs/etapa2/experimento/resultados.json`
 ([13](docs/etapa2/13-optimizacion.md)):
 
 ```bash
