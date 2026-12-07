@@ -284,36 +284,38 @@ noviembre no se tocan.
 
 ## 10. La fase `transformar`
 
-`transformar(spark, data_root, lotes)` ([transformar.py](../../analitica/etl/etl/transformar.py)):
+`transformar(spark, data_root, lotes)` ([transformar.py](../../analitica/etl/etl/transformar.py)) solo escribe en
+`_staging/<lote más reciente>/`: nada visible cambia. Siguen `validar` y `publicar` ([05](05-publicacion-recuperacion.md)).
 
-1. Con una lista vacía termina bien sin tocar nada (06-dag.md, sección 4).
-2. Si existe el diario de una publicación en curso, falla: primero tiene que correr `recuperar`, porque ese staging es
-   el que permite revertir.
-3. Borra todo `_staging/` (intentos anteriores, de este u otro conjunto de lotes): la fase se puede repetir desde cero.
-4. Lee y verifica los lotes, valida, deduplica y escribe la cuarentena nueva en `_staging/<lote más reciente>/`.
-5. Escribe las dimensiones completas nuevas en el mismo staging (sección 8), y `dim_fecha` si aún no está publicada.
-6. Escribe las particiones afectadas de `fact_cita`, con las claves de esas dimensiones (sección 9).
-7. Escribe `metricas.json` en el staging, con conteos por lote y totales: `leidos`, `validos`, `rechazados`,
-   `rechazados_dimensiones`, `aplicados`, `repetidos` y `atrasados`; por dimensión, `filas` e `inferidas`; y la lista
-   de `particiones`. Es el mismo JSON que imprimirá el comando y del que la publicación sacará los conteos de
-   `etl_lote` y las entradas del diario.
+```mermaid
+flowchart TD
+    A[lotes pedidos] --> B{¿lista vacía?}
+    B -- sí --> Z[termina bien, sin tocar nada]
+    B -- no --> C{¿hay diario de una publicación en curso?}
+    C -- sí --> X[falla: primero recuperar]
+    C -- no --> D[borra todo _staging/: se puede repetir desde cero]
+    D --> E[lee y verifica los lotes · sección 1]
+    E --> F[valida y normaliza, una sola vez · secciones 2 a 5]
+    F --> G[rechazadas → etl_cuarentena · sección 7]
+    F --> H[válidas → deduplica por versión · sección 6]
+    H --> I[dimensiones completas y dim_fecha · sección 8]
+    I --> J[particiones afectadas de fact_cita · sección 9]
+    G & J --> K[metricas.json: falla si leídos ≠ válidos + rechazados]
+```
 
-Antes de escribir las métricas comprueba que `leidos = validos + rechazados` en cada lote; si no se cumple, falla.
-
-**El archivo de citas se interpreta una sola vez.** Las válidas y las rechazadas salen del mismo resultado de la
-validación, que se guarda en caché (`transformar.MATERIALIZAR_CITAS`). Sin eso, cada rama volvía a leer e interpretar
-todo el JSON del lote. En caché, la línea original (`registro`) se conserva solo en las rechazadas, que son las únicas
-que la usan. Es la optimización medida de E2-12 ([13](13-optimizacion.md)).
-
-Con esto la fase deja en el staging todo lo que se publica. Siguen `validar` y `publicar`
-([05](05-publicacion-recuperacion.md)).
+- **`metricas.json`** trae, por lote y en total, `leidos`, `validos`, `rechazados`, `rechazados_dimensiones`,
+  `aplicados`, `repetidos` y `atrasados`; por dimensión, `filas` e `inferidas`; y la lista de `particiones`. Es la línea
+  JSON que imprime el comando, y de ahí salen los conteos de `etl_lote` y las entradas del diario.
+- **El archivo de citas se interpreta una sola vez:** las válidas y las rechazadas salen del mismo resultado en caché
+  (`transformar.MATERIALIZAR_CITAS`), que guarda la línea original solo en las rechazadas. Es la optimización medida de
+  E2-12 ([13](13-optimizacion.md)).
 
 ## 11. Límites conocidos
 
 - Una anticipación negativa (cita registrada después de su hora) no se rechaza: el OLTP la permite. Se refleja tal cual
   en el indicador d).
-- El rango de `dim_fecha` es fijo. Una prueba de recorrido real (CA2) debe crear sus citas dentro de él: las pruebas
-  del extractor usan fechas de 2031, que aquí irían a cuarentena.
+- El rango de `dim_fecha` es fijo (2024 a 2028). Una cita fuera de él va a cuarentena con `fecha_fuera_de_rango`: por
+  eso la prueba CA2 reserva en fechas actuales, y las del extractor, que usan fechas de 2031, no pasan por el ETL.
 - Si la sesión de Spark no estuviera en UTC, las fechas locales saldrían corridas. `sesion.crear_sesion` la fija
   siempre, incluso sobre una sesión que ya existía.
 - Si una clínica cambia de zona horaria, solo se recalculan las citas suyas que vuelven a llegar (sección 9). Las demás
@@ -329,36 +331,18 @@ docker compose --profile pruebas run --rm pruebas-etl
 También corren desde `pruebas.ps1` y `pruebas.sh`. Usan el mismo generador del conjunto de control y comparan contra
 los valores calculados a mano en [04-conjunto-control.md](04-conjunto-control.md).
 
-| Prueba | Qué verifica | CA / E2 |
+| Archivo | Qué demuestra (secciones de este documento) | CA / E2 |
 |---|---|---|
-| `test_lotes.py` | Un lote en `_tmp/`, sin manifiesto, con manifiesto inválido, truncado, alterado o incompleto no se lee; un lote malo impide leer los demás | CA4, E2-3 |
-| `test_conteos_por_lote`, `test_ninguna_linea_se_pierde` | Leídos, válidos y rechazados de la sección 4.5; nada se pierde | CA5, E2-5 |
-| `test_cuarentena_del_lote_2` | Q01, Q02 y Q03 con su motivo y la línea original | CA5, E2-5 |
-| `test_motivo_de_cuarentena` | Un caso por motivo, más la prioridad entre dos problemas | CA5, E2-5 |
-| `test_mes_local_y_anticipacion` | Partición y anticipación de las 18 citas de la sección 2 | CA6, E2-5 |
-| `test_zona_horaria_*`, `test_el_mismo_instante_*` | Cambio de día y de mes por zona horaria; cada clínica con la suya | E2-5, E2-7 |
-| `test_fecha_de_cierre`, `test_duracion_en_minutos` | Cierre por estado y duración | E2-5 |
-| `test_normalizacion_de_texto` | Mayúsculas, espacios y texto vacío se normalizan | E2-5 |
-| `test_dimensiones_invalidas` | Clínica con zona inválida (y sus citas), profesional y servicio inválidos | CA5, E2-5 |
-| `test_esquemas_de_salida` | El esquema producido es exactamente el declarado | E2-5 |
-| `test_lote_2_tras_el_1` | 9 aplicadas y 3 repetidas (B05, C01, C02); partición anterior de las que ya existían | CA3, E2-5, E2-8 |
-| `test_version_atrasada_no_revierte` | A05 v1 del lote 3 queda ATRASADA; el hecho termina en el estado final de la sección 2 | CA5, E2-5 |
-| `test_repetir_un_lote_no_cambia_nada` | El lote 2 por segunda vez: 0 aplicados, mismo hecho, la cuarentena sigue con 3 | CA3 |
-| `test_varios_lotes_juntos_equivalen_a_aplicarlos_en_orden` | Tres lotes juntos = tres lotes en orden | CA3, E2-6 |
-| `test_cuarentena_*`, `test_la_cuarentena_*` | Motivos, rechazos de otros lotes conservados y nada visible antes de publicar | CA5, E2-5 |
-| `test_descarta_el_staging_*`, `test_no_transforma_*` | Reintento desde cero; no pisa una publicación en curso | CA4, E2-6 |
-| `test_carga_inicial` (dimensiones) | Claves desde 1 en orden de clave de negocio, fila -1, atributos y conteos | E2-7 |
-| `test_miembro_inferido_que_despues_se_completa` | P6 "Pendiente" tras el lote 2, completo tras el 3, con la misma clave; 6 filas reales (4.5); ninguna clave cambia | E2-7 |
-| `test_scd1_*`, `test_reprocesar_un_lote_viejo_*` | Sobrescribe sin cambiar la clave, conserva lo que ya no llega y un lote viejo no revierte atributos | E2-7, E2-8 |
-| `test_repetir_un_lote_deja_las_dimensiones_iguales` | Reprocesar un lote deja las dimensiones idénticas | CA3 |
-| `test_servicio_inferido`, `test_una_cita_que_no_cambia_el_hecho_no_infiere` | Servicio inferido con la clínica de la cita; solo infieren las `APLICADA` | E2-7 |
-| `test_dim_fecha` | 1827 días + fila -1, atributos de un lunes y un domingo; no se vuelve a preparar | E2-7 |
-| `test_recorrido_del_conjunto_de_control` | Particiones afectadas de cada lote; citas por estado de 4.3, 4.2 y 4.1 y anticipación de 4.1; 18 filas (4.5); sucesoras; el lote 3 no toca noviembre; el lote 2 repetido no reescribe nada | CA3, CA6, E2-8 |
-| `test_cita_que_cambia_de_particion` | La clínica cambia de zona: la cita sale de noviembre y entra en diciembre; noviembre queda vacía y se retira | E2-8 |
-| `test_la_sucesora_*`, `test_la_original_*` | `cita_sucesora_id` en los dos órdenes; la partición de la original se reescribe y lo demás se copia idéntico | CA2, E2-8 |
+| [test_lotes.py](../../analitica/etl/tests/test_lotes.py) | Un lote en `_tmp/`, sin manifiesto, truncado, alterado o incompleto no se lee, y detiene la ejecución (1) | CA4, E2-3 |
+| [test_calidad.py](../../analitica/etl/tests/test_calidad.py) | Un caso por cada motivo de cuarentena y su prioridad; nada se pierde (`leídos = válidos + rechazados`); fechas locales, partición, anticipación y cierre de las 18 citas del control; normalización (2 a 5) | CA5, CA6, E2-5 |
+| [test_versiones.py](../../analitica/etl/tests/test_versiones.py) | Lote 2 tras el 1: 9 aplicadas y 3 repetidas; la versión atrasada no revierte; repetir un lote no cambia nada; varios lotes juntos = en orden; desempate determinista; reintento desde cero (6, 7, 10) | CA3, CA5, E2-5, E2-6 |
+| [test_dimensiones.py](../../analitica/etl/tests/test_dimensiones.py) | Claves estables; P6 "Pendiente" tras el lote 2 y completo tras el 3 con la misma clave; un lote viejo no revierte atributos; `dim_fecha` (8) | CA3, E2-7 |
+| [test_hecho.py](../../analitica/etl/tests/test_hecho.py) | Particiones afectadas de cada lote y citas por estado de las tablas 4.1 a 4.3; el lote 3 no toca noviembre; una cita que cambia de partición; `cita_sucesora_id` en los dos órdenes (9) | CA3, CA6, E2-8 |
 
-Entre ejecuciones, las pruebas usan `publicar_simulado` (conftest.py), que reemplaza cada partición preparada del
-hecho (o la retira si quedó vacía) y copia la cuarentena y las dimensiones del staging. No es atómico ni tiene diario
-ni respaldo: eso lo aporta la publicación real, con sus propias pruebas (CA4,
-[05](05-publicacion-recuperacion.md), sección 7). Las pruebas del ETL tardan unos 14 minutos y medio: cada
-`transformar` lanza alrededor de quince trabajos pequeños de Spark, y las pruebas encadenan varios.
+El detalle de cada prueba está en su docstring, y el de la publicación, el catálogo y los indicadores en
+[05](05-publicacion-recuperacion.md), [03](03-contrato-warehouse.md) y [11](11-indicadores.md). Entre ejecuciones, estas
+pruebas usan `publicar_simulado` (conftest.py): reemplaza las particiones del staging sin diario ni respaldo, que es lo
+que agrega la publicación real.
+
+Las 102 pruebas del ETL tardan unos 15 minutos: cada `transformar` lanza unos 65 trabajos de Spark, y las pruebas
+encadenan varios.
