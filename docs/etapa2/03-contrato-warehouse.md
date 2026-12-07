@@ -54,6 +54,17 @@ erDiagram
   [07](07-transformacion.md), sección 8.
 - Las columnas completas de cada tabla, con su descripción, están en las secciones 2 a 4.
 
+**Medidas del hecho.** Las banderas hacen que los indicadores sean sumas, y que "sin datos" sea un denominador cero
+(`NULLIF(..., 0)`), no un cero engañoso ([11](11-indicadores.md)).
+
+| Medida | Qué es | Cómo se agrega | Indicador |
+|---|---|---|---|
+| `es_reservada`, `es_atendida`, `es_ausente`, `es_cancelada`, `es_reprogramada` | 0 o 1; exactamente una vale 1 | Suma: citas en ese estado | a), b) y c) |
+| `es_por_reprogramacion` | 0 o 1 | Suma | Contexto de a) |
+| `anticipacion_horas` | Horas entre la creación y la atención programada | Promedio sin las reprogramadas | d) |
+| `duracion_minutos` | Minutos entre `inicio` y `fin` | Suma o promedio | Ninguno (disponible) |
+| Filas | Una por cita | `COUNT(*)` | a) |
+
 ## 1. Catálogo y rutas
 
 - Base de datos en Hive Metastore: **`medicitas_dw`**.
@@ -77,17 +88,18 @@ erDiagram
 
 `_staging` y `_respaldo` no están en el catálogo: ninguna consulta los ve.
 
-**Registro en Hive Metastore.** El DDL que se ejecuta es
-[analitica/spark/ddl/medicitas_dw.sql](../../analitica/spark/ddl/medicitas_dw.sql), con la descripción de cada columna
-(también se ve con `DESCRIBE medicitas_dw.<tabla>`). Los bloques SQL de este documento son los mismos, para leerlos junto
-a su explicación. Cada publicación crea lo que falte, y también se puede hacer a mano:
+**Registro en Hive Metastore.** El DDL es
+[analitica/spark/ddl/medicitas_dw.sql](../../analitica/spark/ddl/medicitas_dw.sql); las secciones 2 a 4 son su
+diccionario, y los comentarios de cada columna también se ven con `DESCRIBE medicitas_dw.<tabla>`. Lo ejecuta
+`python -m etl registrar`, que crea lo que falte sin tocar los archivos:
+
+- al levantar la pila, el servicio `registrar-warehouse` (antes de la primera carga las tablas existen, vacías);
+- en cada publicación;
+- a mano, si se pierde el catálogo: lo rehace a partir de los Parquet, con sus particiones.
 
 ```bash
 docker compose exec airflow-scheduler python -m etl registrar
 ```
-
-No toca los archivos: en una instalación nueva deja las tablas vacías, y si se pierde el catálogo lo rehace a partir de los
-Parquet, con sus particiones.
 
 **Consultarlas desde una sesión nueva** (E2-7, CA1). Las tablas están en el catálogo, no en vistas temporales, así que basta
 con su nombre. Comprobado el 2026-12-04 con los lotes de control: después de
@@ -109,56 +121,46 @@ La fila `-1` de cada dimensión representa "Desconocido / No aplica" y existe de
 `clinica_id` nulos, textos en `'Desconocido'`. En `dim_fecha`, la fila `-1` tiene la fecha nula y los textos en
 `'No aplica'`.
 
-```sql
-CREATE DATABASE IF NOT EXISTS medicitas_dw LOCATION '/data/warehouse/medicitas_dw.db';
+**`dim_clinica`**
 
-CREATE TABLE IF NOT EXISTS medicitas_dw.dim_fecha (
-    fecha_key         INT      COMMENT 'aaaammdd; -1 = no aplica',
-    fecha             DATE,
-    anio              INT,
-    trimestre         INT,
-    mes               INT,
-    nombre_mes        STRING,
-    anio_mes          STRING   COMMENT 'yyyy-MM, igual a anio_mes_atencion',
-    semana_iso        INT,
-    dia_semana        INT      COMMENT '1 lunes ... 7 domingo',
-    nombre_dia        STRING,
-    es_fin_de_semana  BOOLEAN
-) USING PARQUET LOCATION '/data/warehouse/medicitas_dw.db/dim_fecha';
+| Columna | Tipo | Descripción |
+|---|---|---|
+| `clinica_key` | int | Clave sustituta; `-1` = desconocida |
+| `clinica_id` | string | Clave de origen |
+| `nombre` | string | Nombre de la clínica |
+| `identificador` | string | Nombre corto, el de las cuentas y reglas RLS de Superset |
+| `zona_horaria` | string | Zona IANA: define la fecha local de sus citas |
+| `es_inferido` | boolean | Siempre `false`: una clínica no se infiere |
+| `lote_id` | string | Lote cuya instantánea fijó los atributos; nulo en la fila `-1` |
 
-CREATE TABLE IF NOT EXISTS medicitas_dw.dim_clinica (
-    clinica_key    INT,
-    clinica_id     STRING   COMMENT 'clave de negocio',
-    nombre         STRING,
-    identificador  STRING,
-    zona_horaria   STRING,
-    es_inferido    BOOLEAN,
-    lote_id        STRING   COMMENT 'instantánea que fijó los atributos; nulo en -1 e inferidos'
-) USING PARQUET LOCATION '/data/warehouse/medicitas_dw.db/dim_clinica';
+**`dim_profesional`**
 
-CREATE TABLE IF NOT EXISTS medicitas_dw.dim_profesional (
-    profesional_key  INT,
-    profesional_id   STRING   COMMENT 'clave de negocio',
-    clinica_id       STRING,
-    nombre           STRING,
-    especialidad     STRING,
-    activo           BOOLEAN,
-    es_inferido      BOOLEAN,
-    lote_id          STRING   COMMENT 'instantánea que fijó los atributos; nulo en -1 e inferidos'
-) USING PARQUET LOCATION '/data/warehouse/medicitas_dw.db/dim_profesional';
+| Columna | Tipo | Descripción |
+|---|---|---|
+| `profesional_key` | int | Clave sustituta; `-1` = desconocido |
+| `profesional_id` | string | Clave de origen |
+| `clinica_id` | string | Su clínica |
+| `nombre` | string | Nombre; `'Pendiente'` si es inferido |
+| `especialidad` | string | Especialidad actual (SCD 1); `'Pendiente'` si es inferido |
+| `activo` | boolean | Si atiende; nulo si es inferido |
+| `es_inferido` | boolean | `true` si una cita lo menciona y todavía no llegó |
+| `lote_id` | string | Lote que fijó los atributos; nulo en la `-1` y en los inferidos |
 
-CREATE TABLE IF NOT EXISTS medicitas_dw.dim_servicio (
-    servicio_key      INT,
-    servicio_id       STRING   COMMENT 'clave de negocio',
-    clinica_id        STRING,
-    nombre            STRING,
-    especialidad      STRING,
-    duracion_minutos  INT,
-    activo            BOOLEAN,
-    es_inferido       BOOLEAN,
-    lote_id           STRING   COMMENT 'instantánea que fijó los atributos; nulo en -1 e inferidos'
-) USING PARQUET LOCATION '/data/warehouse/medicitas_dw.db/dim_servicio';
-```
+**`dim_servicio`**: las mismas columnas que `dim_profesional` (`servicio_key`, `servicio_id`, `clinica_id`, `nombre`,
+`especialidad`, `activo`, `es_inferido`, `lote_id`), más `duracion_minutos` (int, nulo si es inferido).
+
+**`dim_fecha`**: una fila por día, de 2024-01-01 a 2028-12-31 (1827 días), más la fila `-1`.
+
+| Columna | Tipo | Descripción |
+|---|---|---|
+| `fecha_key` | int | `aaaammdd`; `-1` = no aplica |
+| `fecha` | date | El día |
+| `anio`, `trimestre`, `mes` | int | |
+| `nombre_mes`, `nombre_dia` | string | En español, de una lista fija: no dependen del idioma de la máquina |
+| `anio_mes` | string | `yyyy-MM`, igual que `fact_cita.anio_mes_atencion` |
+| `semana_iso` | int | Semana ISO 8601 |
+| `dia_semana` | int | 1 lunes … 7 domingo |
+| `es_fin_de_semana` | boolean | Sábado o domingo |
 
 - `dim_fecha` se genera una vez para un rango fijo, de 2024-01-01 a 2028-12-31 (`esquemas.FECHA_MIN` y
   `FECHA_MAX`), no a partir de los lotes. Si una cita cae fuera del rango, va a cuarentena con motivo
@@ -173,43 +175,30 @@ CREATE TABLE IF NOT EXISTS medicitas_dw.dim_servicio (
 
 ## 3. Hecho
 
-```sql
-CREATE TABLE IF NOT EXISTS medicitas_dw.fact_cita (
-    cita_id                STRING     COMMENT 'clave de negocio, con clinica_id',
-    clinica_id             STRING     COMMENT 'clave de negocio; columna de RLS en Superset',
-    clinica_key            INT,
-    profesional_key        INT,
-    servicio_key           INT,
-    fecha_creacion_key     INT        COMMENT 'dim_fecha, rol creación, hora local',
-    fecha_atencion_key     INT        COMMENT 'dim_fecha, rol atención programada, hora local',
-    fecha_cierre_key       INT        COMMENT 'dim_fecha, rol cierre; -1 si sigue RESERVADA',
-    estado                 STRING     COMMENT 'degenerada',
-    cita_origen_id         STRING     COMMENT 'cita que esta reprograma',
-    cita_sucesora_id       STRING     COMMENT 'cita que reprograma a esta; la calcula el ETL',
-    es_reservada           INT,
-    es_atendida            INT,
-    es_ausente             INT,
-    es_cancelada           INT,
-    es_reprogramada        INT,
-    es_por_reprogramacion  INT        COMMENT '1 si cita_origen_id no es nulo',
-    anticipacion_horas     DOUBLE     COMMENT '(inicio_programado - creada_en) en horas',
-    duracion_minutos       INT        COMMENT '(fin - inicio) en minutos',
-    creada_en              TIMESTAMP  COMMENT 'UTC',
-    inicio_programado      TIMESTAMP  COMMENT 'UTC',
-    cerrada_en             TIMESTAMP  COMMENT 'UTC; cancelada_en o actualizada_en del desenlace',
-    version_aplicada       INT        COMMENT 'impide retrocesos',
-    lote_id                STRING     COMMENT 'último lote que modificó la fila',
-    cargado_en             TIMESTAMP,
-    anio_mes_atencion      STRING     COMMENT 'yyyy-MM en hora local de la clínica'
-) USING PARQUET
-PARTITIONED BY (anio_mes_atencion)
-LOCATION '/data/warehouse/medicitas_dw.db/fact_cita';
-```
+**`fact_cita`**: una fila por `(clinica_id, cita_id)`, con el estado más reciente de la cita. Una versión nueva reemplaza
+la fila; nunca agrega otra.
 
-- En una tabla Parquet de Spark la columna de partición va **al final** del esquema.
-- **Granularidad:** una fila por `(clinica_id, cita_id)`. Una versión nueva reemplaza la fila; nunca agrega otra.
-- **Las banderas** valen 1 solo para el estado actual: exactamente una de `es_reservada`, `es_atendida`, `es_ausente`,
-  `es_cancelada` y `es_reprogramada` es 1 en cada fila.
+| Columna | Tipo | Descripción | Origen |
+|---|---|---|---|
+| `cita_id` | string | Identificador de la cita; con `clinica_id`, la clave de negocio | `cita.id` |
+| `clinica_id` | string | Su clínica. Columna del RLS de Superset | `cita.clinica_id` |
+| `clinica_key`, `profesional_key`, `servicio_key` | int | Claves sustitutas (o la de un miembro inferido) | Búsqueda por la clave de negocio |
+| `fecha_creacion_key` | int | `dim_fecha`, rol creación (día local) | `creada_en` en la zona de la clínica |
+| `fecha_atencion_key` | int | `dim_fecha`, rol atención programada | `inicio` en la zona de la clínica |
+| `fecha_cierre_key` | int | `dim_fecha`, rol cierre; `-1` si no ha cerrado o no se conoce | `cerrada_en` en la zona de la clínica |
+| `estado` | string | RESERVADA, ATENDIDA, AUSENTE, CANCELADA o REPROGRAMADA (degenerada) | `cita.estado` |
+| `cita_origen_id` | string | La cita que esta reprograma | `cita.cita_origen_id` |
+| `cita_sucesora_id` | string | La cita que reprograma a esta | Calculada por el ETL (ver abajo) |
+| `es_reservada` … `es_reprogramada` | int | Exactamente una vale 1: la del estado actual | `estado` |
+| `es_por_reprogramacion` | int | 1 si nació de reprogramar otra | `cita_origen_id` no nulo |
+| `anticipacion_horas` | double | Horas entre la creación y la atención programada (indicador d) | `inicio − creada_en` |
+| `duracion_minutos` | int | Duración programada | `fin − inicio` |
+| `creada_en`, `inicio_programado` | timestamp | Reserva y atención, en UTC | `cita.creada_en`, `cita.inicio` |
+| `cerrada_en` | timestamp | Cancelación o desenlace, en UTC; nulo si sigue RESERVADA o no se conoce | `cancelada_en`, o `actualizada_en` si `version > 1` ([07](07-transformacion.md), sección 5) |
+| `version_aplicada` | int | Versión del OLTP que dejó la fila: impide retrocesos | `cita.version` |
+| `lote_id` | string | Último lote que modificó la fila | |
+| `cargado_en` | timestamp | Cuándo la escribió el ETL (UTC) | |
+| `anio_mes_atencion` | string | **Partición**: mes de atención en hora local de la clínica, `yyyy-MM`. En una tabla Parquet de Spark va al final del esquema | `fecha_atencion` |
 - **Partición:** mes de atención programada en la hora local de la clínica. `inicio` es inmutable (trigger 007), pero
   la zona de la clínica se puede editar: una versión nueva de una cita se calcula con la zona vigente y puede caer en
   otro mes. Por eso, al aplicar un lote, el ETL reconstruye la partición nueva **y** la anterior de cada cita que
@@ -220,44 +209,12 @@ LOCATION '/data/warehouse/medicitas_dw.db/fact_cita';
 
 ## 4. Tablas de control
 
-```sql
-CREATE TABLE IF NOT EXISTS medicitas_dw.etl_lote (
-    lote_id               STRING,
-    tipo                  STRING     COMMENT 'INICIAL o INCREMENTAL',
-    ventana_desde         TIMESTAMP,
-    corte                 TIMESTAMP,
-    registros_leidos      INT,
-    registros_validos     INT,
-    registros_rechazados  INT,
-    registros_aplicados   INT,
-    estado_aplicacion     STRING     COMMENT 'PENDIENTE, APLICADO o FALLIDO',
-    dag_run_id            STRING,
-    iniciado_en           TIMESTAMP,
-    terminado_en          TIMESTAMP
-) USING PARQUET LOCATION '/data/warehouse/medicitas_dw.db/etl_lote';
-
-CREATE TABLE IF NOT EXISTS medicitas_dw.etl_cuarentena (
-    lote_id       STRING,
-    entidad       STRING     COMMENT 'cita, clinica, profesional o servicio',
-    clave         STRING     COMMENT 'clave de negocio, si se pudo leer',
-    motivo        STRING     COMMENT 'por ejemplo campo_obligatorio_nulo, estado_desconocido, fin_antes_de_inicio',
-    registro      STRING     COMMENT 'la línea original del lote, sin modificar',
-    detectado_en  TIMESTAMP
-) USING PARQUET LOCATION '/data/warehouse/medicitas_dw.db/etl_cuarentena';
-
-CREATE TABLE IF NOT EXISTS medicitas_dw.etl_publicacion (
-    lote_id         STRING,
-    particion       STRING     COMMENT 'anio_mes_atencion=yyyy-MM',
-    estado          STRING     COMMENT 'PREPARADA, PUBLICADA o REVERTIDA',
-    actualizado_en  TIMESTAMP
-) USING PARQUET LOCATION '/data/warehouse/medicitas_dw.db/etl_publicacion';
-
-CREATE TABLE IF NOT EXISTS medicitas_dw.etl_ultima_carga (
-    ultimo_lote_id  STRING,
-    completada_en   TIMESTAMP,
-    estado_capa     STRING     COMMENT 'DISPONIBLE o PUBLICANDO'
-) USING PARQUET LOCATION '/data/warehouse/medicitas_dw.db/etl_ultima_carga';
-```
+| Tabla | Una fila por | Columnas | Para qué |
+|---|---|---|---|
+| `etl_cuarentena` | Registro rechazado | `lote_id`, `entidad` (cita, clinica, profesional o servicio), `clave` (si se pudo leer), `motivo`, `registro` (la línea original, sin modificar), `detectado_en` | Explicar cada diferencia entre lo leído y lo aplicado (E2-5) |
+| `etl_lote` | Lote | `lote_id`, `tipo` (INICIAL o INCREMENTAL), `ventana_desde`, `corte`, `registros_leidos`, `registros_validos`, `registros_rechazados`, `registros_aplicados`, `estado_aplicacion` (PENDIENTE, APLICADO o FALLIDO), `dag_run_id`, `iniciado_en`, `terminado_en` | Qué falta aplicar (`--pendientes`) y las métricas de cada ejecución (E2-6) |
+| `etl_publicacion` | Lote y partición | `lote_id`, `particion` (`anio_mes_atencion=yyyy-MM`), `estado` (PREPARADA, PUBLICADA o REVERTIDA), `actualizado_en` | El registro de particiones pendientes y completadas (E2-8) |
+| `etl_ultima_carga` | Una sola fila | `ultimo_lote_id`, `completada_en`, `estado_capa` (DISPONIBLE o PUBLICANDO) | El candado de las consultas y la "última carga completada" del dashboard |
 
 - `etl_lote` es el estado de **aplicación**, separado del punto de control de extracción
   ([02-estrategia-corte.md](02-estrategia-corte.md), sección 4).
